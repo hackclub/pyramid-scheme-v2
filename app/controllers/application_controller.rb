@@ -7,6 +7,10 @@ class ApplicationController < ActionController::Base
   # Session management helpers
   def current_user
     @current_user ||= User.find(session[:user_id]) if session[:user_id]
+  rescue ActiveRecord::RecordNotFound
+    # Handle case where user_id in session doesn't exist in database
+    session[:user_id] = nil
+    nil
   end
   
   def logged_in?
@@ -35,10 +39,14 @@ class ApplicationController < ActionController::Base
   
   def require_login_for_authenticated_routes
     # Skip authentication for certain routes
-    return if public_routes.include?(request.path) || 
-              request.path.start_with?('/auth/') ||
-              request.path.match?(/^\/[a-z0-9]+$/) # referral codes
+    if public_routes.include?(request.path) || 
+       request.path.start_with?('/auth/') ||
+       request.path.match?(/^\/[a-z0-9]+$/) # referral codes
+      Rails.logger.info "Skipping auth for #{request.path}"
+      return
+    end
     
+    Rails.logger.info "Requiring auth for #{request.path}, logged_in?: #{logged_in?}"
     require_login
   end
   

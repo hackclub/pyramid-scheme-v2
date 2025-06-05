@@ -1,5 +1,6 @@
 class ReferralsController < ApplicationController
   include ApplicationHelper
+  skip_before_action :require_login_for_authenticated_routes
   def show
     @referral_code = params[:referral_code]
     @referrer = User.find_by(referral_code: @referral_code)

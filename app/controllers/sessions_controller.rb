@@ -1,4 +1,5 @@
 class SessionsController < ApplicationController
+  skip_before_action :require_login_for_authenticated_routes
   def github
     # This action is no longer needed - we'll use a form that POSTs directly to /auth/github
     redirect_to '/auth/github', allow_other_host: true

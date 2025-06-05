@@ -1,5 +1,6 @@
 class HomeController < ApplicationController
   include ActionView::Helpers::DateHelper
+  skip_before_action :require_login_for_authenticated_routes
   def index
     @recent_visits = Visit.includes(:user)
                           .recent
