@@ -22,6 +22,17 @@ SECRET_KEY_BASE=your_long_random_secret
 RAILS_MAX_THREADS=5
 ```
 
+## Hetzner Object Storage (S3 Compatible)
+
+```bash
+# Hetzner Object Storage credentials
+AWS_ACCESS_KEY_ID=your_hetzner_access_key
+AWS_SECRET_ACCESS_KEY=your_hetzner_secret_key
+AWS_REGION=eu-central
+AWS_BUCKET=your-bucket-name
+AWS_ENDPOINT=https://your-project.hetzner.eu-central.objects.s3.cloud
+```
+
 ## Application Specific
 
 ```bash
