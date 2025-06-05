@@ -45,8 +45,8 @@
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
     <div class="flex items-center justify-between">
       <div>
-        <p class="text-green-600 text-sm font-medium">Total Scans</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @scan_stats[:total_scans] %></p>
+        <p class="text-green-600 text-sm font-medium">Total Visits</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @visit_stats[:total_visits] %></p>
       </div>
       <div class="bg-green-100 p-3 rounded-full">
         <span class="text-2xl">📊</span>
@@ -58,7 +58,7 @@
     <div class="flex items-center justify-between">
       <div>
         <p class="text-yellow-600 text-sm font-medium">Unique Visitors</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @scan_stats[:unique_visitors] %></p>
+        <p class="text-3xl font-bold text-gray-900"><%= @visit_stats[:unique_visitors] %></p>
       </div>
       <div class="bg-yellow-100 p-3 rounded-full">
         <span class="text-2xl">🌍</span>
@@ -99,8 +99,8 @@
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
     <div class="flex items-center justify-between">
       <div>
-        <p class="text-green-600 text-sm font-medium">Scans This Week</p>
-        <p class="text-2xl font-bold text-gray-900"><%= @scan_stats[:scans_this_week] %></p>
+        <p class="text-green-600 text-sm font-medium">Visits This Week</p>
+        <p class="text-2xl font-bold text-gray-900"><%= @visit_stats[:visits_this_week] %></p>
       </div>
       <div class="bg-green-100 p-3 rounded-full">
         <span class="text-xl">📅</span>
@@ -111,8 +111,8 @@
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-500">
     <div class="flex items-center justify-between">
       <div>
-        <p class="text-orange-600 text-sm font-medium">Scans Today</p>
-        <p class="text-2xl font-bold text-gray-900"><%= @scan_stats[:scans_today] %></p>
+        <p class="text-orange-600 text-sm font-medium">Visits Today</p>
+        <p class="text-2xl font-bold text-gray-900"><%= @visit_stats[:visits_today] %></p>
       </div>
       <div class="bg-orange-100 p-3 rounded-full">
         <span class="text-xl">📈</span>
@@ -173,14 +173,14 @@
         <span class="text-2xl">📈</span>
       </div>
       <div>
-        <h3 class="text-lg font-semibold text-gray-900">Recent Scans</h3>
+        <h3 class="text-lg font-semibold text-gray-900">Recent Visits</h3>
         <p class="text-gray-600">Latest referral activity</p>
       </div>
     </div>
     
-    <% if @recent_scans.any? %>
+    <% if @recent_visits.any? %>
       <div class="space-y-3">
-        <% @recent_scans.each do |scan| %>
+        <% @recent_visits.each do |visit| %>
           <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
             <div class="flex items-center space-x-3">
               <div class="bg-green-100 p-2 rounded-full">
@@ -188,13 +188,13 @@
               </div>
               <div>
                 <div class="font-medium text-gray-900">
-                  <%= scan.user&.username || scan.referral_code %>
+                  <%= visit.user&.username || visit.referral_code %>
                 </div>
-                <div class="text-sm text-gray-600"><%= scan.location_display %></div>
+                <div class="text-sm text-gray-600"><%= visit.location_display %> • <%= visit.qr_code? ? 'QR Scan' : 'Link Click' %></div>
               </div>
             </div>
             <div class="text-xs text-gray-500">
-              <%= time_ago_in_words(scan.created_at) %> ago
+              <%= time_ago_in_words(visit.created_at) %> ago
             </div>
           </div>
         <% end %>
@@ -202,7 +202,7 @@
     <% else %>
       <div class="text-center py-8">
         <div class="text-4xl mb-2">📱</div>
-        <p class="text-gray-500">No scans yet</p>
+        <p class="text-gray-500">No visits yet</p>
       </div>
     <% end %>
   </div>

@@ -1,0 +1,138 @@
+<!-- Simple Upload Header -->
+<div class="bg-gradient-to-r from-green-600 to-blue-600 rounded-xl p-6 mb-6 text-white text-center">
+  <h1 class="text-2xl md:text-3xl font-bold mb-2">📸 Upload Poster Photo</h1>
+  <p class="text-lg opacity-90">Earn 1 ticket for each poster photo!</p>
+  
+  <!-- Offline Status Banner -->
+  <div id="offline-status" 
+       class="hidden mt-4 p-3 bg-orange-500 rounded-lg text-white">
+    <div class="flex items-center justify-center">
+      <span class="mr-2">📡</span>
+      <span class="text-sm font-medium">Offline Mode - Photos will upload when reconnected</span>
+    </div>
+  </div>
+  
+  <!-- Cached Status -->
+  <div id="cached-status" 
+       class="hidden mt-4 p-3 bg-green-500 rounded-lg text-white">
+    <div class="flex items-center justify-center">
+      <span class="mr-2">💾</span>
+      <span class="text-sm font-medium">Page cached - Works offline!</span>
+    </div>
+  </div>
+</div>
+
+<!-- Important Guidelines -->
+<div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+  <div class="flex items-start">
+    <span class="text-yellow-600 text-xl mr-3">⚠️</span>
+    <div>
+      <h3 class="font-semibold text-yellow-800 mb-2">Requirements:</h3>
+      <ul class="text-yellow-800 text-sm space-y-1">
+        <li>• Photo must show your poster <strong>indoors</strong></li>
+        <li>• Poster must be clearly visible in the photo</li>
+        <li>• Location access required for verification</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Form -->
+<div class="max-w-lg mx-auto">
+  <%= form_with model: @poster, html: { 
+        class: "space-y-6", 
+        id: "poster-upload-form",
+        data: { 
+          controller: "poster-upload-simple",
+          poster_upload_simple_offline_key_value: "poster_uploads_#{current_user.id}"
+        }
+      } do |form| %>
+    
+    <!-- Location Status (Hidden but Required) -->
+    <div id="location-status" class="hidden">
+      <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div class="flex items-center">
+          <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-3"></div>
+          <span class="text-blue-800">Getting location...</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Hidden location fields -->
+    <%= form.hidden_field :latitude, data: { poster_upload_simple_target: "latitude" } %>
+    <%= form.hidden_field :longitude, data: { poster_upload_simple_target: "longitude" } %>
+
+    <!-- Photo Section -->
+    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+      <div class="text-center mb-6">
+        <div class="text-4xl mb-3">📸</div>
+        <h3 class="text-xl font-semibold text-gray-900 mb-2">Take or Choose Photo</h3>
+        <p class="text-gray-600">Show your poster placed indoors</p>
+      </div>
+      
+      <!-- Camera Button (Primary Action) -->
+      <button type="button" 
+              id="camera-button"
+              class="w-full mb-4 py-4 bg-green-600 hover:bg-green-700 text-white font-bold text-lg rounded-lg transition-colors flex items-center justify-center">
+        <span class="text-2xl mr-3">📷</span>
+        Take Photo
+      </button>
+      
+      <!-- File Upload (Secondary) -->
+      <div class="relative mb-4">
+        <%= form.file_field :image, 
+              accept: "image/*",
+              capture: "environment",
+              class: "absolute inset-0 w-full h-full opacity-0 cursor-pointer",
+              data: { poster_upload_simple_target: "fileInput" } %>
+        <div class="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-center text-gray-600 hover:border-blue-500 hover:text-blue-600 transition-colors">
+          <span class="text-sm">Or choose existing photo</span>
+        </div>
+      </div>
+      
+      <!-- Image Preview -->
+      <div id="image-preview" 
+           class="hidden mt-4"
+           data-poster-upload-simple-target="preview">
+        <img id="preview-image" 
+             class="w-full h-auto rounded-lg shadow-md mb-3" 
+             alt="Preview">
+        <div class="text-center">
+          <span class="inline-flex items-center px-3 py-1 bg-green-100 text-green-800 text-sm font-medium rounded-full">
+            ✓ Photo ready to upload
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit Button -->
+    <div class="text-center">
+      <%= form.submit "Upload & Earn Ticket! 🎫", 
+            class: "w-full py-4 bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white font-bold text-lg rounded-lg transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed",
+            data: { poster_upload_simple_target: "submitButton" },
+            disabled: true %>
+      
+      <p class="text-sm text-gray-500 mt-3" id="status-text">
+        📍 Getting location and 📸 waiting for photo...
+      </p>
+      
+      <!-- Offline Status -->
+      <div id="offline-queue" 
+           class="hidden mt-4 p-3 bg-orange-50 border border-orange-200 rounded-lg"
+           data-poster-upload-simple-target="offlineQueue">
+        <div class="flex items-center justify-center text-orange-800">
+          <span class="mr-2">📡</span>
+          <span class="text-sm">Offline - will upload when connected</span>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<!-- Back Link -->
+<div class="text-center mt-8">
+  <%= link_to user_dashboard_path, 
+        class: "inline-flex items-center text-blue-600 hover:text-blue-700 font-medium" do %>
+    ← Back to Dashboard
+  <% end %>
+</div>

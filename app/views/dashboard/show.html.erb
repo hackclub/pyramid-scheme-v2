@@ -3,9 +3,9 @@
   <div class="flex flex-col lg:flex-row justify-between items-center">
     <div class="mb-6 lg:mb-0">
       <h1 class="text-4xl md:text-5xl font-bold mb-2">
-        <%= @scan_stats[:total_tickets] %> <span class="text-2xl">🎫</span>
+        <%= @user.ticket_balance %> <span class="text-2xl">🎫</span>
       </h1>
-      <p class="text-xl opacity-90 mb-4">Total tickets earned</p>
+      <p class="text-xl opacity-90 mb-4">Current ticket balance</p>
       <div class="text-lg">
         <span class="bg-white bg-opacity-90 rounded-lg px-3 py-1 text-gray-900">
           Welcome back, <strong><%= @user.name.split.first %></strong>!
@@ -86,11 +86,17 @@
     
     <p class="text-sm text-gray-600 mb-4">Put up posters around your community to earn tickets!</p>
     
-    <%= link_to user_dashboard_poster_path, 
-                target: "_blank",
-                class: "w-full inline-flex items-center justify-center px-4 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors" do %>
-      📄 Download PDF
-    <% end %>
+    <div class="grid grid-cols-2 gap-2">
+      <%= link_to user_dashboard_poster_path, 
+                  target: "_blank",
+                  class: "px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded transition-colors" do %>
+        📄 PDF
+      <% end %>
+      <%= link_to new_poster_path, 
+                  class: "px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded transition-colors" do %>
+        📸 Upload
+      <% end %>
+    </div>
   </div>
 
   <!-- Prize Shop -->
@@ -120,10 +126,16 @@
       </div>
     </div>
     
-    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" 
-            class="w-full px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors">
-      🛍️ View All Prizes
-    </button>
+    <div class="space-y-2">
+      <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" 
+              class="w-full px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors">
+        🛍️ View All Prizes
+      </button>
+      <%= link_to posters_path, 
+                  class: "w-full px-4 py-3 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium rounded-lg transition-colors block text-center" do %>
+        📋 View My Posters
+      <% end %>
+    </div>
   </div>
 </div>
 
@@ -153,7 +165,7 @@
           </div>
         </div>
         <div class="text-right">
-          <div class="text-2xl font-bold text-orange-600"><%= @scan_stats[:scans_this_week] %></div>
+          <div class="text-2xl font-bold text-orange-600"><%= @visit_stats[:visits_this_week] %></div>
           <div class="text-xs text-gray-500">this week</div>
         </div>
       </div>
@@ -169,7 +181,7 @@
           </div>
         </div>
         <div class="text-right">
-          <div class="text-2xl font-bold text-green-600"><%= @scan_stats[:tickets_this_week] %></div>
+          <div class="text-2xl font-bold text-green-600"><%= @visit_stats[:tickets_this_week] %></div>
           <div class="text-xs text-gray-500">this week</div>
         </div>
       </div>
@@ -185,7 +197,7 @@
           </div>
         </div>
         <div class="text-right">
-          <div class="text-2xl font-bold text-blue-600"><%= @scan_stats[:unique_visitors_this_week] %></div>
+          <div class="text-2xl font-bold text-blue-600"><%= @visit_stats[:unique_visitors_this_week] %></div>
           <div class="text-xs text-gray-500">this week</div>
         </div>
       </div>
@@ -204,9 +216,9 @@
       </div>
     </div>
     
-    <% if @scan_stats[:top_countries].any? %>
+    <% if @visit_stats[:top_countries].any? %>
       <div class="space-y-3">
-        <% @scan_stats[:top_countries].each_with_index do |(country, count), index| %>
+        <% @visit_stats[:top_countries].each_with_index do |(country, count), index| %>
           <div class="flex items-center justify-between">
             <div class="flex items-center">
               <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 text-sm font-bold flex items-center justify-center mr-3">
@@ -231,6 +243,84 @@
   </div>
 </div>
 
+<!-- Ticket Ledger -->
+<div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500 mb-8">
+  <div class="flex items-center mb-6">
+    <div class="bg-yellow-100 p-3 rounded-full mr-4">
+      <span class="text-2xl">📊</span>
+    </div>
+    <div>
+      <h3 class="text-xl font-semibold text-gray-900">Ticket Ledger</h3>
+      <p class="text-gray-600">Your complete transaction history</p>
+    </div>
+  </div>
+  
+  <% if @user.ticket_transactions.any? %>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-gray-200">
+            <th class="text-left py-3 px-2 font-medium text-gray-900">Date</th>
+            <th class="text-left py-3 px-2 font-medium text-gray-900">Type</th>
+            <th class="text-left py-3 px-2 font-medium text-gray-900">Description</th>
+            <th class="text-right py-3 px-2 font-medium text-gray-900">Amount</th>
+            <th class="text-center py-3 px-2 font-medium text-gray-900">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @user.ticket_transactions.order(created_at: :desc).limit(20).each do |transaction| %>
+            <tr class="border-b border-gray-100 hover:bg-gray-50">
+              <td class="py-3 px-2 text-gray-600">
+                <%= transaction.created_at.strftime("%m/%d/%y") %>
+              </td>
+              <td class="py-3 px-2">
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                  <%= case transaction.transaction_type
+                      when 'poster' then 'bg-green-100 text-green-800'
+                      when 'sign_up' then 'bg-blue-100 text-blue-800'
+                      when 'project_ship' then 'bg-purple-100 text-purple-800'
+                      when 'manual_adjustment' then 'bg-gray-100 text-gray-800'
+                      end %>">
+                  <%= transaction.transaction_type.humanize %>
+                </span>
+              </td>
+              <td class="py-3 px-2 text-gray-900">
+                <%= truncate(transaction.description, length: 50) %>
+              </td>
+              <td class="py-3 px-2 text-right font-medium
+                <%= transaction.amount >= 0 ? 'text-green-600' : 'text-red-600' %>">
+                <%= transaction.amount >= 0 ? '+' : '' %><%= transaction.amount %>
+              </td>
+              <td class="py-3 px-2 text-center">
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                  <%= case transaction.status
+                      when 'approved' then 'bg-green-100 text-green-800'
+                      when 'pending' then 'bg-yellow-100 text-yellow-800'
+                      when 'rejected' then 'bg-red-100 text-red-800'
+                      end %>">
+                  <%= transaction.status.capitalize %>
+                </span>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    
+    <% if @user.ticket_transactions.count > 20 %>
+      <div class="mt-4 text-center">
+        <p class="text-sm text-gray-500">Showing latest 20 transactions</p>
+      </div>
+    <% end %>
+  <% else %>
+    <div class="text-center py-8">
+      <div class="text-4xl mb-4">📊</div>
+      <p class="text-gray-500 mb-2">No transactions yet</p>
+      <p class="text-sm text-gray-400">Start earning tickets by sharing your referral link!</p>
+    </div>
+  <% end %>
+</div>
+
 <!-- Impact Visualization -->
 <div class="grid lg:grid-cols-2 gap-8">
   <!-- World Map -->
@@ -248,7 +338,7 @@
     <div id="user-scan-map" 
          class="h-80 w-full rounded-lg border border-gray-300"
          data-controller="map"
-         data-map-scan-data-url-value="<%= user_dashboard_scan_data_path %>">
+         data-map-scan-data-url-value="<%= user_dashboard_visit_data_path %>">
     </div>
   </div>
 
@@ -264,24 +354,24 @@
       </div>
     </div>
     
-    <% if @scans.any? %>
+    <% if @visits.any? %>
       <div class="space-y-3 max-h-80 overflow-y-auto">
-        <% @scans.first(10).each do |scan| %>
+        <% @visits.first(10).each do |visit| %>
           <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-3">
                 <div class="bg-green-100 text-green-600 p-2 rounded-full">
-                  <span class="text-sm">🎯</span>
+                  <span class="text-sm"><%= visit.qr_code? ? '📱' : '🔗' %></span>
                 </div>
                 <div>
                   <div class="font-medium text-gray-900">Someone discovered the program!</div>
                   <div class="text-sm text-gray-600">
-                    📍 <%= scan.location_display %> • 📱 <%= scan.device_info %>
+                    📍 <%= visit.location_display %> • 📱 <%= visit.device_info %> • <%= visit.qr_code? ? 'QR Scan' : 'Link Click' %>
                   </div>
                 </div>
               </div>
               <div class="text-xs text-gray-500 text-right">
-                <%= time_ago_in_words(scan.created_at) %> ago
+                <%= time_ago_in_words(visit.created_at) %> ago
               </div>
             </div>
           </div>

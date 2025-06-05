@@ -92,18 +92,20 @@ test:
 production:
   primary: &primary_production
     <<: *default
-    database: app_production
-    username: app
-    password: <%= ENV["APP_DATABASE_PASSWORD"] %>
+    database: <%= ENV.fetch("DATABASE_NAME") { "app_production" } %>
+    username: <%= ENV.fetch("DATABASE_USERNAME") { "app" } %>
+    password: <%= ENV["DATABASE_PASSWORD"] %>
+    host: <%= ENV.fetch("DATABASE_HOST") { "localhost" } %>
+    port: <%= ENV.fetch("DATABASE_PORT") { 5432 } %>
   cache:
     <<: *primary_production
-    database: app_production_cache
+    database: <%= ENV.fetch("DATABASE_NAME") { "app_production" } %>_cache
     migrations_paths: db/cache_migrate
   queue:
     <<: *primary_production
-    database: app_production_queue
+    database: <%= ENV.fetch("DATABASE_NAME") { "app_production" } %>_queue
     migrations_paths: db/queue_migrate
   cable:
     <<: *primary_production
-    database: app_production_cable
+    database: <%= ENV.fetch("DATABASE_NAME") { "app_production" } %>_cable
     migrations_paths: db/cable_migrate

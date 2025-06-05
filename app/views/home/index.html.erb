@@ -141,11 +141,11 @@
   <!-- Global Stats -->
   <div class="grid md:grid-cols-3 gap-6 mb-8">
     <div class="bg-purple-50 border border-purple-200 rounded-lg p-6 text-center">
-      <div class="text-3xl font-bold text-purple-600"><%= @unique_scan_count %></div>
+      <div class="text-3xl font-bold text-purple-600"><%= @unique_visit_count %></div>
       <div class="text-purple-700">unique visitors from referral links</div>
     </div>
     <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
-      <div class="text-3xl font-bold text-blue-600"><%= Scan.count %></div>
+      <div class="text-3xl font-bold text-blue-600"><%= Visit.count %></div>
       <div class="text-blue-700">total referral link visits</div>
     </div>
     <div class="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
@@ -163,33 +163,33 @@
     <div id="scan-map" 
          class="h-96 w-full rounded-lg border border-gray-300"
          data-controller="map"
-         data-map-scan-data-url-value="/home/scan_data">
+         data-map-scan-data-url-value="/home/visit_data">
     </div>
   </div>
   
   <!-- Recent Activity Feed -->
-  <% if @recent_scans.any? %>
+  <% if @recent_visits.any? %>
     <div>
       <h3 class="text-xl font-semibold text-gray-900 mb-4">Latest Referral Activity</h3>
       <div class="space-y-3 max-h-96 overflow-y-auto">
-        <% @recent_scans.each do |scan| %>
+        <% @recent_visits.each do |visit| %>
           <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-3">
                 <div class="bg-purple-100 text-purple-600 font-bold text-sm px-3 py-1 rounded-full">
-                  🎯
+                  <%= visit.qr_code? ? '📱' : '🔗' %>
                 </div>
                 <div>
                   <div class="font-medium text-gray-900">
-                    <strong><%= scan.user&.username || "Someone" %></strong> just got a referral visit!
+                    <strong><%= visit.user&.username || "Someone" %></strong> just got a referral visit!
                   </div>
                   <div class="text-sm text-gray-600">
-                    📍 <%= scan.location_display %> • 📱 <%= scan.device_info %>
+                    📍 <%= visit.location_display %> • 📱 <%= visit.device_info %> • <%= visit.qr_code? ? 'QR Scan' : 'Link Click' %>
                   </div>
                 </div>
               </div>
               <div class="text-xs text-gray-500">
-                <%= time_ago_in_words(scan.created_at) %> ago
+                <%= time_ago_in_words(visit.created_at) %> ago
               </div>
             </div>
           </div>

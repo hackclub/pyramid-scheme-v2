@@ -1,27 +1,28 @@
 class HomeController < ApplicationController
   include ActionView::Helpers::DateHelper
   def index
-    @recent_scans = Scan.includes(:user)
-                       .recent
-                       .limit(10)
-    @unique_scan_count = Rails.cache.fetch("unique_scan_count", expires_in: 15.seconds) do
-      Scan.select(:ip_address, :user_agent).distinct.count
+    @recent_visits = Visit.includes(:user)
+                          .recent
+                          .limit(10)
+    @unique_visit_count = Rails.cache.fetch("unique_visit_count", expires_in: 15.seconds) do
+      Visit.select(:ip_address, :user_agent).distinct.count
     end
   end
   
-  def scan_data
-    scans = Scan.includes(:user).geocoded.recent.limit(100)
+  def visit_data
+    visits = Visit.includes(:user).geocoded.recent.limit(100)
     
-    data = scans.map do |scan|
+    data = visits.map do |visit|
       {
-        id: scan.id,
-        username: scan.user&.username || "Unknown",
-        latitude: scan.latitude,
-        longitude: scan.longitude,
-        location: scan.location_display,
-        device: scan.device_info,
-        created_at: scan.created_at.iso8601,
-        time_ago: time_ago_in_words(scan.created_at)
+        id: visit.id,
+        username: visit.user&.username || "Unknown",
+        latitude: visit.latitude,
+        longitude: visit.longitude,
+        location: visit.location_display,
+        device: visit.device_info,
+        source: visit.source,
+        created_at: visit.created_at.iso8601,
+        time_ago: time_ago_in_words(visit.created_at)
       }
     end
     

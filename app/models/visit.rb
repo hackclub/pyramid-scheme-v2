@@ -1,9 +1,14 @@
-class Scan < ApplicationRecord
+class Visit < ApplicationRecord
   validates :referral_code, presence: true
   validates :ip_address, presence: true
   validates :id, presence: true, uniqueness: true, on: :update
   
   belongs_to :user, foreign_key: :referral_code, primary_key: :referral_code, optional: true
+  
+  enum :source, { 
+    qr_code: 'qr_code', 
+    link: 'link' 
+  }
   
   scope :recent, -> { order(created_at: :desc) }
   scope :for_referral_code, ->(code) { where(referral_code: code) }
@@ -66,7 +71,7 @@ class Scan < ApplicationRecord
     
     loop do
       self.id = 12.times.map { chars.sample }.join
-      break unless Scan.exists?(id: self.id)
+      break unless Visit.exists?(id: self.id)
     end
   end
   

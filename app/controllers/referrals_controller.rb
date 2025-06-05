@@ -20,14 +20,18 @@ class ReferralsController < ApplicationController
   private
   
   def log_scan(referral_code)
-    # Enqueue job to create scan with geocoding - don't block the redirect
-    CreateScanJob.perform_later(
+    # Detect source: QR code vs link click
+    source = params[:qr] == '1' ? 'qr_code' : 'link'
+    
+    # Enqueue job to create visit with geocoding - don't block the redirect
+    CreateVisitJob.perform_later(
       referral_code,
       request.remote_ip,
-      request.user_agent
+      request.user_agent,
+      source
     )
   rescue => e
     # Log error but don't fail the redirect
-    Rails.logger.error "Failed to enqueue scan creation: #{e.message}"
+    Rails.logger.error "Failed to enqueue visit creation: #{e.message}"
   end
 end

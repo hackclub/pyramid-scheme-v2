@@ -1,26 +1,27 @@
-class CreateScanJob < ApplicationJob
+class CreateVisitJob < ApplicationJob
   queue_as :default
 
-  def perform(referral_code, ip_address, user_agent)
+  def perform(referral_code, ip_address, user_agent, source = 'link')
     # Skip if this looks like a duplicate (debouncing)
-    recent_scan = Scan.where(ip_address: ip_address)
-                     .where('created_at > ?', 1.second.ago)
-                     .exists?
+    recent_visit = Visit.where(ip_address: ip_address)
+                        .where('created_at > ?', 1.second.ago)
+                        .exists?
     
-    return if recent_scan
+    return if recent_visit
 
-    # Create scan with geocoding data if it's a public IP
-    scan_attributes = {
+    # Create visit with geocoding data if it's a public IP
+    visit_attributes = {
       referral_code: referral_code,
       ip_address: ip_address,
-      user_agent: user_agent
+      user_agent: user_agent,
+      source: source
     }
 
     # Add geocoding data for public IPs
     unless private_ip?(ip_address)
       geocoding_data = fetch_geocoding_data(ip_address)
       if geocoding_data
-        scan_attributes.merge!(
+        visit_attributes.merge!(
           latitude: geocoding_data['lat'],
           longitude: geocoding_data['lng'],
           city: geocoding_data['city'],
@@ -35,16 +36,16 @@ class CreateScanJob < ApplicationJob
       end
     else
       # Mark private IPs as geocoded but with no location data
-      scan_attributes[:geocoded_at] = Time.current
+      visit_attributes[:geocoded_at] = Time.current
     end
 
-    # Create the scan with all data at once
-    scan = Scan.create!(scan_attributes)
+    # Create the visit with all data at once
+    visit = Visit.create!(visit_attributes)
     
-    Rails.logger.info "Created scan #{scan.id} for referral #{referral_code} from #{ip_address}"
+    Rails.logger.info "Created visit #{visit.id} for referral #{referral_code} from #{ip_address} via #{source}"
     
   rescue => e
-    Rails.logger.error "Failed to create scan: #{e.message}"
+    Rails.logger.error "Failed to create visit: #{e.message}"
     Rails.logger.error e.backtrace.join("\n")
     # Don't re-raise - we don't want to break the user's redirect
   end

@@ -1,6 +1,8 @@
 Rails.application.routes.draw do
+  # Poster routes
+  resources :posters, only: [:index, :new, :create, :show]
   get "home/index"
-  get "home/scan_data", to: "home#scan_data"
+  get "home/visit_data", to: "home#visit_data"
   
   # User routes  
   get "users/birthday"
@@ -13,7 +15,7 @@ Rails.application.routes.draw do
   
   # Dashboard routes
   get '/dashboard', to: 'dashboard#show', as: :user_dashboard
-  get '/dashboard/scan_data', to: 'dashboard#scan_data', as: :user_dashboard_scan_data
+  get '/dashboard/visit_data', to: 'dashboard#visit_data', as: :user_dashboard_visit_data
   get '/dashboard/poster', to: 'dashboard#poster', as: :user_dashboard_poster
   
   # Admin routes

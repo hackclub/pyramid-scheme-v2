@@ -1,5 +1,7 @@
 class User < ApplicationRecord
-  has_many :scans, foreign_key: :referral_code, primary_key: :referral_code, dependent: :destroy
+  has_many :visits, foreign_key: :referral_code, primary_key: :referral_code, dependent: :destroy
+  has_many :posters, dependent: :destroy
+  has_many :ticket_transactions, dependent: :destroy
   
   validates :github_id, presence: true, uniqueness: true
   validates :username, presence: true, uniqueness: true
@@ -70,6 +72,10 @@ class User < ApplicationRecord
   def referral_url
     base_url = ENV['BASE_REFERRAL_URL'] || 'http://localhost:3000'
     "#{base_url}/#{referral_code}"
+  end
+  
+  def ticket_balance
+    ticket_transactions.approved.sum(:amount) || 0
   end
   
   private

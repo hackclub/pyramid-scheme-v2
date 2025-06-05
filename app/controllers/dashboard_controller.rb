@@ -4,24 +4,25 @@ class DashboardController < ApplicationController
   
   def show
     @user = current_user
-    @scans = current_user.scans.includes(:user).recent.limit(20)
-    @scan_stats = calculate_scan_stats
-    @next_prize = calculate_next_prize(@scan_stats[:total_tickets])
+    @visits = current_user.visits.includes(:user).recent.limit(20)
+    @visit_stats = calculate_visit_stats
+    @next_prize = calculate_next_prize(@visit_stats[:total_tickets])
   end
   
-  def scan_data
-    scans = current_user.scans.geocoded.recent.limit(100)
+  def visit_data
+    visits = current_user.visits.geocoded.recent.limit(100)
     
-    data = scans.map do |scan|
+    data = visits.map do |visit|
       {
-        id: scan.id,
+        id: visit.id,
         username: current_user.username,
-        latitude: scan.latitude,
-        longitude: scan.longitude,
-        location: scan.location_display,
-        device: scan.device_info,
-        created_at: scan.created_at.iso8601,
-        time_ago: time_ago_in_words(scan.created_at)
+        latitude: visit.latitude,
+        longitude: visit.longitude,
+        location: visit.location_display,
+        device: visit.device_info,
+        source: visit.source,
+        created_at: visit.created_at.iso8601,
+        time_ago: time_ago_in_words(visit.created_at)
       }
     end
     
@@ -32,8 +33,9 @@ class DashboardController < ApplicationController
     require 'hexapdf'
     require 'rqrcode'
     
-    # Generate QR code
-    qr_code = RQRCode::QRCode.new(current_user.referral_url)
+    # Generate QR code with qr=1 parameter for source detection
+    qr_url = "#{current_user.referral_url}?qr=1"
+    qr_code = RQRCode::QRCode.new(qr_url)
     qr_png = qr_code.as_png(size: 400, border_modules: 2)
     
     # Create PDF document
@@ -144,30 +146,34 @@ class DashboardController < ApplicationController
   
   private
   
-  def calculate_scan_stats
-    scans = current_user.scans
-    scans_this_week = scans.where('created_at > ?', 1.week.ago)
+  def calculate_visit_stats
+    visits = current_user.visits
+    visits_this_week = visits.where('created_at > ?', 1.week.ago)
     
-    # Calculate tickets based on current activity
-    # For now, we'll simulate ticket earning:
-    # - 3 tickets per unique visitor (simulating signup + 1 hour coding)
-    # - 1 ticket per poster download (we'll estimate based on total scans / 10)
+    # Calculate tickets based on source and activity
+    # QR code scans: 3 tickets each (higher engagement)
+    # Link clicks: 1 ticket each (easier sharing)
     
-    total_tickets = (scans.select(:ip_address, :user_agent).distinct.count * 3) + 
-                   (scans.count / 10) # Estimate poster downloads
+    qr_visits = visits.qr_code.select(:ip_address, :user_agent).distinct
+    link_visits = visits.link.select(:ip_address, :user_agent).distinct
     
-    tickets_this_week = (scans_this_week.select(:ip_address, :user_agent).distinct.count * 3) + 
-                       (scans_this_week.count / 10)
+    qr_visits_week = visits_this_week.qr_code.select(:ip_address, :user_agent).distinct
+    link_visits_week = visits_this_week.link.select(:ip_address, :user_agent).distinct
+    
+    total_tickets = (qr_visits.count * 3) + (link_visits.count * 1)
+    tickets_this_week = (qr_visits_week.count * 3) + (link_visits_week.count * 1)
     
     {
-      total_scans: scans.count,
+      total_visits: visits.count,
       total_tickets: total_tickets,
-      unique_visitors: scans.select(:ip_address, :user_agent).distinct.count,
-      scans_today: scans.where('created_at > ?', 1.day.ago).count,
-      scans_this_week: scans_this_week.count,
+      unique_visitors: visits.select(:ip_address, :user_agent).distinct.count,
+      qr_visits: qr_visits.count,
+      link_visits: link_visits.count,
+      visits_today: visits.where('created_at > ?', 1.day.ago).count,
+      visits_this_week: visits_this_week.count,
       tickets_this_week: tickets_this_week,
-      unique_visitors_this_week: scans_this_week.select(:ip_address, :user_agent).distinct.count,
-      top_countries: scans.geocoded
+      unique_visitors_this_week: visits_this_week.select(:ip_address, :user_agent).distinct.count,
+      top_countries: visits.geocoded
                           .where.not(country_name: [nil, ''])
                           .group(:country_name)
                           .count
