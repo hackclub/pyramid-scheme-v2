@@ -6,7 +6,6 @@
 # Database Connection
 DATABASE_HOST=your-postgres-host.com
 DATABASE_PORT=5432
-DATABASE_NAME=pyramid_scheme_production  # Base name, suffixes added automatically
 DATABASE_USERNAME=your_db_user
 DATABASE_PASSWORD=your_secure_password
 ```
@@ -40,10 +39,10 @@ GITHUB_CLIENT_SECRET=your_github_client_secret
 ## Database Setup
 
 Rails will automatically create these databases during deployment:
-- `pyramid_scheme_production` (main app data)
-- `pyramid_scheme_production_cache` (Rails cache)
-- `pyramid_scheme_production_queue` (background jobs)
-- `pyramid_scheme_production_cable` (websockets)
+- `app_production` (main app data)
+- `app_production_cache` (Rails cache)
+- `app_production_queue` (background jobs)
+- `app_production_cable` (websockets)
 
 ## Docker Deployment
 
