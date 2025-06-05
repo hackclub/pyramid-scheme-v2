@@ -48,7 +48,7 @@ class ApplicationController < ActionController::Base
       '/login',
       '/logout',
       '/up',
-      '/home/scan_data'
+      '/home/visit_data'
     ]
   end
 end

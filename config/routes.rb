@@ -1,3 +1,5 @@
+require_relative 'admin_constraint'
+
 Rails.application.routes.draw do
   # Poster routes
   resources :posters, only: [:index, :new, :create, :show]
@@ -27,8 +29,10 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
   
-  # Mission Control Jobs dashboard
-  mount MissionControl::Jobs::Engine, at: "/jobs"
+  # Mission Control Jobs dashboard (admin only)
+  constraints AdminConstraint.new do
+    mount MissionControl::Jobs::Engine, at: "/jobs"
+  end
 
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
