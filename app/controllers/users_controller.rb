@@ -1,7 +1,16 @@
 class UsersController < ApplicationController
+  skip_before_action :require_login_for_authenticated_routes
   before_action :require_login
   
   def birthday
+    Rails.logger.info "Birthday action: session[:user_id] = #{session[:user_id]}, logged_in? = #{logged_in?}"
+    
+    # Handle case where user just completed OAuth but session isn't persisting
+    unless logged_in?
+      redirect_to root_path, alert: "Session expired. Please log in again."
+      return
+    end
+    
     redirect_to user_dashboard_path if current_user.birthday_provided?
   end
   

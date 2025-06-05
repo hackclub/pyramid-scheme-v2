@@ -13,6 +13,7 @@ class SessionsController < ApplicationController
     
     # Store user ID in session
     session[:user_id] = user.id
+    Rails.logger.info "Set session[:user_id] = #{user.id} for user #{user.username}"
     
     # Redirect to birthday form if not provided, otherwise to dashboard
     if user.birthday_provided?
