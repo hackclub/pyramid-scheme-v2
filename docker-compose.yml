@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: pyramid_scheme_v2_development
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: bin/rails server -b 0.0.0.0
+    volumes:
+      - .:/rails
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgres://postgres:password@db:5432/pyramid_scheme_v2_development
+      RAILS_ENV: development
+
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: bin/rails test
+    volumes:
+      - .:/rails
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgres://postgres:password@db:5432/pyramid_scheme_v2_test
+      RAILS_ENV: test
+
+volumes:
+  postgres_data:

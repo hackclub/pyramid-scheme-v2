@@ -1,25 +1,36 @@
-# Agent Guide
+# Agent Instructions
 
 ## Commands
-- **Dev**: `bun dev` or `npm run dev` (Next.js with turbopack)
-- **Build**: `bun run build` or `npm run build`
-- **Lint**: `bun run lint` or `npm run lint`
-- **Type check**: `bunx tsc --noEmit` or `npx tsc --noEmit`
 
-## Code Style
-- **TypeScript**: Strict mode enabled, use proper types
-- **Imports**: Use `@/` prefix for local imports (configured in tsconfig paths)
-- **Components**: Functional components with proper TypeScript props interfaces
-- **Styling**: Tailwind CSS with `cn()` utility from `@/lib/utils` for class merging
-- **UI Components**: shadcn/ui pattern with variant props using `class-variance-authority`
-- **State**: Use Zustand for state management, React Hook Form for forms with Zod validation
-- **Database**: Supabase with proper type generation
-- **Naming**: camelCase for variables/functions, PascalCase for components/types
-- **Error Handling**: Use proper error boundaries and toast notifications with react-hot-toast
-- **File Structure**: App router (`app/`), reusable components (`components/`), utilities (`lib/`)
+### Development
+- `docker-compose up` - Start all services
+- `docker-compose up web` - Start just the Rails app
+- `docker-compose up db` - Start just the database
+- `docker-compose run web bin/rails console` - Rails console
+- `docker-compose run web bin/rails generate` - Generate Rails files
 
-## Architecture
-- Next.js 15 with App Router
-- React 19, TypeScript 5, Tailwind CSS 4
-- Supabase for auth and database
-- shadcn/ui components with Radix UI primitives
+### Testing
+- `docker-compose run test` - Run all tests
+- `docker-compose run test bin/rspec` - Run RSpec tests
+- `docker-compose run test bin/rails test` - Run Rails tests
+
+### Database
+- `docker-compose run web bin/rails db:create` - Create databases
+- `docker-compose run web bin/rails db:migrate` - Run migrations
+- `docker-compose run web bin/rails db:seed` - Seed database
+
+## Project Structure
+
+This is a Ruby on Rails API application with:
+- PostgreSQL database
+- Docker containerization
+- RSpec for testing
+- Test-driven development approach
+
+## Database Configuration
+
+- Development: `pyramid_scheme_v2_development`
+- Test: `pyramid_scheme_v2_test`
+- Username: `postgres`
+- Password: `password`
+- Host: `db` (in Docker)
