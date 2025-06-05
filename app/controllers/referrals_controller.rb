@@ -20,22 +20,14 @@ class ReferralsController < ApplicationController
   private
   
   def log_scan(referral_code)
-    ip_address = request.remote_ip
-    
-    # Debounce: only log one scan per second per IP address
-    recent_scan = Scan.where(ip_address: ip_address)
-                     .where('created_at > ?', 1.second.ago)
-                     .exists?
-    
-    return if recent_scan
-    
-    Scan.create!(
-      referral_code: referral_code,
-      ip_address: ip_address,
-      user_agent: request.user_agent
+    # Enqueue job to create scan with geocoding - don't block the redirect
+    CreateScanJob.perform_later(
+      referral_code,
+      request.remote_ip,
+      request.user_agent
     )
   rescue => e
     # Log error but don't fail the redirect
-    Rails.logger.error "Failed to log scan: #{e.message}"
+    Rails.logger.error "Failed to enqueue scan creation: #{e.message}"
   end
 end

@@ -12,7 +12,6 @@ class Scan < ApplicationRecord
   scope :by_country, ->(code) { where(country_code: code) }
   
   before_create :generate_short_id
-  after_create :enqueue_geocoding
   
   def device_info
     return "Unknown device" if user_agent.blank?
@@ -71,13 +70,5 @@ class Scan < ApplicationRecord
     end
   end
   
-  def enqueue_geocoding
-    # Skip geocoding in test environment
-    return if Rails.env.test?
-    
-    # Enqueue the geocoding job asynchronously (doesn't block the redirect)
-    GeocodeScanJob.perform_later(id)
-  rescue => e
-    Rails.logger.error "Failed to enqueue geocoding job for scan #{id}: #{e.message}"
-  end
+
 end
