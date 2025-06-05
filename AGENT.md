@@ -6,12 +6,12 @@ The user will run the Rails server manually in another tab using `docker-compose
 
 I can run Rails command line operations myself for testing, code compilation checks, and app boot verification.
 
-## Development Approach
+## Styling
 
-For initial development, we're keeping things simple:
-- Use basic HTML pages with minimal styling
-- No complicated or real CSS for now
-- Focus on functionality first, polish UI/styling later
+The application uses Tailwind CSS v4 for styling:
+- Run `bin/rails tailwindcss:build` to compile Tailwind styles
+- Tailwind configuration is in `app/assets/tailwind/application.css`
+- All pages have been styled with modern, responsive design
 
 ## Commands
 
@@ -58,3 +58,11 @@ This is a Ruby on Rails application with:
 - Username: `postgres`
 - Password: `password`
 - Host: `db` (in Docker)
+
+## Admin Users
+
+Admin users have access to additional functionality:
+- Admin dashboard at `/admin` with system statistics
+- Background jobs monitoring at `/jobs` (Mission Control Jobs)
+- Admin badge in their user dashboard
+- To make a user admin: `User.find_by(username: 'username').update!(admin: true)`

@@ -68,3 +68,6 @@ yarn-debug.log*
 
 # Docker
 /.dockerignore
+
+/app/assets/builds/*
+!/app/assets/builds/.keep

@@ -1,0 +1,209 @@
+<!-- Admin Dashboard Header -->
+<div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl p-6 mb-8 text-white">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-3xl font-bold mb-2">Admin Dashboard</h1>
+      <p class="text-xl opacity-90">System overview and management</p>
+    </div>
+    <div class="bg-white bg-opacity-20 rounded-lg p-3">
+      <span class="text-2xl">👑</span>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="bg-white rounded-lg shadow-md p-6 mb-8 border-l-4 border-purple-500">
+  <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+    <span class="mr-2">⚡</span>
+    Quick Actions
+  </h2>
+  <div class="flex flex-wrap gap-4">
+    <%= link_to "View Jobs", "/jobs", 
+          class: "inline-flex items-center px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors" %>
+    <%= link_to "User Dashboard", user_dashboard_path, 
+          class: "inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors" %>
+    <%= link_to "Home Page", root_path, 
+          class: "inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors" %>
+  </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+  <!-- User Stats -->
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-blue-600 text-sm font-medium">Total Users</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @user_stats[:total_users] %></p>
+      </div>
+      <div class="bg-blue-100 p-3 rounded-full">
+        <span class="text-2xl">👥</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-green-600 text-sm font-medium">Total Scans</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @scan_stats[:total_scans] %></p>
+      </div>
+      <div class="bg-green-100 p-3 rounded-full">
+        <span class="text-2xl">📊</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-yellow-600 text-sm font-medium">Unique Visitors</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @scan_stats[:unique_visitors] %></p>
+      </div>
+      <div class="bg-yellow-100 p-3 rounded-full">
+        <span class="text-2xl">🌍</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-purple-600 text-sm font-medium">Admin Users</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @user_stats[:admin_users] %></p>
+      </div>
+      <div class="bg-purple-100 p-3 rounded-full">
+        <span class="text-2xl">👑</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Additional Stats -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-indigo-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-indigo-600 text-sm font-medium">Users with Birthday</p>
+        <p class="text-2xl font-bold text-gray-900"><%= @user_stats[:users_with_birthday] %></p>
+        <p class="text-xs text-gray-500">
+          <%= ((@user_stats[:users_with_birthday].to_f / @user_stats[:total_users]) * 100).round(1) %>% of total
+        </p>
+      </div>
+      <div class="bg-indigo-100 p-3 rounded-full">
+        <span class="text-xl">🎂</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-green-600 text-sm font-medium">Scans This Week</p>
+        <p class="text-2xl font-bold text-gray-900"><%= @scan_stats[:scans_this_week] %></p>
+      </div>
+      <div class="bg-green-100 p-3 rounded-full">
+        <span class="text-xl">📅</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-orange-600 text-sm font-medium">Scans Today</p>
+        <p class="text-2xl font-bold text-gray-900"><%= @scan_stats[:scans_today] %></p>
+      </div>
+      <div class="bg-orange-100 p-3 rounded-full">
+        <span class="text-xl">📈</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="grid lg:grid-cols-2 gap-8">
+  <!-- Recent Users -->
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
+    <div class="flex items-center mb-4">
+      <div class="bg-blue-100 p-3 rounded-full mr-4">
+        <span class="text-2xl">👤</span>
+      </div>
+      <div>
+        <h3 class="text-lg font-semibold text-gray-900">Recent Users</h3>
+        <p class="text-gray-600">Latest registrations</p>
+      </div>
+    </div>
+    
+    <% if @recent_users.any? %>
+      <div class="space-y-3">
+        <% @recent_users.each do |user| %>
+          <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div class="flex items-center space-x-3">
+              <div class="bg-blue-100 p-2 rounded-full">
+                <% if user.admin? %>
+                  <span class="text-sm">👑</span>
+                <% else %>
+                  <span class="text-sm">👤</span>
+                <% end %>
+              </div>
+              <div>
+                <div class="font-medium text-gray-900">@<%= user.username %></div>
+                <div class="text-sm text-gray-600"><%= user.email %></div>
+              </div>
+            </div>
+            <div class="text-xs text-gray-500">
+              <%= time_ago_in_words(user.created_at) %> ago
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="text-center py-8">
+        <div class="text-4xl mb-2">👤</div>
+        <p class="text-gray-500">No users yet</p>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Recent Scans -->
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+    <div class="flex items-center mb-4">
+      <div class="bg-green-100 p-3 rounded-full mr-4">
+        <span class="text-2xl">📈</span>
+      </div>
+      <div>
+        <h3 class="text-lg font-semibold text-gray-900">Recent Scans</h3>
+        <p class="text-gray-600">Latest referral activity</p>
+      </div>
+    </div>
+    
+    <% if @recent_scans.any? %>
+      <div class="space-y-3">
+        <% @recent_scans.each do |scan| %>
+          <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+            <div class="flex items-center space-x-3">
+              <div class="bg-green-100 p-2 rounded-full">
+                <span class="text-sm">🔗</span>
+              </div>
+              <div>
+                <div class="font-medium text-gray-900">
+                  <%= scan.user&.username || scan.referral_code %>
+                </div>
+                <div class="text-sm text-gray-600"><%= scan.location_display %></div>
+              </div>
+            </div>
+            <div class="text-xs text-gray-500">
+              <%= time_ago_in_words(scan.created_at) %> ago
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="text-center py-8">
+        <div class="text-4xl mb-2">📱</div>
+        <p class="text-gray-500">No scans yet</p>
+      </div>
+    <% end %>
+  </div>
+</div>

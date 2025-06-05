@@ -16,6 +16,9 @@ Rails.application.routes.draw do
   get '/dashboard/scan_data', to: 'dashboard#scan_data', as: :user_dashboard_scan_data
   get '/dashboard/poster', to: 'dashboard#poster', as: :user_dashboard_poster
   
+  # Admin routes
+  get '/admin', to: 'admin#index', as: :admin_dashboard
+  
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

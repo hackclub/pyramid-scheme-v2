@@ -63,6 +63,10 @@ class User < ApplicationRecord
     under_18?
   end
   
+  def admin?
+    admin
+  end
+  
   def referral_url
     base_url = ENV['BASE_REFERRAL_URL'] || 'http://localhost:3000'
     "#{base_url}/#{referral_code}"

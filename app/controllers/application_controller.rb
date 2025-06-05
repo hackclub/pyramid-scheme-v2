@@ -19,7 +19,17 @@ class ApplicationController < ActionController::Base
     end
   end
   
-  helper_method :current_user, :logged_in?
+  def admin_user?
+    logged_in? && current_user.admin?
+  end
+  
+  def require_admin
+    unless admin_user?
+      redirect_to root_path, alert: "Access denied. Admin privileges required."
+    end
+  end
+  
+  helper_method :current_user, :logged_in?, :admin_user?
   
   private
   
@@ -38,7 +48,6 @@ class ApplicationController < ActionController::Base
       '/login',
       '/logout',
       '/up',
-      '/solid_queue',
       '/home/scan_data'
     ]
   end
