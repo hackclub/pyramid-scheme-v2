@@ -1,5 +1,6 @@
 Rails.application.routes.draw do
   get "home/index"
+  get "home/scan_data", to: "home#scan_data"
   
   # User routes  
   get "users/birthday"
@@ -9,6 +10,11 @@ Rails.application.routes.draw do
   get '/login', to: 'sessions#github'
   get '/auth/github/callback', to: 'sessions#callback'
   delete '/logout', to: 'sessions#destroy'
+  
+  # Dashboard routes
+  get '/dashboard', to: 'dashboard#show', as: :user_dashboard
+  get '/dashboard/scan_data', to: 'dashboard#scan_data', as: :user_dashboard_scan_data
+  get '/dashboard/poster', to: 'dashboard#poster', as: :user_dashboard_poster
   
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
@@ -26,6 +32,6 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   root "home#index"
   
-  # Referral routes - must be last to catch referral codes
+  # Referral routes - must be last to catch referral codes (only lowercase letters and numbers)
   get '/:referral_code', to: 'referrals#show', constraints: { referral_code: /[a-z0-9]+/ }
 end

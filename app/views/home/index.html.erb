@@ -1,4 +1,9 @@
-<h1>Welcome to the Hack Club 2025 Summer Event!</h1>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+  <h1>Welcome to the Hack Club 2025 Summer Event!</h1>
+  <% if logged_in? %>
+    <%= link_to "Dashboard", user_dashboard_path, style: "padding: 10px 20px; background-color: #2196F3; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;" %>
+  <% end %>
+</div>
 
 <div style="margin: 20px 0;">
   <h2>For Students (18 and under)</h2>
@@ -86,6 +91,15 @@
     📊 <strong><%= @unique_scan_count %></strong> unique visitors have checked out referral links so far!
   </p>
   
+  <!-- Map Section -->
+  <div style="margin: 20px 0;">
+    <h3>🗺️ Scan Locations</h3>
+    <div id="scan-map" 
+     style="height: 400px; width: 100%; border-radius: 8px; margin: 10px 0;"
+     data-controller="map"
+     data-map-scan-data-url-value="/home/scan_data"></div>
+  </div>
+  
   <% if @recent_scans.any? %>
     <div style="margin-top: 20px;">
       <% @recent_scans.each_with_index do |scan, index| %>
@@ -120,3 +134,5 @@
     </div>
   <% end %>
 </div>
+
+

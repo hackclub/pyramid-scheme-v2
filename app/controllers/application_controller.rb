@@ -2,6 +2,8 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
   
+  before_action :require_login_for_authenticated_routes
+  
   # Session management helpers
   def current_user
     @current_user ||= User.find(session[:user_id]) if session[:user_id]
@@ -18,4 +20,26 @@ class ApplicationController < ActionController::Base
   end
   
   helper_method :current_user, :logged_in?
+  
+  private
+  
+  def require_login_for_authenticated_routes
+    # Skip authentication for certain routes
+    return if public_routes.include?(request.path) || 
+              request.path.start_with?('/auth/') ||
+              request.path.match?(/^\/[a-z0-9]+$/) # referral codes
+    
+    require_login
+  end
+  
+  def public_routes
+    [
+      '/',
+      '/login',
+      '/logout',
+      '/up',
+      '/solid_queue',
+      '/home/scan_data'
+    ]
+  end
 end

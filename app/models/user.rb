@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  has_many :scans, foreign_key: :referral_code, primary_key: :referral_code, dependent: :destroy
+  
   validates :github_id, presence: true, uniqueness: true
   validates :username, presence: true, uniqueness: true
   validates :email, presence: true

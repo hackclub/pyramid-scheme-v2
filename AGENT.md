@@ -34,11 +34,22 @@ For initial development, we're keeping things simple:
 
 ## Project Structure
 
-This is a Ruby on Rails API application with:
+This is a Ruby on Rails application with:
 - PostgreSQL database
 - Docker containerization
 - RSpec for testing
 - Test-driven development approach
+- Stimulus for JavaScript management
+- Turbo Rails for enhanced interactivity
+
+## JavaScript & Frontend
+
+- **Stimulus**: Properly configured for JavaScript controllers
+- **Turbo Rails**: For dynamic page updates
+- **Import Maps**: Used for JavaScript module management
+- JavaScript controllers are in `app/javascript/controllers/`
+- Main application JS file: `app/javascript/application.js`
+- Stimulus controllers auto-loaded from controllers directory
 
 ## Database Configuration
 

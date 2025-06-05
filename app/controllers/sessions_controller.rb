@@ -13,9 +13,9 @@ class SessionsController < ApplicationController
     # Store user ID in session
     session[:user_id] = user.id
     
-    # Redirect to birthday form if not provided, otherwise to home
+    # Redirect to birthday form if not provided, otherwise to dashboard
     if user.birthday_provided?
-      redirect_to root_path, notice: "Successfully logged in as #{user.username}!"
+      redirect_to user_dashboard_path, notice: "Successfully logged in as #{user.username}!"
     else
       redirect_to users_birthday_path, notice: "Welcome #{user.username}! Please tell us your birthday to continue."
     end

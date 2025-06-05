@@ -1,0 +1,164 @@
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <h1>Dashboard - <%= @user.name %></h1>
+    <%= button_to "Logout", logout_path, method: :delete, style: "padding: 8px 16px; background-color: #dc3545; color: white; border: none; border-radius: 4px; text-decoration: none;" %>
+  </div>
+
+  <!-- User Info Section -->
+  <div style="margin-bottom: 30px; padding: 20px; border: 2px solid #4CAF50; border-radius: 8px; background-color: #f9f9f9;">
+    <h2>Your Profile</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+      <div>
+        <p><strong>Username:</strong> <%= @user.username %></p>
+        <p><strong>Name:</strong> <%= @user.name %></p>
+        <p><strong>Email:</strong> <%= @user.email %></p>
+        <% if @user.birthday_provided? %>
+          <p><strong>Age:</strong> <%= @user.age %> years old</p>
+        <% end %>
+      </div>
+      
+      <div style="background-color: #e3f2fd; border-radius: 5px; padding: 15px; border-left: 4px solid #2196F3;">
+        <h4>📢 Your Referral Info</h4>
+        <p><strong>Referral Code:</strong> <code style="background-color: #f0f0f0; padding: 4px 8px; border-radius: 3px; font-family: monospace; font-size: 18px; font-weight: bold;"><%= @user.referral_code %></code></p>
+        <p><strong>Referral URL:</strong></p>
+        <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; padding: 8px; margin: 5px 0;">
+          <code style="font-family: monospace; font-size: 14px; word-break: break-all;"><%= @user.referral_url %></code>
+        </div>
+        <p><small style="color: #666;">Share this URL to earn referral rewards!</small></p>
+        
+        <!-- PDF Download Button -->
+        <div style="margin-top: 15px;">
+          <%= link_to user_dashboard_poster_path, 
+                      style: "display: inline-block; padding: 10px 20px; background-color: #28a745; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; text-align: center;",
+                      target: "_blank" do %>
+            📄 Download Poster PDF
+          <% end %>
+          <p><small style="color: #666; margin-top: 5px; display: block;">Print this 8.5x11" poster with your QR code to earn 1 ticket per poster!</small></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Section -->
+  <div style="margin-bottom: 30px; padding: 20px; border: 2px solid #FF9800; border-radius: 8px; background-color: #fafafa;">
+    <h2>📊 Your Stats</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+      <div style="text-align: center; padding: 15px; background-color: white; border-radius: 8px; border-left: 4px solid #4CAF50;">
+        <div style="font-size: 32px; font-weight: bold; color: #4CAF50;"><%= @scan_stats[:total_scans] %></div>
+        <div style="color: #666;">Total Scans</div>
+      </div>
+      
+      <div style="text-align: center; padding: 15px; background-color: white; border-radius: 8px; border-left: 4px solid #2196F3;">
+        <div style="font-size: 32px; font-weight: bold; color: #2196F3;"><%= @scan_stats[:unique_visitors] %></div>
+        <div style="color: #666;">Unique Visitors</div>
+      </div>
+      
+      <div style="text-align: center; padding: 15px; background-color: white; border-radius: 8px; border-left: 4px solid #FF9800;">
+        <div style="font-size: 32px; font-weight: bold; color: #FF9800;"><%= @scan_stats[:scans_today] %></div>
+        <div style="color: #666;">Scans Today</div>
+      </div>
+      
+      <div style="text-align: center; padding: 15px; background-color: white; border-radius: 8px; border-left: 4px solid #9C27B0;">
+        <div style="font-size: 32px; font-weight: bold; color: #9C27B0;"><%= @scan_stats[:scans_this_week] %></div>
+        <div style="color: #666;">Scans This Week</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Countries -->
+  <% if @scan_stats[:top_countries].any? %>
+    <div style="margin-bottom: 30px; padding: 20px; border: 2px solid #673AB7; border-radius: 8px; background-color: #fafafa;">
+      <h2>🌍 Top Countries</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+        <% @scan_stats[:top_countries].each_with_index do |(country, count), index| %>
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background-color: white; border-radius: 5px; border-left: 4px solid #673AB7;">
+            <span style="font-weight: bold;">#<%= index + 1 %> <%= country %></span>
+            <span style="color: #673AB7; font-weight: bold;"><%= count %> visitors</span>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <!-- Recent Activity -->
+  <div style="margin-bottom: 30px; padding: 20px; border: 2px solid #9C27B0; border-radius: 8px; background-color: #fafafa;">
+    <h2>🕒 Recent Activity</h2>
+    
+    <!-- Map Section -->
+    <div style="margin: 20px 0;">
+      <h3>🗺️ Your Scan Locations</h3>
+      <div id="user-scan-map" 
+     style="height: 400px; width: 100%; border-radius: 8px; margin: 10px 0;"
+     data-controller="map"
+     data-map-scan-data-url-value="<%= user_dashboard_scan_data_path %>"></div>
+    </div>
+    
+    <% if @scans.any? %>
+      <div style="margin-top: 20px;">
+        <% @scans.each_with_index do |scan, index| %>
+          <div style="margin: 15px 0; padding: 15px; background-color: white; border-radius: 5px; border-left: 4px solid #9C27B0;">
+            <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+              <div style="font-size: 16px; color: #9C27B0; font-weight: bold; min-width: 30px;">
+                #<%= index + 1 %>
+              </div>
+              
+              <div style="flex: 1; min-width: 200px;">
+                <div style="font-weight: bold; color: #333;">
+                  🔗 Someone visited your referral link
+                </div>
+                <div style="color: #666; font-size: 14px; margin-top: 5px;">
+                  📍 <strong>From:</strong> <%= scan.location_display %>
+                </div>
+                <div style="color: #666; font-size: 14px; margin-top: 2px;">
+                  📱 <strong>Device:</strong> <%= scan.device_info %>
+                </div>
+              </div>
+              
+              <div style="color: #999; font-size: 12px; text-align: right;">
+                <%= time_ago_in_words(scan.created_at) %> ago
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div style="text-align: center; padding: 40px; color: #666;">
+        <p>No activity yet. Share your referral link to get started!</p>
+        <p style="margin-top: 15px;">
+          <code style="background-color: #f0f0f0; padding: 8px 12px; border-radius: 4px; font-family: monospace;"><%= @user.referral_url %></code>
+        </p>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Eligibility Status -->
+  <% if @user.birthday_provided? %>
+    <div style="margin-bottom: 30px; padding: 20px; border: 2px solid #4CAF50; border-radius: 8px; background-color: #e8f5e8;">
+      <h2>Your Eligibility Status</h2>
+      
+      <% if @user.under_18? %>
+        <h3>🎉 Great news! You're eligible for:</h3>
+        <ul>
+          <li>✅ <strong>Summer Program Participation</strong> - You can join the coding program!</li>
+          <li>✅ <strong>Referral Rewards</strong> - Earn tickets by referring others</li>
+        </ul>
+        <p><strong>⚠️ Important:</strong> ID verification will be required before redeeming any prizes.</p>
+        
+      <% elsif @user.over_18? %>
+        <h3>🎯 You're eligible for:</h3>
+        <ul>
+          <li>✅ <strong>Referral Prizes</strong> - Earn tickets by referring students to the program</li>
+        </ul>
+        <p><strong>Note:</strong> The summer program itself is for students 18 and under, but you can earn great rewards by helping spread the word!</p>
+      <% end %>
+    </div>
+  <% else %>
+    <div style="margin-bottom: 30px; padding: 20px; border: 2px solid #ff6600; border-radius: 8px; background-color: #fff3e0;">
+      <h2>⚠️ Action Required</h2>
+      <p style="color: #ff6600;"><strong>Please provide your birthday to see your eligibility status and access all features.</strong></p>
+      <%= link_to "Add Birthday", users_birthday_path, style: "padding: 8px 16px; background-color: #ff6600; color: white; text-decoration: none; border-radius: 4px; display: inline-block; margin-top: 10px;" %>
+    </div>
+  <% end %>
+</div>
+
+
