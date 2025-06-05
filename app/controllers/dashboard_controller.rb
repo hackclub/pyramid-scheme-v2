@@ -6,6 +6,7 @@ class DashboardController < ApplicationController
     @user = current_user
     @scans = current_user.scans.includes(:user).recent.limit(20)
     @scan_stats = calculate_scan_stats
+    @next_prize = calculate_next_prize(@scan_stats[:total_tickets])
   end
   
   def scan_data
@@ -145,12 +146,27 @@ class DashboardController < ApplicationController
   
   def calculate_scan_stats
     scans = current_user.scans
+    scans_this_week = scans.where('created_at > ?', 1.week.ago)
+    
+    # Calculate tickets based on current activity
+    # For now, we'll simulate ticket earning:
+    # - 3 tickets per unique visitor (simulating signup + 1 hour coding)
+    # - 1 ticket per poster download (we'll estimate based on total scans / 10)
+    
+    total_tickets = (scans.select(:ip_address, :user_agent).distinct.count * 3) + 
+                   (scans.count / 10) # Estimate poster downloads
+    
+    tickets_this_week = (scans_this_week.select(:ip_address, :user_agent).distinct.count * 3) + 
+                       (scans_this_week.count / 10)
     
     {
       total_scans: scans.count,
+      total_tickets: total_tickets,
       unique_visitors: scans.select(:ip_address, :user_agent).distinct.count,
       scans_today: scans.where('created_at > ?', 1.day.ago).count,
-      scans_this_week: scans.where('created_at > ?', 1.week.ago).count,
+      scans_this_week: scans_this_week.count,
+      tickets_this_week: tickets_this_week,
+      unique_visitors_this_week: scans_this_week.select(:ip_address, :user_agent).distinct.count,
       top_countries: scans.geocoded
                           .where.not(country_name: [nil, ''])
                           .group(:country_name)
@@ -158,6 +174,38 @@ class DashboardController < ApplicationController
                           .sort_by(&:last)
                           .reverse
                           .first(5)
+    }
+  end
+  
+  def calculate_next_prize(total_tickets)
+    
+    # Prize tiers from the homepage
+    prizes = [
+      { name: "Stickers & Swag", cost: 5, emoji: "🎁" },
+      { name: "Raspberry Pi", cost: 25, emoji: "🥧" },
+      { name: "iPad", cost: 100, emoji: "📱" },
+      { name: "Framework Laptop", cost: 150, emoji: "💻" }
+    ]
+    
+    # Find the next prize they can't afford yet
+    next_prize = prizes.find { |prize| prize[:cost] > total_tickets }
+    
+    # If they can afford all prizes, show the most expensive one
+    next_prize ||= prizes.last
+    
+    tickets_needed = [next_prize[:cost] - total_tickets, 0].max
+    progress_percent = if next_prize[:cost] > 0
+                        [(total_tickets.to_f / next_prize[:cost] * 100).round, 100].min
+                      else
+                        100
+                      end
+    
+    {
+      name: next_prize[:name],
+      cost: next_prize[:cost],
+      emoji: next_prize[:emoji],
+      tickets_needed: tickets_needed,
+      progress_percent: progress_percent
     }
   end
 end

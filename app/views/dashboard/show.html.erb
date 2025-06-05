@@ -1,252 +1,336 @@
-<!-- Dashboard Header -->
-<div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-6 mb-8 text-white">
-  <div class="flex justify-between items-center">
-    <div>
-      <h1 class="text-3xl font-bold mb-2">Dashboard</h1>
-      <p class="text-xl opacity-90">Welcome back, <%= @user.name %>! 👋</p>
-    </div>
-    <div class="text-right">
-      <div class="bg-white bg-opacity-20 rounded-lg p-3">
-        <div class="text-sm opacity-75">@<%= @user.username %></div>
-        <div class="text-lg font-medium"><%= @user.email %></div>
-        <% if @user.admin? %>
-          <div class="text-xs bg-yellow-400 text-yellow-900 px-2 py-1 rounded-full mt-1 inline-block">
-            👑 Admin
-          </div>
-        <% end %>
+<!-- Hero Section: Ticket Progress -->
+<div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-8 mb-8 text-white">
+  <div class="flex flex-col lg:flex-row justify-between items-center">
+    <div class="mb-6 lg:mb-0">
+      <h1 class="text-4xl md:text-5xl font-bold mb-2">
+        <%= @scan_stats[:total_tickets] %> <span class="text-2xl">🎫</span>
+      </h1>
+      <p class="text-xl opacity-90 mb-4">Total tickets earned</p>
+      <div class="text-lg">
+        <span class="bg-white bg-opacity-90 rounded-lg px-3 py-1 text-gray-900">
+          Welcome back, <strong><%= @user.name.split.first %></strong>!
+        </span>
       </div>
+    </div>
+    
+    <!-- Next Prize Progress -->
+    <div class="bg-white bg-opacity-90 rounded-lg p-6 text-center min-w-0 lg:min-w-80">
+      <h3 class="text-lg font-semibold mb-3 text-gray-900">🎯 Your Next Prize</h3>
+      <div class="mb-4">
+        <div class="text-2xl mb-1"><%= @next_prize[:emoji] %></div>
+        <div class="font-bold text-lg text-gray-900"><%= @next_prize[:name] %></div>
+        <div class="text-sm text-gray-600"><%= @next_prize[:cost] %> tickets</div>
+      </div>
+      
+      <!-- Progress Bar -->
+      <div class="w-full bg-white bg-opacity-30 rounded-full h-3 mb-2">
+        <div class="bg-yellow-400 h-3 rounded-full transition-all duration-500" 
+             style="width: <%= @next_prize[:progress_percent] %>%"></div>
+      </div>
+      
+      <div class="text-sm text-gray-900">
+        <span class="font-medium text-gray-900"><%= @next_prize[:tickets_needed] %> more tickets</span>
+        <span class="text-gray-600">to go!</span>
+      </div>
+      
+      <% if @next_prize[:tickets_needed] <= 5 %>
+        <div class="mt-2 text-xs bg-yellow-400 text-yellow-900 px-2 py-1 rounded-full inline-block">
+          🔥 Almost there!
+        </div>
+      <% end %>
     </div>
   </div>
 </div>
 
-<!-- Stats Grid -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
-    <div class="flex items-center justify-between">
-      <div>
-        <p class="text-green-600 text-sm font-medium">Total Scans</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @scan_stats[:total_scans] %></p>
-      </div>
-      <div class="bg-green-100 p-3 rounded-full">
-        <span class="text-2xl">📊</span>
-      </div>
-    </div>
-  </div>
-
+<!-- Quick Actions -->
+<div class="grid md:grid-cols-3 gap-6 mb-8">
+  <!-- Share Referral Link -->
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
-    <div class="flex items-center justify-between">
+    <div class="flex items-center mb-4">
+      <div class="bg-blue-100 p-3 rounded-full mr-3">
+        <span class="text-2xl">🔗</span>
+      </div>
       <div>
-        <p class="text-blue-600 text-sm font-medium">Unique Visitors</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @scan_stats[:unique_visitors] %></p>
+        <h3 class="font-bold text-gray-900">Share Your Link</h3>
+        <p class="text-sm text-gray-600">+3 tickets per signup</p>
       </div>
-      <div class="bg-blue-100 p-3 rounded-full">
-        <span class="text-2xl">👥</span>
-      </div>
+    </div>
+    
+    <div class="bg-gray-50 border rounded-lg p-3 mb-3">
+      <code class="text-sm text-gray-800 break-all"><%= @user.referral_url %></code>
+    </div>
+    
+    <div class="grid grid-cols-2 gap-2">
+      <button onclick="copyReferralUrl()" 
+              class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded transition-colors">
+        📋 Copy
+      </button>
+      <button onclick="shareReferralUrl()" 
+              class="px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium rounded transition-colors">
+        📤 Share
+      </button>
     </div>
   </div>
 
-  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500">
-    <div class="flex items-center justify-between">
-      <div>
-        <p class="text-yellow-600 text-sm font-medium">This Week</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @scan_stats[:scans_this_week] %></p>
+  <!-- Download Poster -->
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+    <div class="flex items-center mb-4">
+      <div class="bg-green-100 p-3 rounded-full mr-3">
+        <span class="text-2xl">📋</span>
       </div>
-      <div class="bg-yellow-100 p-3 rounded-full">
-        <span class="text-2xl">📅</span>
+      <div>
+        <h3 class="font-bold text-gray-900">Print Posters</h3>
+        <p class="text-sm text-gray-600">+1 ticket per poster</p>
       </div>
     </div>
+    
+    <p class="text-sm text-gray-600 mb-4">Put up posters around your community to earn tickets!</p>
+    
+    <%= link_to user_dashboard_poster_path, 
+                target: "_blank",
+                class: "w-full inline-flex items-center justify-center px-4 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors" do %>
+      📄 Download PDF
+    <% end %>
   </div>
 
+  <!-- Prize Shop -->
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
-    <div class="flex items-center justify-between">
-      <div>
-        <p class="text-purple-600 text-sm font-medium">Today</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @scan_stats[:scans_today] %></p>
+    <div class="flex items-center mb-4">
+      <div class="bg-purple-100 p-3 rounded-full mr-3">
+        <span class="text-2xl">🏆</span>
       </div>
-      <div class="bg-purple-100 p-3 rounded-full">
-        <span class="text-2xl">🗓️</span>
+      <div>
+        <h3 class="font-bold text-gray-900">Browse Prizes</h3>
+        <p class="text-sm text-gray-600">Spend your tickets</p>
       </div>
     </div>
+    
+    <div class="text-sm text-gray-600 mb-4">
+      <div class="flex justify-between mb-1">
+        <span>iPads</span>
+        <span class="font-medium">100 🎫</span>
+      </div>
+      <div class="flex justify-between mb-1">
+        <span>Framework Laptop</span>
+        <span class="font-medium">150 🎫</span>
+      </div>
+      <div class="flex justify-between">
+        <span>Raspberry Pi</span>
+        <span class="font-medium">25 🎫</span>
+      </div>
+    </div>
+    
+    <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" 
+            class="w-full px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors">
+      🛍️ View All Prizes
+    </button>
   </div>
 </div>
 
-<!-- Main Content Grid -->
-<div class="grid lg:grid-cols-3 gap-8">
-  <!-- Referral Info Column -->
-  <div class="lg:col-span-1">
-    <!-- Profile Card -->
-    <div class="bg-white rounded-lg shadow-md p-6 mb-6 border-l-4 border-green-500">
-      <div class="flex items-center mb-4">
-        <div class="bg-green-100 p-3 rounded-full mr-4">
-          <span class="text-2xl">👤</span>
+<!-- Referral Performance This Week -->
+<div class="grid lg:grid-cols-2 gap-8 mb-8">
+  <!-- This Week's Progress -->
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-500">
+    <div class="flex items-center mb-6">
+      <div class="bg-orange-100 p-3 rounded-full mr-4">
+        <span class="text-2xl">📈</span>
+      </div>
+      <div>
+        <h3 class="text-xl font-semibold text-gray-900">This Week's Performance</h3>
+        <p class="text-gray-600">Your referral activity</p>
+      </div>
+    </div>
+    
+    <div class="space-y-4">
+      <div class="flex items-center justify-between bg-orange-50 rounded-lg p-4">
+        <div class="flex items-center">
+          <div class="bg-orange-200 p-2 rounded-full mr-3">
+            <span class="text-lg">🔗</span>
+          </div>
+          <div>
+            <div class="font-medium text-gray-900">Link Visits</div>
+            <div class="text-sm text-gray-600">People who clicked your link</div>
+          </div>
         </div>
-        <div>
-          <h3 class="text-lg font-semibold text-gray-900">Profile</h3>
-          <p class="text-gray-600">Your account information</p>
+        <div class="text-right">
+          <div class="text-2xl font-bold text-orange-600"><%= @scan_stats[:scans_this_week] %></div>
+          <div class="text-xs text-gray-500">this week</div>
         </div>
       </div>
       
+      <div class="flex items-center justify-between bg-green-50 rounded-lg p-4">
+        <div class="flex items-center">
+          <div class="bg-green-200 p-2 rounded-full mr-3">
+            <span class="text-lg">🎫</span>
+          </div>
+          <div>
+            <div class="font-medium text-gray-900">Tickets Earned</div>
+            <div class="text-sm text-gray-600">From this week's activity</div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-2xl font-bold text-green-600"><%= @scan_stats[:tickets_this_week] %></div>
+          <div class="text-xs text-gray-500">this week</div>
+        </div>
+      </div>
+      
+      <div class="flex items-center justify-between bg-blue-50 rounded-lg p-4">
+        <div class="flex items-center">
+          <div class="bg-blue-200 p-2 rounded-full mr-3">
+            <span class="text-lg">👥</span>
+          </div>
+          <div>
+            <div class="font-medium text-gray-900">Unique Visitors</div>
+            <div class="text-sm text-gray-600">Different people reached</div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-2xl font-bold text-blue-600"><%= @scan_stats[:unique_visitors_this_week] %></div>
+          <div class="text-xs text-gray-500">this week</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Performing Locations -->
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-indigo-500">
+    <div class="flex items-center mb-6">
+      <div class="bg-indigo-100 p-3 rounded-full mr-4">
+        <span class="text-2xl">🌍</span>
+      </div>
+      <div>
+        <h3 class="text-xl font-semibold text-gray-900">Top Countries</h3>
+        <p class="text-gray-600">Where your referrals come from</p>
+      </div>
+    </div>
+    
+    <% if @scan_stats[:top_countries].any? %>
       <div class="space-y-3">
-        <div class="flex justify-between">
-          <span class="text-gray-600">Username:</span>
-          <span class="font-medium">@<%= @user.username %></span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-gray-600">Email:</span>
-          <span class="font-medium text-sm"><%= @user.email %></span>
-        </div>
-        <% if @user.birthday_provided? %>
-          <div class="flex justify-between">
-            <span class="text-gray-600">Age:</span>
-            <span class="font-medium"><%= @user.age %> years old</span>
+        <% @scan_stats[:top_countries].each_with_index do |(country, count), index| %>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center">
+              <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 text-sm font-bold flex items-center justify-center mr-3">
+                <%= index + 1 %>
+              </span>
+              <span class="font-medium text-gray-900"><%= country %></span>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-indigo-600"><%= count %></div>
+              <div class="text-xs text-gray-500">visits</div>
+            </div>
           </div>
         <% end %>
       </div>
-    </div>
-
-    <!-- Referral Info Card -->
-    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
-      <div class="flex items-center mb-4">
-        <div class="bg-blue-100 p-3 rounded-full mr-4">
-          <span class="text-2xl">📢</span>
-        </div>
-        <div>
-          <h3 class="text-lg font-semibold text-gray-900">Referral Info</h3>
-          <p class="text-gray-600">Share to earn rewards</p>
-        </div>
+    <% else %>
+      <div class="text-center py-8">
+        <div class="text-4xl mb-2">🌎</div>
+        <p class="text-gray-500">No visitors yet</p>
+        <p class="text-sm text-gray-400">Share your link to see activity!</p>
       </div>
-      
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Your Referral Code</label>
-          <div class="bg-gray-100 p-3 rounded-lg">
-            <code class="text-lg font-mono font-bold text-blue-600"><%= @user.referral_code %></code>
-          </div>
-        </div>
-        
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Referral URL</label>
-          <div class="bg-gray-50 border rounded-lg p-3 break-all">
-            <code class="text-sm text-gray-800"><%= @user.referral_url %></code>
-          </div>
-          <p class="text-xs text-gray-500 mt-1">Share this URL to earn referral rewards!</p>
-        </div>
-        
-        <!-- PDF Download Button -->
-        <div class="pt-2">
-          <%= link_to user_dashboard_poster_path, 
-                      target: "_blank",
-                      class: "w-full inline-flex items-center justify-center px-4 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors" do %>
-            <span class="mr-2">📄</span>
-            Download Poster PDF
-          <% end %>
-          <p class="text-xs text-gray-500 mt-2 text-center">
-            Print this 8.5x11" poster with your QR code to earn 1 ticket per poster!
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Analytics Column -->
-  <div class="lg:col-span-2">
-    <!-- Top Countries -->
-    <div class="bg-white rounded-lg shadow-md p-6 mb-6 border-l-4 border-orange-500">
-      <div class="flex items-center mb-4">
-        <div class="bg-orange-100 p-3 rounded-full mr-4">
-          <span class="text-2xl">🌍</span>
-        </div>
-        <div>
-          <h3 class="text-lg font-semibold text-gray-900">Top Countries</h3>
-          <p class="text-gray-600">Where your visitors are from</p>
-        </div>
-      </div>
-      
-      <% if @scan_stats[:top_countries].any? %>
-        <div class="space-y-3">
-          <% @scan_stats[:top_countries].each_with_index do |(country, count), index| %>
-            <div class="flex items-center justify-between">
-              <div class="flex items-center">
-                <span class="w-6 h-6 rounded-full bg-orange-100 text-orange-600 text-xs font-bold flex items-center justify-center mr-3">
-                  <%= index + 1 %>
-                </span>
-                <span class="font-medium"><%= country %></span>
-              </div>
-              <span class="bg-orange-50 text-orange-700 px-2 py-1 rounded-full text-sm">
-                <%= count %> visits
-              </span>
-            </div>
-          <% end %>
-        </div>
-      <% else %>
-        <div class="text-center py-8">
-          <div class="text-4xl mb-2">🌎</div>
-          <p class="text-gray-500">No country data yet</p>
-        </div>
-      <% end %>
-    </div>
-
-    <!-- Map Section -->
-    <div class="bg-white rounded-lg shadow-md p-6 mb-6 border-l-4 border-purple-500">
-      <div class="flex items-center mb-4">
-        <div class="bg-purple-100 p-3 rounded-full mr-4">
-          <span class="text-2xl">🗺️</span>
-        </div>
-        <div>
-          <h3 class="text-lg font-semibold text-gray-900">Scan Locations</h3>
-          <p class="text-gray-600">Geographic view of your referrals</p>
-        </div>
-      </div>
-      
-      <div id="user-scan-map" 
-           class="h-96 w-full rounded-lg border border-gray-300"
-           data-controller="map"
-           data-map-scan-data-url-value="<%= user_dashboard_scan_data_path %>">
-      </div>
-    </div>
-
-    <!-- Recent Activity -->
-    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-indigo-500">
-      <div class="flex items-center mb-4">
-        <div class="bg-indigo-100 p-3 rounded-full mr-4">
-          <span class="text-2xl">📈</span>
-        </div>
-        <div>
-          <h3 class="text-lg font-semibold text-gray-900">Recent Activity</h3>
-          <p class="text-gray-600">Latest scans from your referral link</p>
-        </div>
-      </div>
-      
-      <% if @scans.any? %>
-        <div class="space-y-3">
-          <% @scans.each do |scan| %>
-            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-3">
-                  <div class="bg-indigo-100 text-indigo-600 p-2 rounded-full">
-                    <span class="text-sm">🔗</span>
-                  </div>
-                  <div>
-                    <div class="font-medium text-gray-900">New scan from <%= scan.location_display %></div>
-                    <div class="text-sm text-gray-600">
-                      Device: <%= scan.device_info %>
-                    </div>
-                  </div>
-                </div>
-                <div class="text-xs text-gray-500">
-                  <%= time_ago_in_words(scan.created_at) %> ago
-                </div>
-              </div>
-            </div>
-          <% end %>
-        </div>
-      <% else %>
-        <div class="text-center py-8">
-          <div class="text-4xl mb-2">📱</div>
-          <p class="text-gray-500">No activity yet</p>
-          <p class="text-sm text-gray-400">Share your referral link to see activity here!</p>
-        </div>
-      <% end %>
-    </div>
+    <% end %>
   </div>
 </div>
+
+<!-- Impact Visualization -->
+<div class="grid lg:grid-cols-2 gap-8">
+  <!-- World Map -->
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
+    <div class="flex items-center mb-6">
+      <div class="bg-purple-100 p-3 rounded-full mr-4">
+        <span class="text-2xl">🗺️</span>
+      </div>
+      <div>
+        <h3 class="text-xl font-semibold text-gray-900">Global Reach</h3>
+        <p class="text-gray-600">Your referral impact around the world</p>
+      </div>
+    </div>
+    
+    <div id="user-scan-map" 
+         class="h-80 w-full rounded-lg border border-gray-300"
+         data-controller="map"
+         data-map-scan-data-url-value="<%= user_dashboard_scan_data_path %>">
+    </div>
+  </div>
+
+  <!-- Recent Activity Feed -->
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+    <div class="flex items-center mb-6">
+      <div class="bg-green-100 p-3 rounded-full mr-4">
+        <span class="text-2xl">🔥</span>
+      </div>
+      <div>
+        <h3 class="text-xl font-semibold text-gray-900">Recent Activity</h3>
+        <p class="text-gray-600">Latest people discovering the program through you</p>
+      </div>
+    </div>
+    
+    <% if @scans.any? %>
+      <div class="space-y-3 max-h-80 overflow-y-auto">
+        <% @scans.first(10).each do |scan| %>
+          <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <div class="bg-green-100 text-green-600 p-2 rounded-full">
+                  <span class="text-sm">🎯</span>
+                </div>
+                <div>
+                  <div class="font-medium text-gray-900">Someone discovered the program!</div>
+                  <div class="text-sm text-gray-600">
+                    📍 <%= scan.location_display %> • 📱 <%= scan.device_info %>
+                  </div>
+                </div>
+              </div>
+              <div class="text-xs text-gray-500 text-right">
+                <%= time_ago_in_words(scan.created_at) %> ago
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="text-center py-8">
+        <div class="text-4xl mb-4">🚀</div>
+        <p class="text-gray-500 mb-2">No activity yet</p>
+        <p class="text-sm text-gray-400">Share your referral link to start earning tickets!</p>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<script>
+function copyReferralUrl() {
+  const url = "<%= @user.referral_url %>";
+  
+  navigator.clipboard.writeText(url).then(function() {
+    // Show success feedback
+    const button = event.target;
+    const originalText = button.innerHTML;
+    button.innerHTML = '✅ Copied!';
+    button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+    button.classList.add('bg-green-600');
+    setTimeout(() => {
+      button.innerHTML = originalText;
+      button.classList.remove('bg-green-600');
+      button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+    }, 2000);
+  }).catch(function(err) {
+    console.error('Could not copy URL: ', err);
+  });
+}
+
+function shareReferralUrl() {
+  const url = "<%= @user.referral_url %>";
+  const text = "Join me in the Hack Club Summer of Making 2025! Code this summer and earn awesome prizes like iPads and laptops. Anyone 18 or under can participate: " + url;
+  
+  if (navigator.share) {
+    navigator.share({
+      title: 'Hack Club Summer of Making 2025',
+      text: text,
+      url: url
+    });
+  } else {
+    // Fallback for browsers without Web Share API
+    copyReferralUrl();
+  }
+}
+</script>

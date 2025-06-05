@@ -1,193 +1,164 @@
 <!-- Hero Section -->
 <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-8 mb-8 text-white">
-  <div class="text-center">
-    <h1 class="text-4xl md:text-5xl font-bold mb-4">
-      Welcome to Hack Club Summer 2025! 🚀
+  <div class="text-center max-w-4xl mx-auto">
+    <h1 class="text-4xl md:text-6xl font-bold mb-6">
+      Earn iPads, Framework Laptops, and More by Inviting High Schoolers to Code This Summer
     </h1>
-    <p class="text-xl mb-6 opacity-90">
-      The coolest coding event of the summer is here
+    <p class="text-xl md:text-2xl mb-8 opacity-90">
+      Get tickets for every friend who joins Hack Club Summer of Making 2025
     </p>
-  </div>
-</div>
-
-<!-- Two Column Layout -->
-<div class="grid md:grid-cols-2 gap-8 mb-8">
-  <!-- Students Section -->
-  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
-    <div class="flex items-center mb-4">
-      <span class="text-2xl mr-3">🎓</span>
-      <h2 class="text-2xl font-bold text-gray-900">For Students (18 and under)</h2>
-    </div>
-    <p class="text-gray-600 mb-4">
-      If you're age 18 or under, you can participate in the summer coding program!
-    </p>
-    <a href="<%= event_url %>" target="_blank" 
-       class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-md transition-colors">
-      Join the event →
-    </a>
-  </div>
-
-  <!-- Mentors Section -->
-  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
-    <div class="flex items-center mb-4">
-      <span class="text-2xl mr-3">🏆</span>
-      <h2 class="text-2xl font-bold text-gray-900">For Mentors & Leaders (Over 18)</h2>
-    </div>
-    <p class="text-gray-600 mb-4">
-      Earn amazing prizes by referring students to the program through posters and community sharing.
-    </p>
-    
-    <div class="space-y-4">
-      <div>
-        <h3 class="font-semibold text-gray-900 mb-2">How it works:</h3>
-        <ul class="space-y-2 text-sm text-gray-600">
-          <li class="flex items-start">
-            <span class="text-purple-500 mr-2">•</span>
-            Get <strong>1 ticket</strong> for each poster you put up
-          </li>
-          <li class="flex items-start">
-            <span class="text-purple-500 mr-2">•</span>
-            Get <strong>3 tickets</strong> for each validated referral
-          </li>
-          <li class="flex items-start">
-            <span class="text-purple-500 mr-2">•</span>
-            Get an additional <strong>10% of all tickets</strong> for each project they ship
-          </li>
-        </ul>
-      </div>
-      
-      <div>
-        <h3 class="font-semibold text-gray-900 mb-2">Prizes include:</h3>
-        <div class="flex flex-wrap gap-2">
-          <span class="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">iPads</span>
-          <span class="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">Framework Laptop</span>
-          <span class="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">Raspberry Pi</span>
-          <span class="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">Stickers</span>
-          <span class="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded-full">And more!</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<% if logged_in? %>
-  <!-- User Profile Section -->
-  <div class="bg-white rounded-lg shadow-md p-6 mb-8 border-l-4 border-green-500">
-    <div class="flex items-center mb-6">
-      <div class="bg-green-100 p-3 rounded-full mr-4">
-        <span class="text-2xl">👋</span>
-      </div>
-      <div>
-        <h2 class="text-2xl font-bold text-gray-900">Welcome, <%= current_user.username %>!</h2>
-        <p class="text-gray-600"><%= current_user.name %> • <%= current_user.email %></p>
-      </div>
-    </div>
-    
-    <% if current_user.birthday_provided? %>
-      <div class="grid md:grid-cols-2 gap-6">
-        <!-- Referral Info -->
-        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h4 class="flex items-center text-lg font-semibold text-blue-900 mb-3">
-            <span class="mr-2">📢</span>
-            Your Referral Info
-          </h4>
-          <div class="space-y-3">
-            <div>
-              <p class="text-sm font-medium text-gray-700 mb-1">Referral Code:</p>
-              <code class="bg-gray-100 px-3 py-2 rounded text-lg font-mono font-bold text-blue-600 block">
-                <%= current_user.referral_code %>
-              </code>
-            </div>
-            <div>
-              <p class="text-sm font-medium text-gray-700 mb-1">Referral URL:</p>
-              <div class="bg-gray-50 border rounded p-2 break-all">
-                <code class="text-sm text-gray-800"><%= current_user.referral_url %></code>
-              </div>
-              <p class="text-xs text-gray-500 mt-1">Share this URL to earn referral rewards!</p>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Eligibility Status -->
-        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
-          <h3 class="text-lg font-semibold text-green-900 mb-3">Your Eligibility Status</h3>
-          <p class="text-sm text-gray-700 mb-3"><strong>Age:</strong> <%= current_user.age %> years old</p>
-          
-          <% if current_user.under_18? %>
-            <div class="space-y-2">
-              <h4 class="font-medium text-green-800">🎉 Great news! You're eligible for:</h4>
-              <div class="space-y-1 text-sm">
-                <div class="flex items-center">
-                  <span class="text-green-600 mr-2">✅</span>
-                  <strong>Summer Program Participation</strong>
-                </div>
-                <div class="flex items-center">
-                  <span class="text-green-600 mr-2">✅</span>
-                  <strong>Referral Rewards</strong>
-                </div>
-              </div>
-              <div class="bg-yellow-50 border border-yellow-200 rounded p-2 mt-3">
-                <p class="text-xs text-yellow-800">
-                  <strong>⚠️ Important:</strong> ID verification required before redeeming prizes.
-                </p>
-              </div>
-            </div>
-            
-          <% elsif current_user.over_18? %>
-            <div class="space-y-2">
-              <h4 class="font-medium text-green-800">🎯 You're eligible for:</h4>
-              <div class="flex items-center text-sm">
-                <span class="text-green-600 mr-2">✅</span>
-                <strong>Referral Prizes</strong>
-              </div>
-              <p class="text-xs text-gray-600 mt-2">
-                The summer program is for students 18 and under, but you can earn great rewards by helping spread the word!
-              </p>
-            </div>
-          <% end %>
-        </div>
-      </div>
+    <% if logged_in? %>
+      <%= link_to user_dashboard_path, 
+            class: "inline-flex items-center px-8 py-4 bg-white text-blue-600 font-bold text-lg rounded-lg hover:bg-gray-50 transition-colors shadow-lg" do %>
+        Get My Referral Link →
+      <% end %>
     <% else %>
-      <div class="bg-orange-50 border border-orange-200 rounded-lg p-4">
-        <div class="flex items-center">
-          <span class="text-orange-500 text-xl mr-3">⚠️</span>
-          <div>
-            <p class="font-medium text-orange-800">Please provide your birthday to see your eligibility status.</p>
-            <div class="mt-3">
-              <%= link_to "Add Birthday", users_birthday_path, 
-                    class: "inline-flex items-center px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-medium rounded-md transition-colors" %>
-            </div>
-          </div>
-        </div>
-      </div>
+      <%= link_to "/login", 
+            class: "inline-flex items-center px-8 py-4 bg-white text-blue-600 font-bold text-lg rounded-lg hover:bg-gray-50 transition-colors shadow-lg" do %>
+        Get My Referral Link →
+      <% end %>
     <% end %>
   </div>
-<% end %>
+</div>
 
-<!-- Recent Activity Section -->
-<div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
-  <div class="flex items-center mb-4">
-    <span class="text-2xl mr-3">🌍</span>
-    <h2 class="text-2xl font-bold text-gray-900">Recent Referral Activity</h2>
-  </div>
+<!-- How It Works Section -->
+<div class="mb-12">
+  <h2 class="text-3xl md:text-4xl font-bold text-center text-gray-900 mb-12">How It Works</h2>
   
-  <p class="text-gray-600 mb-4">See who's been discovering our program from around the world!</p>
-  
-  <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-6">
-    <div class="flex items-center justify-center">
-      <span class="text-3xl mr-3">📊</span>
-      <div class="text-center">
-        <div class="text-2xl font-bold text-purple-600"><%= @unique_scan_count %></div>
-        <div class="text-sm text-purple-700">unique visitors have checked out referral links!</div>
+  <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <!-- Step 1 -->
+    <div class="bg-white rounded-lg shadow-md p-6 text-center border-t-4 border-blue-500">
+      <div class="text-4xl mb-4">🔗</div>
+      <h3 class="text-xl font-bold text-gray-900 mb-3">Share your link</h3>
+      <p class="text-gray-600 mb-3">Send your unique referral link to high school friends</p>
+      <div class="bg-blue-50 rounded-lg p-3">
+        <span class="text-blue-600 font-bold">+3 tickets</span>
+        <p class="text-sm text-blue-800">when they sign up + code 1 hour</p>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="bg-white rounded-lg shadow-md p-6 text-center border-t-4 border-green-500">
+      <div class="text-4xl mb-4">📋</div>
+      <h3 class="text-xl font-bold text-gray-900 mb-3">Print posters</h3>
+      <p class="text-gray-600 mb-3">Put up referral posters around your community</p>
+      <div class="bg-green-50 rounded-lg p-3">
+        <span class="text-green-600 font-bold">+1 ticket</span>
+        <p class="text-sm text-green-800">per poster you put up</p>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="bg-white rounded-lg shadow-md p-6 text-center border-t-4 border-purple-500">
+      <div class="text-4xl mb-4">🚀</div>
+      <h3 class="text-xl font-bold text-gray-900 mb-3">Friends ship projects</h3>
+      <p class="text-gray-600 mb-3">Earn more as your referrals build cool stuff</p>
+      <div class="bg-purple-50 rounded-lg p-3">
+        <span class="text-purple-600 font-bold">+1 ticket</span>
+        <p class="text-sm text-purple-800">each time they ship a project</p>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="bg-white rounded-lg shadow-md p-6 text-center border-t-4 border-orange-500">
+      <div class="text-4xl mb-4">🏆</div>
+      <h3 class="text-xl font-bold text-gray-900 mb-3">Spend tickets</h3>
+      <p class="text-gray-600 mb-3">Use your tickets to buy awesome tech prizes</p>
+      <div class="bg-orange-50 rounded-lg p-3">
+        <span class="text-orange-600 font-bold">iPads, laptops</span>
+        <p class="text-sm text-orange-800">Raspberry Pis & more!</p>
       </div>
     </div>
   </div>
+</div>
+
+<!-- Prizes Showcase -->
+<div class="mb-12">
+  <h2 class="text-3xl md:text-4xl font-bold text-center text-gray-900 mb-12">Amazing Prizes Available</h2>
   
+  <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <div class="h-48 bg-gradient-to-br from-gray-800 to-gray-600 flex items-center justify-center">
+        <span class="text-6xl">💻</span>
+      </div>
+      <div class="p-4">
+        <h3 class="font-bold text-lg text-gray-900">Framework Laptop</h3>
+        <p class="text-gray-600 text-sm mb-2">Modular, repairable laptop</p>
+        <div class="bg-blue-50 rounded px-3 py-1 inline-block">
+          <span class="text-blue-600 font-bold">150 tickets</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <div class="h-48 bg-gradient-to-br from-gray-100 to-gray-300 flex items-center justify-center">
+        <span class="text-6xl">📱</span>
+      </div>
+      <div class="p-4">
+        <h3 class="font-bold text-lg text-gray-900">iPad</h3>
+        <p class="text-gray-600 text-sm mb-2">Perfect for design and coding</p>
+        <div class="bg-blue-50 rounded px-3 py-1 inline-block">
+          <span class="text-blue-600 font-bold">100 tickets</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <div class="h-48 bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center">
+        <span class="text-6xl">🥧</span>
+      </div>
+      <div class="p-4">
+        <h3 class="font-bold text-lg text-gray-900">Raspberry Pi</h3>
+        <p class="text-gray-600 text-sm mb-2">Tiny computer, infinite possibilities</p>
+        <div class="bg-blue-50 rounded px-3 py-1 inline-block">
+          <span class="text-blue-600 font-bold">25 tickets</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+      <div class="h-48 bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+        <span class="text-6xl">🎁</span>
+      </div>
+      <div class="p-4">
+        <h3 class="font-bold text-lg text-gray-900">Stickers & More</h3>
+        <p class="text-gray-600 text-sm mb-2">Hack Club swag and accessories</p>
+        <div class="bg-blue-50 rounded px-3 py-1 inline-block">
+          <span class="text-blue-600 font-bold">5+ tickets</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Social Proof Section -->
+<div class="bg-white rounded-lg shadow-md p-6 mb-12 border-l-4 border-purple-500">
+  <div class="flex items-center mb-6">
+    <span class="text-2xl mr-3">🔥</span>
+    <h2 class="text-3xl font-bold text-gray-900">People are referring friends right now!</h2>
+  </div>
+  
+  <!-- Global Stats -->
+  <div class="grid md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-purple-50 border border-purple-200 rounded-lg p-6 text-center">
+      <div class="text-3xl font-bold text-purple-600"><%= @unique_scan_count %></div>
+      <div class="text-purple-700">unique visitors from referral links</div>
+    </div>
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
+      <div class="text-3xl font-bold text-blue-600"><%= Scan.count %></div>
+      <div class="text-blue-700">total referral link visits</div>
+    </div>
+    <div class="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+      <div class="text-3xl font-bold text-green-600"><%= User.count %></div>
+      <div class="text-green-700">people signed up to refer</div>
+    </div>
+  </div>
+
   <!-- Map Section -->
-  <div class="mb-6">
-    <h3 class="flex items-center text-lg font-semibold text-gray-900 mb-3">
+  <div class="mb-8">
+    <h3 class="flex items-center text-xl font-semibold text-gray-900 mb-4">
       <span class="mr-2">🗺️</span>
-      Scan Locations
+      Referral Activity Around the World
     </h3>
     <div id="scan-map" 
          class="h-96 w-full rounded-lg border border-gray-300"
@@ -196,46 +167,70 @@
     </div>
   </div>
   
-  <!-- Recent Scans List -->
+  <!-- Recent Activity Feed -->
   <% if @recent_scans.any? %>
-    <div class="space-y-4">
-      <h3 class="text-lg font-semibold text-gray-900">Latest Activity</h3>
-      <% @recent_scans.each_with_index do |scan, index| %>
-        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-4">
-              <div class="bg-purple-100 text-purple-600 font-bold text-sm px-2 py-1 rounded">
-                #<%= index + 1 %>
-              </div>
-              
-              <div class="flex-1">
-                <div class="font-medium text-gray-900">
-                  👤 <strong><%= scan.user&.username || "Unknown user" %></strong> got a referral visit
+    <div>
+      <h3 class="text-xl font-semibold text-gray-900 mb-4">Latest Referral Activity</h3>
+      <div class="space-y-3 max-h-96 overflow-y-auto">
+        <% @recent_scans.each do |scan| %>
+          <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <div class="bg-purple-100 text-purple-600 font-bold text-sm px-3 py-1 rounded-full">
+                  🎯
                 </div>
-                <div class="text-sm text-gray-600 mt-1">
-                  <span class="inline-flex items-center mr-4">
-                    📍 <span class="ml-1"><%= scan.location_display %></span>
-                  </span>
-                  <span class="inline-flex items-center">
-                    📱 <span class="ml-1"><%= scan.device_info %></span>
-                  </span>
+                <div>
+                  <div class="font-medium text-gray-900">
+                    <strong><%= scan.user&.username || "Someone" %></strong> just got a referral visit!
+                  </div>
+                  <div class="text-sm text-gray-600">
+                    📍 <%= scan.location_display %> • 📱 <%= scan.device_info %>
+                  </div>
                 </div>
               </div>
-            </div>
-            
-            <div class="text-xs text-gray-500 text-right">
-              <%= time_ago_in_words(scan.created_at) %> ago
+              <div class="text-xs text-gray-500">
+                <%= time_ago_in_words(scan.created_at) %> ago
+              </div>
             </div>
           </div>
-        </div>
-      <% end %>
+        <% end %>
+      </div>
     </div>
   <% else %>
-    <div class="text-center py-12">
+    <div class="text-center py-8">
       <div class="text-4xl mb-4">🚀</div>
       <p class="text-gray-500">No referral activity yet. Be the first to share your link!</p>
     </div>
   <% end %>
+</div>
+
+
+
+<!-- FAQ Section -->
+<div class="bg-white rounded-lg shadow-md p-6 mb-12">
+  <h2 class="text-3xl font-bold text-center text-gray-900 mb-8">Frequently Asked Questions</h2>
+  
+  <div class="space-y-6 max-w-3xl mx-auto">
+    <div class="border-b border-gray-200 pb-4">
+      <h3 class="text-lg font-semibold text-gray-900 mb-2">Who can I refer?</h3>
+      <p class="text-gray-600">Anyone age 18 or under can participate in the Summer of Making 2025. This includes high school students, middle school students, and anyone who loves to code!</p>
+    </div>
+    
+    <div class="border-b border-gray-200 pb-4">
+      <h3 class="text-lg font-semibold text-gray-900 mb-2">When do I get tickets?</h3>
+      <p class="text-gray-600">You earn tickets in real-time! As soon as someone signs up through your link and codes for an hour, you'll see 3 tickets added to your account. Additional tickets are earned each time they ship a project.</p>
+    </div>
+    
+    <div class="border-b border-gray-200 pb-4">
+      <h3 class="text-lg font-semibold text-gray-900 mb-2">How do poster referrals work?</h3>
+      <p class="text-gray-600">Each poster you put up earns you 1 ticket immediately. Make sure to use your unique referral code on the poster so people can find your link!</p>
+    </div>
+    
+    <div>
+      <h3 class="text-lg font-semibold text-gray-900 mb-2">What if I'm over 18?</h3>
+      <p class="text-gray-600">Perfect! This program is designed for people like you. While you can't participate in the main Summer of Making program, you can earn amazing prizes by helping high schoolers discover coding.</p>
+    </div>
+  </div>
 </div>
 
 
