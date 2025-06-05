@@ -1,0 +1,122 @@
+<h1>Welcome to the Hack Club 2025 Summer Event!</h1>
+
+<div style="margin: 20px 0;">
+  <h2>For Students (18 and under)</h2>
+  <p>If you're age 18 or under, you can participate here!</p>
+  <p><a href="<%= event_url %>" target="_blank">Join the event →</a></p>
+</div>
+
+<div style="margin: 20px 0;">
+  <h2>For Mentors and Community Leaders (Over 18)</h2>
+  <p>You can earn prizes by referring students to the program through putting up posters in your area, sharing links on Discord and other communities. Some of the prizes you get are pretty sweet.</p>
+  
+  <h3>How it works:</h3>
+  <ul>
+    <li>Get <strong>1 ticket</strong> for each poster you put up</li>
+    <li>Get <strong>3 tickets</strong> for each person you refer who ends up signing up and getting their ID validated through one of those posters</li>
+    <li>Get an additional <strong>10% of all tickets</strong> for each project they ship when someone you referred codes for one hour</li>
+  </ul>
+  
+  <h3>Prizes</h3>
+  <p>Tickets can be spent on prizes. You can see a preview of the prize shop below. Each ticket is worth about one dollar. Some of the prizes you can get are:</p>
+  <ul>
+    <li>Hack Club stickers in the mail</li>
+    <li>Raspberry Pi Zero kit</li>
+    <li>Framework laptop</li>
+    <li>Soldering irons</li>
+    <li>iPads</li>
+    <li>And more!</li>
+  </ul>
+</div>
+
+<% if logged_in? %>
+  <div style="margin: 20px 0; padding: 20px; border: 2px solid #4CAF50; border-radius: 8px; background-color: #f9f9f9;">
+    <h2>Welcome, <%= current_user.username %>!</h2>
+    <p><strong>Name:</strong> <%= current_user.name %></p>
+    <p><strong>Email:</strong> <%= current_user.email %></p>
+    
+    <% if current_user.birthday_provided? %>
+      <p><strong>Age:</strong> <%= current_user.age %> years old</p>
+      <div style="margin: 15px 0; padding: 15px; background-color: #e3f2fd; border-radius: 5px; border-left: 4px solid #2196F3;">
+        <h4>📢 Your Referral Info</h4>
+        <p><strong>Referral Code:</strong> <code style="background-color: #f0f0f0; padding: 4px 8px; border-radius: 3px; font-family: monospace; font-size: 18px; font-weight: bold;"><%= current_user.referral_code %></code></p>
+        <p><strong>Referral URL:</strong></p>
+        <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; padding: 8px; margin: 5px 0;">
+          <code style="font-family: monospace; font-size: 14px; word-break: break-all;"><%= current_user.referral_url %></code>
+        </div>
+        <p><small style="color: #666;">Share this URL to earn referral rewards!</small></p>
+      </div>
+      
+      <div style="margin: 15px 0; padding: 15px; background-color: #e8f5e8; border-radius: 5px;">
+        <h3>Your Eligibility Status:</h3>
+        
+        <% if current_user.under_18? %>
+          <h4>🎉 Great news! You're eligible for:</h4>
+          <ul>
+            <li>✅ <strong>Summer Program Participation</strong> - You can join the coding program!</li>
+            <li>✅ <strong>Referral Rewards</strong> - Earn tickets by referring others</li>
+          </ul>
+          <p><strong>⚠️ Important:</strong> ID verification will be required before redeeming any prizes.</p>
+          
+        <% elsif current_user.over_18? %>
+          <h4>🎯 You're eligible for:</h4>
+          <ul>
+            <li>✅ <strong>Referral Prizes</strong> - Earn tickets by referring students to the program</li>
+          </ul>
+          <p><strong>Note:</strong> The summer program itself is for students 18 and under, but you can earn great rewards by helping spread the word!</p>
+        <% end %>
+      </div>
+    <% else %>
+      <p style="color: #ff6600;"><strong>Please provide your birthday to see your eligibility status.</strong></p>
+      <%= link_to "Add Birthday", users_birthday_path, style: "padding: 8px 16px; background-color: #ff6600; color: white; text-decoration: none; border-radius: 4px;" %>
+    <% end %>
+    
+    <div style="margin-top: 20px;">
+      <%= button_to "Logout", logout_path, method: :delete %>
+    </div>
+  </div>
+<% else %>
+  <%= button_to "Login with GitHub", "/auth/github", method: :post, data: { turbo: false } %>
+<% end %>
+
+<div style="margin: 40px 0; padding: 20px; border: 2px solid #9C27B0; border-radius: 8px; background-color: #fafafa;">
+  <h2>🌍 Recent Referral Activity</h2>
+  <p>See who's been discovering our program from around the world!</p>
+  <p style="font-weight: bold; color: #9C27B0; font-size: 16px;">
+    📊 <strong><%= @unique_scan_count %></strong> unique visitors have checked out referral links so far!
+  </p>
+  
+  <% if @recent_scans.any? %>
+    <div style="margin-top: 20px;">
+      <% @recent_scans.each_with_index do |scan, index| %>
+        <div style="margin: 15px 0; padding: 15px; background-color: white; border-radius: 5px; border-left: 4px solid #9C27B0;">
+          <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+            <div style="font-size: 20px; color: #9C27B0; font-weight: bold; min-width: 30px;">
+              #<%= index + 1 %>
+            </div>
+            
+            <div style="flex: 1; min-width: 200px;">
+              <div style="font-weight: bold; color: #333;">
+                👤 <strong><%= scan.user&.username || "Unknown user" %></strong> got a referral visit
+              </div>
+              <div style="color: #666; font-size: 14px; margin-top: 5px;">
+                📍 <strong>From:</strong> <%= scan.location_display %>
+              </div>
+              <div style="color: #666; font-size: 14px; margin-top: 2px;">
+                📱 <strong>Device:</strong> <%= scan.device_info %>
+              </div>
+            </div>
+            
+            <div style="color: #999; font-size: 12px; text-align: right;">
+              <%= time_ago_in_words(scan.created_at) %> ago
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div style="text-align: center; padding: 40px; color: #666;">
+      <p>No referral activity yet. Be the first to share your link!</p>
+    </div>
+  <% end %>
+</div>

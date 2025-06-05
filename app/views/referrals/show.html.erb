@@ -1,0 +1,41 @@
+<h1>Welcome to Pyramid Schemes!</h1>
+
+<div style="margin: 20px 0; padding: 20px; border: 2px solid #4CAF50; border-radius: 8px; background-color: #f0f8f0;">
+  <h2>🎉 You've been referred by <%= @referrer.username %>!</h2>
+  <p>Join the Hack Club 2025 Summer Event and start earning rewards through our referral program.</p>
+</div>
+
+<div style="margin: 20px 0;">
+  <h2>For Students (18 and under)</h2>
+  <p>If you're age 18 or under, you can participate here!</p>
+  <p><a href="<%= event_url %>" target="_blank">Join the event →</a></p>
+</div>
+
+<div style="margin: 20px 0;">
+  <h2>For Mentors and Community Leaders (Over 18)</h2>
+  <p>You can earn prizes by referring students to the program through putting up posters in your area, sharing links on Discord and other communities. Some of the prizes you get are pretty sweet.</p>
+  
+  <h3>How it works:</h3>
+  <ul>
+    <li>Get <strong>1 ticket</strong> for each poster you put up</li>
+    <li>Get <strong>3 tickets</strong> for each person you refer who ends up signing up and getting their ID validated through one of those posters</li>
+    <li>Get an additional <strong>10% of all tickets</strong> for each project they ship when someone you referred codes for one hour</li>
+  </ul>
+  
+  <h3>Prizes</h3>
+  <p>Tickets can be spent on prizes. You can see a preview of the prize shop below. Each ticket is worth about one dollar. Some of the prizes you can get are:</p>
+  <ul>
+    <li>Hack Club stickers in the mail</li>
+    <li>Raspberry Pi Zero kit</li>
+    <li>Framework laptop</li>
+    <li>Soldering irons</li>
+    <li>iPads</li>
+    <li>And more!</li>
+  </ul>
+</div>
+
+<div style="margin: 20px 0; padding: 20px; border: 2px solid #2196F3; border-radius: 8px; background-color: #f0f8ff;">
+  <h2>Get Started</h2>
+  <p>Login with your GitHub account to begin:</p>
+  <%= button_to "Login with GitHub", "/auth/github", method: :post, data: { turbo: false }, style: "padding: 12px 24px; font-size: 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;" %>
+</div>

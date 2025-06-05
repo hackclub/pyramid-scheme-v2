@@ -1,24 +1,33 @@
-# README
+# Pyramid Scheme V2
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+A Rails application for managing pyramid schemes with GitHub OAuth authentication.
 
-Things you may want to cover:
+## Setup
 
-* Ruby version
+1. Copy the environment template:
+   ```bash
+   cp .env.example .env
+   ```
 
-* System dependencies
+2. Configure your GitHub OAuth app:
+   - Go to https://github.com/settings/applications/new
+   - Set Authorization callback URL to: `http://localhost:3000/auth/github/callback`
+   - Add your client ID and secret to `.env`
 
-* Configuration
+3. Start the application:
+   ```bash
+   docker-compose up
+   ```
 
-* Database creation
+4. Create and migrate the database:
+   ```bash
+   docker-compose run web bin/rails db:create db:migrate
+   ```
 
-* Database initialization
+## Environment Variables
 
-* How to run the test suite
+See `.env.example` for required environment variables and their descriptions.
 
-* Services (job queues, cache servers, search engines, etc.)
+## Job Monitoring
 
-* Deployment instructions
-
-* ...
+Background job monitoring is available at `/jobs` using Mission Control - Jobs. Set the `MISSION_CONTROL_USERNAME` and `MISSION_CONTROL_PASSWORD` environment variables to access the dashboard.

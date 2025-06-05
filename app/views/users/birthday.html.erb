@@ -1,0 +1,50 @@
+<h1>Please provide your date of birth</h1>
+
+<div style="margin: 20px 0; padding: 20px; border: 2px solid #4CAF50; border-radius: 8px; background-color: #f0f8f0;">
+  <h2>🔒 Your information is safe</h2>
+  <p><strong>Please enter your real date of birth.</strong> We need this to determine program eligibility and it's completely okay no matter what your age is!</p>
+  <p>Your age information is kept private and secure. We're simply checking eligibility for different parts of our program.</p>
+</div>
+
+<div style="margin: 20px 0; padding: 20px; border: 2px solid #e0e0e0; border-radius: 8px;">
+  <h2>Program Eligibility</h2>
+  
+  <h3>If you're 18 or under:</h3>
+  <ul>
+    <li>✅ You're eligible to participate in the summer program</li>
+    <li>✅ You're eligible for referral rewards</li>
+    <li>⚠️ ID verification required before redeeming any prizes</li>
+  </ul>
+  
+  <h3>If you're over 18:</h3>
+  <ul>
+    <li>✅ You're eligible for referral prizes</li>
+    <li>❌ Not eligible for the summer program itself</li>
+    <li>✅ No ID verification required</li>
+  </ul>
+</div>
+
+<%= form_with model: current_user, url: users_birthday_path, method: :patch, local: true do |form| %>
+  <% if current_user.errors.any? %>
+    <div style="color: red; margin: 20px 0; padding: 15px; border: 2px solid red; border-radius: 5px; background-color: #ffe6e6;">
+      <h3>Please fix the following:</h3>
+      <ul>
+        <% current_user.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div style="margin: 20px 0;">
+    <%= form.label :birthday, "Your date of birth:", style: "font-weight: bold; font-size: 16px;" %>
+    <br>
+    <small style="color: #666;">Please enter your real date of birth - this helps us determine your program eligibility</small>
+    <br>
+    <%= form.date_field :birthday, required: true, style: "margin-top: 8px; padding: 8px; font-size: 16px;" %>
+  </div>
+  
+  <div style="margin: 20px 0;">
+    <%= form.submit "Continue", style: "padding: 12px 24px; font-size: 16px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;" %>
+  </div>
+<% end %>

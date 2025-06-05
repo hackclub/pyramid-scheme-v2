@@ -1,10 +1,23 @@
 # Agent Instructions
 
+## Development Workflow
+
+The user will run the Rails server manually in another tab using `docker-compose up`. When I need the user to do something (like check the browser, restart services, etc.), I should ask them to do it.
+
+I can run Rails command line operations myself for testing, code compilation checks, and app boot verification.
+
+## Development Approach
+
+For initial development, we're keeping things simple:
+- Use basic HTML pages with minimal styling
+- No complicated or real CSS for now
+- Focus on functionality first, polish UI/styling later
+
 ## Commands
 
 ### Development
-- `docker-compose up` - Start all services
-- `docker-compose up web` - Start just the Rails app
+- `docker-compose up` - Start all services (user runs this manually)
+- `docker-compose up web` - Start just the Rails app (user runs this manually)
 - `docker-compose up db` - Start just the database
 - `docker-compose run web bin/rails console` - Rails console
 - `docker-compose run web bin/rails generate` - Generate Rails files

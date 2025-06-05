@@ -1,3 +1,23 @@
 <svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="256" cy="256" r="256" fill="red"/>
+  <rect width="512" height="512" fill="#1a1a1a"/>
+  
+  <!-- Main pyramid -->
+  <polygon points="256,80 400,350 112,350" fill="#ffd700" stroke="#ffaa00" stroke-width="3"/>
+  
+  <!-- Left face of pyramid -->
+  <polygon points="256,80 112,350 256,280" fill="#e6c200" stroke="#ffaa00" stroke-width="2"/>
+  
+  <!-- Right face of pyramid -->
+  <polygon points="256,80 400,350 256,280" fill="#ccaa00" stroke="#ffaa00" stroke-width="2"/>
+  
+  <!-- Eye symbol at top -->
+  <circle cx="256" cy="140" r="25" fill="#1a1a1a"/>
+  <circle cx="256" cy="140" r="15" fill="#ff4444"/>
+  <circle cx="256" cy="140" r="8" fill="#ffffff"/>
+  
+  <!-- Base highlight -->
+  <line x1="112" y1="350" x2="400" y2="350" stroke="#ffff88" stroke-width="4"/>
+  
+  <!-- V2 text -->
+  <text x="256" y="420" font-family="Arial, sans-serif" font-size="48" font-weight="bold" text-anchor="middle" fill="#ffd700">V2</text>
 </svg>
