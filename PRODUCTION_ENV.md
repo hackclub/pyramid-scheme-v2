@@ -26,11 +26,11 @@ RAILS_MAX_THREADS=5
 
 ```bash
 # Hetzner Object Storage credentials
-AWS_ACCESS_KEY_ID=your_hetzner_access_key
-AWS_SECRET_ACCESS_KEY=your_hetzner_secret_key
-AWS_REGION=eu-central
-AWS_BUCKET=your-bucket-name
-AWS_ENDPOINT=https://your-project.hetzner.eu-central.objects.s3.cloud
+HETZNER_ACCESS_KEY_ID=your_hetzner_access_key
+HETZNER_SECRET_ACCESS_KEY=your_hetzner_secret_key
+HETZNER_REGION=fsn1
+HETZNER_BUCKET=your-bucket-name
+HETZNER_ENDPOINT=https://fsn1.your-objectstorage.com
 ```
 
 ## Application Specific

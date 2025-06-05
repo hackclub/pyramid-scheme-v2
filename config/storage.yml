@@ -9,12 +9,11 @@ local:
 # Hetzner Object Storage (S3 compatible)
 hetzner:
   service: S3
-  access_key_id: <%= ENV["AWS_ACCESS_KEY_ID"] %>
-  secret_access_key: <%= ENV["AWS_SECRET_ACCESS_KEY"] %>
-  region: <%= ENV.fetch("AWS_REGION") { "eu-central" } %>
-  bucket: <%= ENV["AWS_BUCKET"] %>
-  endpoint: <%= ENV.fetch("AWS_ENDPOINT") { "https://your-project.hetzner.eu-central.objects.s3.cloud" } %>
-  force_path_style: true
+  endpoint: <%= ENV.fetch("HETZNER_ENDPOINT") { "https://fsn1.your-objectstorage.com" } %>
+  access_key_id: <%= ENV["HETZNER_ACCESS_KEY_ID"] %>
+  secret_access_key: <%= ENV["HETZNER_SECRET_ACCESS_KEY"] %>
+  region: <%= ENV.fetch("HETZNER_REGION") { "fsn1" } %>
+  bucket: <%= ENV["HETZNER_BUCKET"] %>
 
 # Remember not to checkin your GCS keyfile to a repository
 # google:

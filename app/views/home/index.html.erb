@@ -1,5 +1,5 @@
 <!-- Hero Section -->
-<div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-8 mb-8 text-white">
+<div class="bg-gradient-to-r from-hackclub-red to-hackclub-orange rounded-xl p-8 mb-8 text-white">
   <div class="text-center max-w-4xl mx-auto">
     <h1 class="text-4xl md:text-6xl font-bold mb-6">
       Earn iPads, Framework Laptops, and More by Inviting High Schoolers to Code This Summer
@@ -9,12 +9,12 @@
     </p>
     <% if logged_in? %>
       <%= link_to user_dashboard_path, 
-            class: "inline-flex items-center px-8 py-4 bg-white text-blue-600 font-bold text-lg rounded-lg hover:bg-gray-50 transition-colors shadow-lg" do %>
+            class: "inline-flex items-center px-8 py-4 bg-hackclub-yellow text-gray-900 font-bold text-lg rounded-lg hover:bg-white transition-colors shadow-lg" do %>
         Get My Referral Link →
       <% end %>
     <% else %>
       <%= link_to "/login", 
-            class: "inline-flex items-center px-8 py-4 bg-white text-blue-600 font-bold text-lg rounded-lg hover:bg-gray-50 transition-colors shadow-lg" do %>
+            class: "inline-flex items-center px-8 py-4 bg-hackclub-yellow text-gray-900 font-bold text-lg rounded-lg hover:bg-white transition-colors shadow-lg" do %>
         Get My Referral Link →
       <% end %>
     <% end %>

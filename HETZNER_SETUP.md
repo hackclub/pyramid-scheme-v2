@@ -9,7 +9,7 @@ This app uses Hetzner Object Storage (S3-compatible) for image uploads.
 1. Go to [Hetzner Cloud Console](https://console.hetzner.cloud/)
 2. Navigate to "Object Storage" 
 3. Create a new Object Storage instance
-4. Choose region (recommend `eu-central`)
+4. Choose region `fsn1` (currently the only available region)
 5. Create a bucket (e.g., `pyramid-scheme-uploads`)
 
 ### 2. Get Access Credentials
@@ -24,20 +24,20 @@ Copy `.env.example` to `.env` and fill in your values:
 
 ```bash
 # Your Hetzner Object Storage credentials
-AWS_ACCESS_KEY_ID=your_hetzner_access_key
-AWS_SECRET_ACCESS_KEY=your_hetzner_secret_key
-AWS_REGION=eu-central
-AWS_BUCKET=your-bucket-name
-AWS_ENDPOINT=https://your-project.hetzner.eu-central.objects.s3.cloud
+HETZNER_ACCESS_KEY_ID=your_hetzner_access_key
+HETZNER_SECRET_ACCESS_KEY=your_hetzner_secret_key
+HETZNER_REGION=fsn1
+HETZNER_BUCKET=your-bucket-name
+HETZNER_ENDPOINT=https://fsn1.your-objectstorage.com
 ```
 
 ### 4. Find Your Endpoint URL
 
-Your endpoint URL format: `https://{your-project-id}.{region}.objects.s3.cloud`
+Your endpoint URL format: `https://fsn1.your-objectstorage.com`
 
-Example: `https://12345678.eu-central.objects.s3.cloud`
+Replace "your-objectstorage" with your actual object storage subdomain from Hetzner Cloud Console.
 
-You can find this in the Hetzner Cloud Console under Object Storage details.
+Note: At the time of writing, Hetzner Object Storage is only available in region "fsn1".
 
 ## Testing
 
