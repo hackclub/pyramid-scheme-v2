@@ -1,1 +1,64 @@
 @import "tailwindcss";
+
+/* Summer of Making Color Palette */
+:root {
+  --hackclub-red: #ec3750;
+  --hackclub-orange: #ff8c37;
+  --hackclub-yellow: #ffd700;
+  --hackclub-purple: #9c27b0;
+  --hackclub-blue: #2196f3;
+  --hackclub-green: #4caf50;
+  --hackclub-gray: #666666;
+  --hackclub-light: #f8f9fa;
+}
+
+@layer utilities {
+  /* Text Colors */
+  .text-hackclub-red { color: var(--hackclub-red); }
+  .text-hackclub-orange { color: var(--hackclub-orange); }
+  .text-hackclub-yellow { color: var(--hackclub-yellow); }
+  .text-hackclub-purple { color: var(--hackclub-purple); }
+  .text-hackclub-blue { color: var(--hackclub-blue); }
+  .text-hackclub-green { color: var(--hackclub-green); }
+  .text-hackclub-gray { color: var(--hackclub-gray); }
+
+  /* Background Colors */
+  .bg-hackclub-red { background-color: var(--hackclub-red); }
+  .bg-hackclub-orange { background-color: var(--hackclub-orange); }
+  .bg-hackclub-yellow { background-color: var(--hackclub-yellow); }
+  .bg-hackclub-purple { background-color: var(--hackclub-purple); }
+  .bg-hackclub-blue { background-color: var(--hackclub-blue); }
+  .bg-hackclub-green { background-color: var(--hackclub-green); }
+  .bg-hackclub-light { background-color: var(--hackclub-light); }
+
+  /* Border Colors */
+  .border-hackclub-red { border-color: var(--hackclub-red); }
+  .border-hackclub-orange { border-color: var(--hackclub-orange); }
+  .border-hackclub-yellow { border-color: var(--hackclub-yellow); }
+  .border-hackclub-purple { border-color: var(--hackclub-purple); }
+  .border-hackclub-blue { border-color: var(--hackclub-blue); }
+  .border-hackclub-green { border-color: var(--hackclub-green); }
+
+  /* Hover Variants */
+  .hover\:bg-hackclub-red:hover { background-color: var(--hackclub-red); }
+  .hover\:bg-hackclub-orange:hover { background-color: var(--hackclub-orange); }
+  .hover\:bg-hackclub-yellow:hover { background-color: var(--hackclub-yellow); }
+  .hover\:bg-hackclub-purple:hover { background-color: var(--hackclub-purple); }
+  .hover\:bg-hackclub-blue:hover { background-color: var(--hackclub-blue); }
+  .hover\:bg-hackclub-green:hover { background-color: var(--hackclub-green); }
+
+  .hover\:text-hackclub-red:hover { color: var(--hackclub-red); }
+  .hover\:text-hackclub-orange:hover { color: var(--hackclub-orange); }
+  .hover\:text-hackclub-yellow:hover { color: var(--hackclub-yellow); }
+  .hover\:text-hackclub-purple:hover { color: var(--hackclub-purple); }
+  .hover\:text-hackclub-blue:hover { color: var(--hackclub-blue); }
+  .hover\:text-hackclub-green:hover { color: var(--hackclub-green); }
+
+  /* Ring Colors for Focus States */
+  .ring-hackclub-red { --tw-ring-color: var(--hackclub-red); }
+  .ring-hackclub-orange { --tw-ring-color: var(--hackclub-orange); }
+  .ring-hackclub-yellow { --tw-ring-color: var(--hackclub-yellow); }
+  .ring-hackclub-purple { --tw-ring-color: var(--hackclub-purple); }
+  .ring-hackclub-blue { --tw-ring-color: var(--hackclub-blue); }
+  .ring-hackclub-green { --tw-ring-color: var(--hackclub-green); }
+}
