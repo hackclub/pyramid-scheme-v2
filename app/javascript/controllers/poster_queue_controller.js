@@ -1,41 +1,88 @@
 import { Controller } from "@hotwired/stimulus"
+import indexedDBManager from "utils/indexed_db_manager"
+import imageCompressor from "utils/image_compressor"
+import qrScanner from "utils/qr_scanner"
 
-// Queue-based poster upload with local storage
+/**
+ * Enhanced Poster Queue Controller with IndexedDB Storage
+ * Replaces localStorage-based poster_queue_controller.js
+ */
 export default class extends Controller {
   static targets = ["captureButton", "queueContainer", "queueCount", "onboarding", "step", "nextButton", "prevButton"]
   static values = { currentStep: Number }
 
-  connect() {
-    this.initializeQueue()
+  async connect() {
+    console.log('Enhanced poster queue controller connected')
+    
+    // Initialize utilities
+    await this.initializeDatabase()
+    await this.initializeQueue()
+    
     this.setupNetworkListeners()
     this.detectMobile()
     this.checkFirstTimeUser()
+    
+    // Test QR scanners on load
+    qrScanner.testScanners()
   }
 
-  // Detect if user is on mobile device
+  async disconnect() {
+    // Cleanup old items when controller disconnects
+    await indexedDBManager.cleanupOldItems(24)
+  }
+
+  /**
+   * Initialize IndexedDB
+   */
+  async initializeDatabase() {
+    try {
+      await indexedDBManager.init()
+      console.log('IndexedDB initialized successfully')
+      
+      // Log storage info
+      const info = await indexedDBManager.getStorageInfo()
+      console.log('Current storage:', info)
+    } catch (error) {
+      console.error('Failed to initialize IndexedDB:', error)
+      // Could fall back to localStorage here if needed
+    }
+  }
+
+  /**
+   * Initialize queue from IndexedDB
+   */
+  async initializeQueue() {
+    try {
+      this.queue = await indexedDBManager.getAllQueueItems()
+      console.log(`Loaded ${this.queue.length} items from IndexedDB`)
+      this.renderQueue()
+    } catch (error) {
+      console.error('Failed to load queue from IndexedDB:', error)
+      this.queue = []
+    }
+  }
+
+  /**
+   * Detect mobile device
+   */
   detectMobile() {
     this.isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
-                    (navigator.maxTouchPoints && navigator.maxTouchPoints > 2 && /MacIntel/.test(navigator.platform))
+      (navigator.maxTouchPoints && navigator.maxTouchPoints > 2 && /MacIntel/.test(navigator.platform))
     console.log('Mobile device detected:', this.isMobile)
   }
 
-  // Initialize upload queue from local storage
-  initializeQueue() {
-    this.queue = JSON.parse(localStorage.getItem('poster_upload_queue') || '[]')
-    this.renderQueue()
-  }
-
-  // Check if this is user's first time on this device
+  /**
+   * Check if first time user
+   */
   checkFirstTimeUser() {
     const hasSeenOnboarding = localStorage.getItem('poster_onboarding_completed')
     console.log('Checking first time user:', hasSeenOnboarding)
-    
+
     if (!hasSeenOnboarding) {
       console.log('Showing onboarding')
       this.showOnboarding()
     } else {
       console.log('Onboarding complete')
-      // If onboarding is complete and on mobile, set up geolocation
       if (this.isMobile) {
         this.setupGeolocation()
       } else {
@@ -44,7 +91,9 @@ export default class extends Controller {
     }
   }
 
-  // Set up geolocation (required for all uploads)
+  /**
+   * Set up geolocation
+   */
   setupGeolocation() {
     console.log('Setting up geolocation')
     this.hasLocation = false
@@ -52,7 +101,9 @@ export default class extends Controller {
     this.getLocation()
   }
 
-  // Show location status
+  /**
+   * Show location status
+   */
   showLocationStatus() {
     const locationStatus = document.getElementById('location-status')
     if (locationStatus) {
@@ -60,7 +111,9 @@ export default class extends Controller {
     }
   }
 
-  // Get current location
+  /**
+   * Get current location
+   */
   getLocation() {
     if (!navigator.geolocation) {
       this.showLocationError('Location access required but not supported')
@@ -89,7 +142,9 @@ export default class extends Controller {
     )
   }
 
-  // Hide location status when location is acquired
+  /**
+   * Hide location status
+   */
   hideLocationStatus() {
     const locationStatus = document.getElementById('location-status')
     if (locationStatus) {
@@ -97,7 +152,9 @@ export default class extends Controller {
     }
   }
 
-  // Show location error
+  /**
+   * Show location error
+   */
   showLocationError(message) {
     const locationStatus = document.getElementById('location-status')
     if (locationStatus) {
@@ -119,9 +176,11 @@ export default class extends Controller {
     }
   }
 
-  // Get location error message
+  /**
+   * Get location error message
+   */
   getLocationErrorMessage(error) {
-    switch(error.code) {
+    switch (error.code) {
       case error.PERMISSION_DENIED:
         return "Please allow location access and refresh the page"
       case error.POSITION_UNAVAILABLE:
@@ -133,9 +192,10 @@ export default class extends Controller {
     }
   }
 
-  // Capture photo button clicked
+  /**
+   * Capture photo button clicked
+   */
   async capturePhoto() {
-    // Check if on mobile first
     if (!this.isMobile) {
       alert('Photo capture is only available on mobile devices. Please open this page on your phone.')
       return
@@ -146,13 +206,12 @@ export default class extends Controller {
       return
     }
 
-    // Create hidden file input
     const fileInput = document.createElement('input')
     fileInput.type = 'file'
     fileInput.accept = 'image/*'
     fileInput.capture = 'environment'
     fileInput.style.display = 'none'
-    
+
     fileInput.addEventListener('change', async (event) => {
       const file = event.target.files[0]
       if (file) {
@@ -165,147 +224,121 @@ export default class extends Controller {
     fileInput.click()
   }
 
-  // Process captured photo
+  /**
+   * Process captured photo with enhanced workflow
+   */
   async processPhoto(file) {
     const queueItem = {
       id: Date.now().toString(),
-      originalFile: file,
       status: 'processing',
       timestamp: new Date().toISOString(),
       location: this.currentLocation,
-      error: null
+      error: null,
+      qrCodeFound: false,
+      originalFilename: file.name,
+      originalSize: file.size
     }
 
-    // Add to queue immediately
+    // Add to queue and update UI immediately
     this.queue.push(queueItem)
-    this.saveQueue()
+    await indexedDBManager.addQueueItem(queueItem)
     this.renderQueue()
 
     try {
-      // First generate a lightweight thumbnail for UI preview
-      const thumbnailBlob = await this.createThumbnail(file)
-      queueItem.previewUrl = URL.createObjectURL(thumbnailBlob)
+      // Step 1: Validate image
+      const validation = imageCompressor.validateImage(file)
+      if (!validation.valid) {
+        throw new Error(validation.errors.join(', '))
+      }
 
-      // Process image for upload
-      const processedFile = await this.processImage(file)
-      queueItem.processedFile = processedFile
+      // Step 2: Scan for QR code first (on original image)
+      queueItem.status = 'scanning_qr'
+      await this.updateQueueItem(queueItem)
+
+      try {
+        const qrResult = await qrScanner.scanImageWithPreprocessing(file)
+        queueItem.qrCodeFound = true
+        queueItem.qrCodeData = qrResult.substring(0, 100)
+        console.log('QR code detected:', qrResult)
+      } catch (qrError) {
+        queueItem.status = 'qr_failed'
+        queueItem.error = 'No QR code detected in photo'
+        await this.updateQueueItem(queueItem)
+        return
+      }
+
+      // Step 3: Compress and store images
+      queueItem.status = 'compressing'
+      await this.updateQueueItem(queueItem)
+
+      const { thumbnailBlob, uploadBlob, originalSize, compressionRatio } = 
+        await imageCompressor.processImage(file)
+
+      // Store compressed images in IndexedDB
+      await indexedDBManager.storeImageData(
+        queueItem.id, 
+        thumbnailBlob, 
+        uploadBlob, 
+        originalSize
+      )
+
+      queueItem.compressionRatio = compressionRatio
+      queueItem.thumbnailSize = thumbnailBlob.size
+      queueItem.uploadSize = uploadBlob.size
       queueItem.status = 'ready'
-      
+
       // Auto-upload if online
       if (navigator.onLine) {
-        this.uploadQueueItem(queueItem)
+        await this.uploadQueueItem(queueItem)
       }
 
     } catch (error) {
       queueItem.status = 'error'
-      queueItem.error = 'Failed to process image'
+      queueItem.error = error.message
       console.error('Photo processing error:', error)
     }
 
-    this.saveQueue()
+    await this.updateQueueItem(queueItem)
+  }
+
+  /**
+   * Update queue item in both memory and IndexedDB
+   */
+  async updateQueueItem(item) {
+    // Update in memory
+    const index = this.queue.findIndex(q => q.id === item.id)
+    if (index !== -1) {
+      this.queue[index] = item
+    }
+
+    // Update in IndexedDB
+    await indexedDBManager.updateQueueItem(item)
     this.renderQueue()
   }
 
-  // Create lightweight thumbnail for UI preview (80x80px)
-  async createThumbnail(file) {
-    return new Promise((resolve, reject) => {
-      const img = new Image()
-      const canvas = document.createElement('canvas')
-      const ctx = canvas.getContext('2d')
-
-      img.onload = () => {
-        // Create small square thumbnail
-        const size = 80
-        canvas.width = size
-        canvas.height = size
-
-        // Calculate crop dimensions to maintain aspect ratio
-        const { width, height } = img
-        const minDimension = Math.min(width, height)
-        const startX = (width - minDimension) / 2
-        const startY = (height - minDimension) / 2
-
-        // Draw cropped and resized image
-        ctx.drawImage(img, startX, startY, minDimension, minDimension, 0, 0, size, size)
-
-        canvas.toBlob(
-          (blob) => {
-            if (blob) {
-              resolve(blob)
-            } else {
-              reject(new Error('Failed to create thumbnail'))
-            }
-          },
-          'image/jpeg',
-          0.7 // Lower quality for thumbnails
-        )
-      }
-
-      img.onerror = () => reject(new Error('Failed to load image'))
-      img.src = URL.createObjectURL(file)
-    })
-  }
-
-  // Process image: resize and convert to JPEG (full quality for upload)
-  async processImage(file) {
-    return new Promise((resolve, reject) => {
-      const img = new Image()
-      const canvas = document.createElement('canvas')
-      const ctx = canvas.getContext('2d')
-
-      img.onload = () => {
-        // Calculate new dimensions (max width 1920px)
-        const maxWidth = 1920
-        let { width, height } = img
-        
-        if (width > maxWidth) {
-          height = (height * maxWidth) / width
-          width = maxWidth
-        }
-
-        canvas.width = width
-        canvas.height = height
-        ctx.drawImage(img, 0, 0, width, height)
-
-        canvas.toBlob(
-          (blob) => {
-            if (blob) {
-              const processedFile = new File([blob], `poster_${Date.now()}.jpg`, {
-                type: 'image/jpeg',
-                lastModified: Date.now()
-              })
-              resolve(processedFile)
-            } else {
-              reject(new Error('Failed to process image'))
-            }
-          },
-          'image/jpeg',
-          0.85
-        )
-      }
-
-      img.onerror = () => reject(new Error('Failed to load image'))
-      img.src = URL.createObjectURL(file)
-    })
-  }
-
-
-
-  // Upload queue item
+  /**
+   * Upload queue item
+   */
   async uploadQueueItem(queueItem) {
     queueItem.status = 'uploading'
-    this.saveQueue()
-    this.renderQueue()
+    await this.updateQueueItem(queueItem)
 
     try {
+      // Get upload blob from IndexedDB
+      const uploadBlob = await indexedDBManager.getUploadBlob(queueItem.id)
+      if (!uploadBlob) {
+        throw new Error('Upload image not found in storage')
+      }
+
+      // Convert to File for upload
+      const file = new File([uploadBlob], `poster_${queueItem.id}.jpg`, { type: 'image/jpeg' })
+      
       const formData = new FormData()
-      formData.append('poster[image]', queueItem.processedFile)
+      formData.append('poster[image]', file)
       formData.append('poster[latitude]', queueItem.location.latitude)
       formData.append('poster[longitude]', queueItem.location.longitude)
 
-      // Get CSRF token safely
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-      
       const headers = {}
       if (csrfToken) {
         headers['X-CSRF-Token'] = csrfToken
@@ -320,128 +353,109 @@ export default class extends Controller {
       if (response.ok) {
         queueItem.status = 'uploaded'
         queueItem.uploadedAt = new Date().toISOString()
+        await this.updateQueueItem(queueItem)
+        
         // Remove from queue after 5 seconds
         setTimeout(() => {
           this.removeFromQueueById(queueItem.id)
         }, 5000)
       } else {
-        queueItem.status = 'upload_failed'
-        queueItem.error = 'Upload failed - will retry automatically'
+        throw new Error(`Upload failed with status ${response.status}`)
       }
 
     } catch (error) {
       queueItem.status = 'upload_failed'
-      queueItem.error = 'Network error - will retry when online'
+      queueItem.error = 'Upload failed - will retry automatically'
       console.error('Upload error:', error)
+      await this.updateQueueItem(queueItem)
     }
-
-    this.saveQueue()
-    this.renderQueue()
   }
 
-  // Retry failed upload (Stimulus action)
-  retryUpload(event) {
+  /**
+   * Retry failed upload
+   */
+  async retryUpload(event) {
     const itemId = event.currentTarget.dataset.itemId
     const queueItem = this.queue.find(item => item.id === itemId)
     if (queueItem && queueItem.status === 'upload_failed') {
-      this.uploadQueueItem(queueItem)
+      await this.uploadQueueItem(queueItem)
     }
   }
 
-  // Remove item from queue and clean up all associated data (Stimulus action)
-  removeFromQueue(event) {
+  /**
+   * Retake photo for QR failure
+   */
+  async retakePhoto(event) {
     const itemId = event.currentTarget.dataset.itemId
+    await this.removeFromQueueById(itemId)
+    this.capturePhoto()
+  }
+
+  /**
+   * Remove item from queue
+   */
+  async removeFromQueue(event) {
+    const itemId = event.currentTarget.dataset.itemId
+    await this.removeFromQueueById(itemId)
+  }
+
+  /**
+   * Remove item by ID
+   */
+  async removeFromQueueById(itemId) {
     console.log('Removing item from queue:', itemId)
     
-    const itemToRemove = this.queue.find(item => item.id === itemId)
-    if (itemToRemove) {
-      // Clean up blob URL to prevent memory leaks
-      if (itemToRemove.previewUrl) {
-        URL.revokeObjectURL(itemToRemove.previewUrl)
-        console.log('Cleaned up preview URL for item:', itemId)
-      }
-      
-      // Clean up any other file references
-      if (itemToRemove.processedFile) {
-        // File objects don't need explicit cleanup, but good to remove reference
-        delete itemToRemove.processedFile
-      }
-      if (itemToRemove.originalFile) {
-        delete itemToRemove.originalFile
-      }
-    }
-    
-    // Remove from queue array
-    const initialLength = this.queue.length
+    // Remove from memory
     this.queue = this.queue.filter(item => item.id !== itemId)
     
-    console.log(`Removed item ${itemId}. Queue length: ${initialLength} → ${this.queue.length}`)
+    // Remove from IndexedDB (includes image data)
+    await indexedDBManager.deleteQueueItem(itemId)
     
-    // Update localStorage (this removes the item's data from storage)
-    this.saveQueue()
-    
-    // Update UI
     this.renderQueue()
   }
 
-  // Helper method to remove by ID (for internal use)
-  removeFromQueueById(itemId) {
-    const itemToRemove = this.queue.find(item => item.id === itemId)
-    if (itemToRemove) {
-      if (itemToRemove.previewUrl) {
-        URL.revokeObjectURL(itemToRemove.previewUrl)
-      }
-    }
-    
-    this.queue = this.queue.filter(item => item.id !== itemId)
-    this.saveQueue()
-    this.renderQueue()
-  }
-
-  // Save queue to local storage
-  saveQueue() {
-    // Don't store file objects or blob URLs in localStorage (too large/temporary)
-    const queueForStorage = this.queue.map(item => ({
-      id: item.id,
-      status: item.status,
-      timestamp: item.timestamp,
-      location: item.location,
-      error: item.error,
-      uploadedAt: item.uploadedAt
-    }))
-    localStorage.setItem('poster_upload_queue', JSON.stringify(queueForStorage))
-  }
-
-  // Render queue in UI
+  /**
+   * Render queue in UI
+   */
   renderQueue() {
     this.updateQueueCount()
     this.renderQueueItems()
   }
 
-  // Update queue count
+  /**
+   * Update queue count
+   */
   updateQueueCount() {
-    const activeItems = this.queue.filter(item => 
-      !['uploaded'].includes(item.status)
+    const activeItems = this.queue.filter(item =>
+      !['uploaded', 'qr_failed'].includes(item.status)
     ).length
-    
+
     if (this.hasQueueCountTarget) {
       this.queueCountTarget.textContent = activeItems
       this.queueCountTarget.style.display = activeItems > 0 ? 'inline' : 'none'
     }
   }
 
-  // Render queue items
-  renderQueueItems() {
+  /**
+   * Render queue items
+   */
+  async renderQueueItems() {
     if (!this.hasQueueContainerTarget) return
 
-    const html = this.queue.map(item => this.renderQueueItem(item)).join('')
-    this.queueContainerTarget.innerHTML = html
+    const htmlPromises = this.queue.map(item => this.renderQueueItem(item))
+    const htmlArray = await Promise.all(htmlPromises)
+    this.queueContainerTarget.innerHTML = htmlArray.join('')
   }
 
-  // Render individual queue item
-  renderQueueItem(item) {
+  /**
+   * Render individual queue item
+   */
+  async renderQueueItem(item) {
     const statusIcons = {
       processing: '🔄',
+      scanning_qr: '📱',
+      compressing: '🗜️',
+      qr_failed: '❌',
       ready: '⏳',
       uploading: '📤',
       uploaded: '✅',
@@ -451,6 +465,9 @@ export default class extends Controller {
 
     const statusColors = {
       processing: 'border-blue-300 bg-blue-50',
+      scanning_qr: 'border-purple-300 bg-purple-50',
+      compressing: 'border-indigo-300 bg-indigo-50',
+      qr_failed: 'border-red-300 bg-red-50',
       ready: 'border-yellow-300 bg-yellow-50',
       uploading: 'border-blue-300 bg-blue-50',
       uploaded: 'border-green-300 bg-green-50',
@@ -458,16 +475,37 @@ export default class extends Controller {
       upload_failed: 'border-orange-300 bg-orange-50'
     }
 
-    const retryButton = item.status === 'upload_failed' ? 
+    const retryButton = item.status === 'upload_failed' ?
       `<button data-action="click->poster-queue#retryUpload" 
                data-item-id="${item.id}"
-               class="text-xs bg-orange-600 text-white px-2 py-1 rounded mt-1">Retry</button>` : ''
+               class="text-xs bg-orange-600 text-white px-2 py-1 rounded mt-1">Retry Upload</button>` :
+      item.status === 'qr_failed' ?
+        `<button data-action="click->poster-queue#retakePhoto" 
+                 data-item-id="${item.id}"
+                 class="text-xs bg-red-600 text-white px-2 py-1 rounded mt-1">Retake Photo</button>` : ''
 
-    const thumbnail = item.previewUrl ? 
-      `<img src="${item.previewUrl}" alt="Poster preview" class="w-12 h-12 object-cover rounded border mr-3">` : 
-      `<div class="w-12 h-12 bg-gray-200 rounded border mr-3 flex items-center justify-center">
-        <span class="text-gray-400 text-xs">📷</span>
-      </div>`
+    // Get thumbnail for display
+    let thumbnail = `<div class="w-12 h-12 bg-gray-200 rounded border mr-3 flex items-center justify-center">
+                      <span class="text-gray-400 text-xs">📷</span>
+                     </div>`
+
+    if (item.status !== 'processing' && item.status !== 'scanning_qr') {
+      try {
+        const thumbnailBlob = await indexedDBManager.getThumbnailBlob(item.id)
+        if (thumbnailBlob) {
+          const thumbnailUrl = URL.createObjectURL(thumbnailBlob)
+          thumbnail = `<img src="${thumbnailUrl}" alt="Poster preview" 
+                          class="w-12 h-12 object-cover rounded border mr-3">`
+        }
+      } catch (error) {
+        console.error('Failed to load thumbnail:', error)
+      }
+    }
+
+    // Additional info for compressed items
+    const compressionInfo = item.compressionRatio ? 
+      `<div class="text-xs text-blue-600 mt-1">📦 Compressed ${item.compressionRatio}% 
+       (${Math.round(item.uploadSize / 1024)}KB)</div>` : ''
 
     return `
       <div class="border-2 ${statusColors[item.status]} rounded-lg p-3 mb-2">
@@ -482,22 +520,30 @@ export default class extends Controller {
               </div>
             </div>
           </div>
-          ${item.status === 'uploaded' ? '' : 
+          ${item.status === 'uploaded' ? '' :
             `<button data-action="click->poster-queue#removeFromQueue" 
                      data-item-id="${item.id}"
                      class="text-red-600 hover:text-red-800 hover:bg-red-50 rounded-full w-6 h-6 flex items-center justify-center text-lg font-bold transition-colors"
                      title="Remove from queue">×</button>`}
         </div>
         ${item.error ? `<div class="text-xs text-red-600 mt-2">${item.error}</div>` : ''}
+        ${item.qrCodeFound && item.qrCodeData ? 
+          `<div class="text-xs text-green-600 mt-2">✓ QR code: ${item.qrCodeData.substring(0, 40)}${item.qrCodeData.length > 40 ? '...' : ''}</div>` : ''}
+        ${compressionInfo}
         ${retryButton}
       </div>
     `
   }
 
-  // Get human-readable status text
+  /**
+   * Get human-readable status text
+   */
   getStatusText(status) {
     const statusTexts = {
       processing: 'Processing photo...',
+      scanning_qr: 'Scanning for QR code...',
+      compressing: 'Compressing image...',
+      qr_failed: 'No QR code found',
       ready: 'Ready to upload',
       uploading: 'Uploading...',
       uploaded: 'Uploaded successfully!',
@@ -507,26 +553,20 @@ export default class extends Controller {
     return statusTexts[status] || status
   }
 
-  // Clear all items from queue (cleanup helper)
-  clearAllQueue() {
+  /**
+   * Clear all items from queue
+   */
+  async clearAllQueue() {
     console.log('Clearing all queue items')
-    
-    // Clean up all blob URLs
-    this.queue.forEach(item => {
-      if (item.previewUrl) {
-        URL.revokeObjectURL(item.previewUrl)
-      }
-    })
-    
-    // Clear the queue
     this.queue = []
-    this.saveQueue()
+    await indexedDBManager.clearAll()
     this.renderQueue()
-    
     console.log('Queue cleared')
   }
 
-  // Show desktop message instead of photo capture
+  /**
+   * Show desktop message
+   */
   showDesktopMessage() {
     const locationStatus = document.getElementById('location-status')
     if (locationStatus) {
@@ -553,12 +593,12 @@ export default class extends Controller {
       `
       locationStatus.style.display = 'block'
     }
-    
-    // Update capture button for desktop
     this.updateCaptureButtonForDesktop()
   }
 
-  // Update capture button for desktop users
+  /**
+   * Update capture button for desktop
+   */
   updateCaptureButtonForDesktop() {
     if (this.hasCaptureButtonTarget) {
       this.captureButtonTarget.disabled = true
@@ -575,14 +615,16 @@ export default class extends Controller {
     }
   }
 
-  // Update capture button state
+  /**
+   * Update capture button state
+   */
   updateCaptureButton() {
     if (this.hasCaptureButtonTarget) {
       if (!this.isMobile) {
         this.updateCaptureButtonForDesktop()
         return
       }
-      
+
       this.captureButtonTarget.disabled = !this.hasLocation
       if (this.hasLocation) {
         this.captureButtonTarget.classList.remove('opacity-50', 'cursor-not-allowed')
@@ -590,7 +632,7 @@ export default class extends Controller {
     }
   }
 
-  // Show onboarding
+  // Onboarding methods (same as original controller)
   showOnboarding() {
     console.log('showOnboarding called, hasOnboardingTarget:', this.hasOnboardingTarget)
     if (this.hasOnboardingTarget) {
@@ -598,35 +640,29 @@ export default class extends Controller {
       this.currentStepValue = 0
       this.onboardingTarget.style.display = 'block'
       this.initializeOnboarding()
-    } else {
-      console.error('No onboarding target found')
     }
   }
 
-  // Initialize onboarding flow
   initializeOnboarding() {
     this.totalSteps = this.stepTargets.length
     this.showStep(0)
   }
 
-  // Show specific step
   showStep(stepIndex) {
     this.stepTargets.forEach((step, index) => {
       step.style.display = index === stepIndex ? 'block' : 'none'
     })
-    
+
     this.currentStepValue = stepIndex
     this.updateOnboardingButtons()
     this.updateStepCounter()
-    
-    // Disable next button on quiz step until completed
+
     if (this.stepTargets[stepIndex] && this.stepTargets[stepIndex].hasAttribute('data-quiz-step')) {
       this.nextButtonTarget.disabled = true
       this.nextButtonTarget.classList.add('opacity-50', 'cursor-not-allowed')
     }
   }
 
-  // Go to next step
   nextStep() {
     if (this.currentStepValue < this.totalSteps - 1) {
       this.currentStepValue++
@@ -636,7 +672,6 @@ export default class extends Controller {
     }
   }
 
-  // Go to previous step
   prevStep() {
     if (this.currentStepValue > 0) {
       this.currentStepValue--
@@ -644,21 +679,19 @@ export default class extends Controller {
     }
   }
 
-  // Update onboarding button states
   updateOnboardingButtons() {
     if (this.hasPrevButtonTarget) {
       this.prevButtonTarget.style.display = this.currentStepValue === 0 ? 'none' : 'inline-block'
     }
-    
+
     if (this.hasNextButtonTarget) {
-      this.nextButtonTarget.textContent = 
+      this.nextButtonTarget.textContent =
         this.currentStepValue === this.totalSteps - 1 ? 'Get Started!' : 'Next'
       this.nextButtonTarget.disabled = false
       this.nextButtonTarget.classList.remove('opacity-50', 'cursor-not-allowed')
     }
   }
 
-  // Update step counter
   updateStepCounter() {
     const stepCounter = this.onboardingTarget.querySelector('[data-step-counter]')
     if (stepCounter) {
@@ -666,16 +699,13 @@ export default class extends Controller {
     }
   }
 
-  // Complete onboarding
   completeOnboarding() {
     localStorage.setItem('poster_onboarding_completed', 'true')
-    
-    // Hide modal
+
     if (this.hasOnboardingTarget) {
       this.onboardingTarget.style.display = 'none'
     }
 
-    // Set up geolocation or show desktop message
     if (this.isMobile) {
       this.setupGeolocation()
     } else {
@@ -683,7 +713,6 @@ export default class extends Controller {
     }
   }
 
-  // Request location permission during onboarding
   async requestLocationPermission() {
     try {
       const position = await new Promise((resolve, reject) => {
@@ -694,10 +723,8 @@ export default class extends Controller {
         })
       })
 
-      // Store location permission granted
       localStorage.setItem('location_permission_granted', 'true')
-      
-      // Update UI to show success
+
       const locationStep = this.onboardingTarget.querySelector('#location-permission-step')
       if (locationStep) {
         locationStep.innerHTML = `
@@ -709,14 +736,12 @@ export default class extends Controller {
         `
       }
 
-      // Enable next button
       if (this.hasNextButtonTarget) {
         this.nextButtonTarget.disabled = false
         this.nextButtonTarget.classList.remove('opacity-50', 'cursor-not-allowed')
       }
 
     } catch (error) {
-      // Handle location denied
       const locationStep = this.onboardingTarget.querySelector('#location-permission-step')
       if (locationStep) {
         locationStep.innerHTML = `
@@ -734,12 +759,10 @@ export default class extends Controller {
     }
   }
 
-  // Quiz answer handlers (called via Stimulus action)
   selectAnswer(event) {
     const button = event.currentTarget
     const isCorrect = button.dataset.isCorrect === 'true'
-    
-    // Reset all buttons in this question
+
     const questionDiv = button.closest('.question')
     const allButtons = questionDiv.querySelectorAll('button[data-answer]')
     allButtons.forEach(btn => {
@@ -747,7 +770,6 @@ export default class extends Controller {
       btn.innerHTML = btn.innerHTML.replace(' ✅', '').replace(' ❌', '')
     })
 
-    // Style the selected button
     if (isCorrect) {
       button.classList.add('ring-2', 'ring-green-500', 'bg-green-50')
       button.innerHTML += ' ✅'
@@ -756,13 +778,11 @@ export default class extends Controller {
       button.innerHTML += ' ❌'
     }
 
-    // Check if all questions are answered correctly
     setTimeout(() => {
       this.checkQuizCompletion()
     }, 500)
   }
 
-  // Check if quiz is complete
   checkQuizCompletion() {
     const questions = this.onboardingTarget.querySelectorAll('.question')
     let allCorrect = true
@@ -780,20 +800,20 @@ export default class extends Controller {
     }
   }
 
-  // Set up network event listeners
+  /**
+   * Set up network event listeners
+   */
   setupNetworkListeners() {
-    // Retry failed uploads when coming back online
-    window.addEventListener('online', () => {
-      this.queue
-        .filter(item => item.status === 'upload_failed')
-        .forEach(item => this.uploadQueueItem(item))
-    })
+    window.addEventListener('online', async () => {
+      const failedItems = this.queue.filter(item => item.status === 'upload_failed')
+      for (const item of failedItems) {
+        await this.uploadQueueItem(item)
+      }
 
-    // Auto-upload ready items when online
-    if (navigator.onLine) {
-      this.queue
-        .filter(item => item.status === 'ready')
-        .forEach(item => this.uploadQueueItem(item))
-    }
+      const readyItems = this.queue.filter(item => item.status === 'ready')
+      for (const item of readyItems) {
+        await this.uploadQueueItem(item)
+      }
+    })
   }
 }
