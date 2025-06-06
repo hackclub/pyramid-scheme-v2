@@ -13,7 +13,15 @@ class SessionsController < ApplicationController
     
     # Store user ID in session
     session[:user_id] = user.id
-    Rails.logger.info "Set session[:user_id] = #{user.id} for user #{user.username}"
+    
+    # Debug logging
+    Rails.logger.info "=== OAuth Callback Debug ==="
+    Rails.logger.info "Session ID: #{session.id}"
+    Rails.logger.info "User ID set: #{session[:user_id]}"
+    Rails.logger.info "Request protocol: #{request.protocol}"
+    Rails.logger.info "Request SSL?: #{request.ssl?}"
+    Rails.logger.info "X-Forwarded-Proto: #{request.headers['X-Forwarded-Proto']}"
+    Rails.logger.info "==========================="
     
     # Redirect to birthday form if not provided, otherwise to dashboard
     if user.birthday_provided?
