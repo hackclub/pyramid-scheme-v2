@@ -6,9 +6,17 @@ if [ -z "${LD_PRELOAD+x}" ]; then
     export LD_PRELOAD
 fi
 
-# If running the rails server then create or migrate existing database
+# If running the rails server, prepare all databases.
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
+  echo "Preparing all databases for production..."
+
+  # Create all databases defined in database.yml
+  ./bin/rails db:create
+
+  # Migrate all databases, which will run migrations from all specified paths
+  ./bin/rails db:migrate
+
+  echo "Database preparation complete."
 fi
 
 exec "${@}"
