@@ -16,7 +16,6 @@ class ChangeScansIdToUuid < ActiveRecord::Migration[8.0]
     
     # Copy existing data (if any) with new IDs
     # We'll handle ID generation in Rails since gen_random_bytes might not be available
-    Scan.reset_column_information
     connection.execute("SELECT * FROM scans").each do |row|
       # Generate a simple 12-character random ID
       new_id = 12.times.map { ('a'..'z').to_a.sample }.join

@@ -1,21 +1,30 @@
 class ProcessPosterJob < ApplicationJob
   queue_as :default
 
-  def perform(poster)
-    return unless poster.is_a?(Poster)
+  def perform(poster_id)
+    Rails.logger.info "ProcessPosterJob started for poster ID: #{poster_id}"
+    poster = Poster.find(poster_id)
     
     # Process the poster image if needed
-    process_image(poster) if poster.image.attached?
+    if poster.image.attached?
+      Rails.logger.info "Processing image for poster #{poster.id}"
+      process_image(poster)
+      
+      # Queue AI analysis job to extract information from the image
+      Rails.logger.info "Queueing AnalyzePosterImageJob for poster #{poster.id}"
+      AnalyzePosterImageJob.perform_later(poster.id)
+    else
+      Rails.logger.warn "No image attached to poster #{poster.id}"
+    end
+    
+    # Queue reverse geocoding job to get address information
+    Rails.logger.info "Queueing ReverseGeocodePosterJob for poster #{poster.id}"
+    ReverseGeocodePosterJob.perform_later(poster.id)
     
     # Award ticket to user (immediate reward for posting)
     award_poster_ticket(poster)
     
-    # You could add additional processing here like:
-    # - Image analysis/validation
-    # - Location verification
-    # - Auto-approval based on criteria
-    
-    Rails.logger.info "Processed poster #{poster.id} for user #{poster.user.username}"
+    Rails.logger.info "ProcessPosterJob completed for poster #{poster.id}"
   end
   
   private

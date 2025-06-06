@@ -1,23 +1,23 @@
 class GeocodeScanJob < ApplicationJob
   queue_as :default
 
-  def perform(scan_id)
-    scan = Scan.find_by(id: scan_id)
-    return unless scan
-    return if scan.geocoded_at.present? # Already geocoded
+  def perform(visit_id)
+    visit = Visit.find_by(id: visit_id)
+    return unless visit
+    return if visit.geocoded_at.present? # Already geocoded
     
     # Skip geocoding for private/bogon IP addresses
-    if private_ip?(scan.ip_address)
-      scan.update!(geocoded_at: Time.current)
-      Rails.logger.info "Skipped geocoding for private IP #{scan.ip_address}: scan #{scan.id}"
+    if private_ip?(visit.ip_address)
+      visit.update!(geocoded_at: Time.current)
+      Rails.logger.info "Skipped geocoding for private IP #{visit.ip_address}: visit #{visit.id}"
       return
     end
     
     begin
-      response = fetch_geocoding_data(scan.ip_address.to_s)
+      response = fetch_geocoding_data(visit.ip_address.to_s)
       
       if response && response['lat'] && response['lng']
-        scan.update!(
+        visit.update!(
           latitude: response['lat'],
           longitude: response['lng'],
           city: response['city'],
@@ -30,13 +30,13 @@ class GeocodeScanJob < ApplicationJob
           geocoded_at: Time.current
         )
         
-        Rails.logger.info "Successfully geocoded scan #{scan.id}: #{response['city']}, #{response['country_name']}"
+        Rails.logger.info "Successfully geocoded visit #{visit.id}: #{response['city']}, #{response['country_name']}"
       else
-        Rails.logger.warn "Failed to geocode scan #{scan.id}: Invalid response"
+        Rails.logger.warn "Failed to geocode visit #{visit.id}: Invalid response"
       end
       
     rescue => e
-      Rails.logger.error "Error geocoding scan #{scan.id}: #{e.message}"
+      Rails.logger.error "Error geocoding visit #{visit.id}: #{e.message}"
       # Optionally mark as failed or retry later
     end
   end

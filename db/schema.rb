@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_06_06_043212) do
+ActiveRecord::Schema[8.0].define(version: 2025_06_06_083456) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "postgis"
 
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
@@ -42,17 +43,9 @@ ActiveRecord::Schema[8.0].define(version: 2025_06_06_043212) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
-  create_table "posters", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.decimal "latitude", precision: 10, scale: 6
-    t.decimal "longitude", precision: 10, scale: 6
-    t.text "location_description"
-    t.string "status", default: "pending"
-    t.text "description"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["user_id"], name: "index_posters_on_user_id"
-  end
+# Could not dump table "posters" because of following StandardError
+#   Unknown type 'geometry(Point,4326)' for column 'location'
+
 
   create_table "prizes", force: :cascade do |t|
     t.string "name", null: false

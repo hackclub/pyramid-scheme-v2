@@ -95,8 +95,13 @@
            data-map-center-lng-value="<%= @poster.longitude %>"
            data-map-zoom-value="15">
       </div>
-      <div class="mt-3 text-xs text-gray-500">
-        Coordinates: <%= @poster.latitude.round(4) %>, <%= @poster.longitude.round(4) %>
+      <div class="mt-3 flex items-center justify-between text-xs text-gray-500">
+        <span>📍 <%= @poster.full_address %></span>
+        <% if @poster.country.present? %>
+          <span class="flex items-center">
+            <%= @poster.country == "United States" ? "🇺🇸" : "🌍" %> <%= @poster.country %>
+          </span>
+        <% end %>
       </div>
     </div>
 
@@ -105,8 +110,15 @@
       <h3 class="text-lg font-semibold text-gray-900 mb-3">📍 Upload Info</h3>
       <div class="space-y-2 text-sm text-gray-600">
         <div>📅 Uploaded: <%= @poster.created_at.strftime("%B %d, %Y at %I:%M %p") %></div>
-        <div>📍 Location verified</div>
-        <div>📱 Indoor poster photo</div>
+        <div class="flex items-center justify-between">
+          <span>📍 Location: <%= @poster.full_address %></span>
+          <% if @poster.country.present? %>
+            <span class="text-xs flex items-center">
+              <%= @poster.country == "United States" ? "🇺🇸" : "🌍" %> <%= @poster.country %>
+            </span>
+          <% end %>
+        </div>
+        <div>🗺️ Coordinates: <%= @poster.latitude.round(4) %>, <%= @poster.longitude.round(4) %></div>
       </div>
     </div>
 
