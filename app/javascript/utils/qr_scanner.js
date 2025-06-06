@@ -1,4 +1,5 @@
-import QrScanner from "qr-scanner"
+import QrScannerOld from "qr-scanner"
+import { BrowserQRCodeReader } from "@zxing/library"
 
 /**
  * Enhanced QR Code Scanner with Fallback Support
@@ -6,30 +7,14 @@ import QrScanner from "qr-scanner"
  */
 class EnhancedQRScanner {
   constructor() {
-    this.primaryScanner = null
-    this.fallbackScanner = QrScanner
+    this.primaryScanner = new BrowserQRCodeReader()
+    this.fallbackScanner = QrScannerOld
     
     // Set fallback scanner worker path
     this.fallbackScanner.WORKER_PATH = 'https://cdnjs.cloudflare.com/ajax/libs/qr-scanner/1.4.2/qr-scanner-worker.min.js'
     
     this.scanAttempts = 0
     this.maxAttempts = 3
-    
-    // Try to initialize primary scanner asynchronously
-    this.initPrimaryScanner()
-  }
-
-  /**
-   * Initialize primary scanner with dynamic import
-   */
-  async initPrimaryScanner() {
-    try {
-      const { BrowserQRCodeReader } = await import("@zxing/library")
-      this.primaryScanner = new BrowserQRCodeReader()
-      console.log('Primary QR scanner (@zxing/library) loaded')
-    } catch (error) {
-      console.log('Primary QR scanner failed to load, will use fallback only:', error.message)
-    }
   }
 
   /**
@@ -38,17 +23,15 @@ class EnhancedQRScanner {
   async scanImage(imageSource) {
     this.scanAttempts = 0
     
-    // Try primary scanner first if available
-    if (this.primaryScanner) {
-      try {
-        const result = await this.scanWithPrimary(imageSource)
-        if (result) {
-          console.log('QR code detected with primary scanner (@zxing/library)')
-          return result
-        }
-      } catch (error) {
-        console.log('Primary scanner failed, trying fallback:', error.message)
+    // Try primary scanner first
+    try {
+      const result = await this.scanWithPrimary(imageSource)
+      if (result) {
+        console.log('QR code detected with primary scanner (@zxing/library)')
+        return result
       }
+    } catch (error) {
+      console.log('Primary scanner failed, trying fallback:', error.message)
     }
 
     // Try fallback scanner
@@ -241,20 +224,16 @@ class EnhancedQRScanner {
       errors: []
     }
 
-    // Test primary scanner if available
-    if (this.primaryScanner) {
-      try {
-        // This will fail if no QR code, but shouldn't throw initialization errors
-        await this.primaryScanner.decodeFromImageElement(new Image())
-      } catch (error) {
-        if (error.message.includes('No QR code') || error.message.includes('not found')) {
-          testResults.primary = true // Scanner works, just no QR code in empty image
-        } else {
-          testResults.errors.push(`Primary scanner error: ${error.message}`)
-        }
+    // Test primary scanner
+    try {
+      // This will fail if no QR code, but shouldn't throw initialization errors
+      await this.primaryScanner.decodeFromImageElement(new Image())
+    } catch (error) {
+      if (error.message.includes('No QR code') || error.message.includes('not found')) {
+        testResults.primary = true // Scanner works, just no QR code in empty image
+      } else {
+        testResults.errors.push(`Primary scanner error: ${error.message}`)
       }
-    } else {
-      testResults.errors.push('Primary scanner not loaded yet')
     }
 
     // Test fallback scanner
