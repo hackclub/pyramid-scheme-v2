@@ -28,9 +28,8 @@ The application uses Tailwind CSS v4 for styling:
 - This prevents committing incomplete work from other agents
 
 ### Testing
-- `docker-compose run test` - Run all tests
-- `docker-compose run test bin/rspec` - Run RSpec tests
-- `docker-compose run test bin/rails test` - Run Rails tests
+- `docker-compose run test rails spec` - Run all RSpec tests
+- `docker-compose run test rails spec spec/specific_file_spec.rb` - Run specific test file
 
 ### Database
 - `docker-compose run web bin/rails db:create` - Create databases
@@ -46,6 +45,18 @@ This is a Ruby on Rails application with:
 - Test-driven development approach
 - Stimulus for JavaScript management
 - Turbo Rails for enhanced interactivity
+
+## Test-Driven Development (TDD) Workflow
+
+**ALWAYS follow this TDD process for all new features and changes:**
+
+1. **Write the test first**: Start by writing an RSpec test that covers all the different cases and scenarios for the feature you're implementing
+2. **Watch it fail**: Run the test to confirm it fails (red phase)
+3. **Implement the minimum code**: Write just enough code to make the test pass (green phase)
+4. **Refactor if needed**: Clean up the code while keeping tests green
+5. **Verify**: Double-check that both the test and the implementation do exactly what was requested
+
+This ensures we build exactly what's needed, with proper test coverage, and reduces bugs in production.
 
 ## JavaScript & Frontend
 
