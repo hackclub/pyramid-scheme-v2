@@ -22,6 +22,11 @@ The application uses Tailwind CSS v4 for styling:
 - `docker-compose run web bin/rails console` - Rails console
 - `docker-compose run web bin/rails generate` - Generate Rails files
 
+### Git Best Practices
+- **NEVER use `git add .`** - Multiple agents may be working in the codebase
+- **ALWAYS add specific files** that you have edited: `git add app/models/user.rb config/routes.rb`
+- This prevents committing incomplete work from other agents
+
 ### Testing
 - `docker-compose run test` - Run all tests
 - `docker-compose run test bin/rspec` - Run RSpec tests
