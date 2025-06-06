@@ -1,3 +1,11 @@
+<!-- Toast Notification for Copy Success -->
+<div id="copy-toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-green-600 text-white px-6 py-3 rounded-lg shadow-xl z-50 opacity-0 transition-all duration-300 translate-y-[-20px] border border-green-500" role="alert" aria-live="polite">
+  <div class="flex items-center space-x-2">
+    <span class="text-lg">✅</span>
+    <span class="font-medium">Referral link copied to clipboard!</span>
+  </div>
+</div>
+
 <!-- Hero Section: Ticket Progress -->
 <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-8 mb-8 text-white">
   <div class="flex flex-col lg:flex-row justify-between items-center">
@@ -61,7 +69,7 @@
     </div>
     
     <div class="grid grid-cols-2 gap-2">
-      <button onclick="copyReferralUrl()" 
+      <button onclick="copyReferralUrl(event)" 
               class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded transition-colors">
         📋 Copy
       </button>
@@ -367,6 +375,9 @@
                   <div class="font-medium text-gray-900">Someone discovered the program!</div>
                   <div class="text-sm text-gray-600">
                     📍 <%= visit.location_display %> • 📱 <%= visit.device_info %> • <%= visit.qr_code? ? 'QR Scan' : 'Link Click' %>
+                    <% if visit.referring_url.present? %>
+                      <br>🔗 From: <%= link_to URI(visit.referring_url).host, visit.referring_url, target: "_blank", class: "text-blue-600 hover:underline" %>
+                    <% end %>
                   </div>
                 </div>
               </div>
@@ -388,24 +399,74 @@
 </div>
 
 <script>
-function copyReferralUrl() {
+function copyReferralUrl(event) {
   const url = "<%= @user.referral_url %>";
   
   navigator.clipboard.writeText(url).then(function() {
-    // Show success feedback
+    // Show toast notification
+    showCopyToast();
+    
+    // Show button feedback
     const button = event.target;
     const originalText = button.innerHTML;
+    const originalClasses = button.className;
+    
     button.innerHTML = '✅ Copied!';
-    button.classList.remove('bg-blue-600', 'hover:bg-blue-700');
-    button.classList.add('bg-green-600');
+    button.className = 'px-3 py-2 bg-green-600 text-white text-sm font-medium rounded transition-all duration-300 transform scale-105 shadow-lg animate-pulse';
+    
     setTimeout(() => {
       button.innerHTML = originalText;
-      button.classList.remove('bg-green-600');
-      button.classList.add('bg-blue-600', 'hover:bg-blue-700');
+      button.className = originalClasses;
     }, 2000);
   }).catch(function(err) {
     console.error('Could not copy URL: ', err);
+    // Show error feedback
+    showErrorToast();
   });
+}
+
+function showCopyToast() {
+  const toast = document.getElementById('copy-toast');
+  toast.classList.remove('opacity-0', 'translate-y-[-20px]');
+  toast.classList.add('opacity-100', 'translate-y-0');
+  
+  // Add haptic feedback for mobile devices
+  if (navigator.vibrate) {
+    navigator.vibrate(50); // Very short vibration
+  }
+  
+  setTimeout(() => {
+    toast.classList.remove('opacity-100', 'translate-y-0');
+    toast.classList.add('opacity-0', 'translate-y-[-20px]');
+  }, 3000);
+}
+
+function showErrorToast() {
+  const toast = document.getElementById('copy-toast');
+  const originalBg = 'bg-green-600';
+  const errorBg = 'bg-red-600';
+  
+  // Temporarily change to error styling
+  toast.classList.remove(originalBg);
+  toast.classList.add(errorBg);
+  toast.querySelector('span:last-child').textContent = 'Failed to copy. Please try again.';
+  toast.querySelector('span:first-child').textContent = '❌';
+  
+  toast.classList.remove('opacity-0', 'translate-y-[-20px]');
+  toast.classList.add('opacity-100', 'translate-y-0');
+  
+  setTimeout(() => {
+    toast.classList.remove('opacity-100', 'translate-y-0');
+    toast.classList.add('opacity-0', 'translate-y-[-20px]');
+    
+    // Reset to original styling after hiding
+    setTimeout(() => {
+      toast.classList.remove(errorBg);
+      toast.classList.add(originalBg);
+      toast.querySelector('span:last-child').textContent = 'Referral link copied to clipboard!';
+      toast.querySelector('span:first-child').textContent = '✅';
+    }, 300);
+  }, 3000);
 }
 
 function shareReferralUrl() {

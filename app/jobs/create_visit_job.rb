@@ -1,7 +1,7 @@
 class CreateVisitJob < ApplicationJob
   queue_as :default
 
-  def perform(referral_code, ip_address, user_agent, source = 'link')
+  def perform(referral_code, ip_address, user_agent, source = 'link', referring_url = nil)
     # Skip if this looks like a duplicate (debouncing)
     recent_visit = Visit.where(ip_address: ip_address)
                         .where('created_at > ?', 1.second.ago)
@@ -14,7 +14,8 @@ class CreateVisitJob < ApplicationJob
       referral_code: referral_code,
       ip_address: ip_address,
       user_agent: user_agent,
-      source: source
+      source: source,
+      referring_url: referring_url
     }
 
     # Add geocoding data for public IPs

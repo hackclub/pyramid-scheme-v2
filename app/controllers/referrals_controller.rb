@@ -25,12 +25,16 @@ class ReferralsController < ApplicationController
     # Detect source: QR code vs link click
     source = params[:qr] == '1' ? 'qr_code' : 'link'
     
+    # Get referring URL from the request
+    referring_url = request.referer
+    
     # Enqueue job to create visit with geocoding - don't block the redirect
     CreateVisitJob.perform_later(
       referral_code,
       request.remote_ip,
       request.user_agent,
-      source
+      source,
+      referring_url
     )
   rescue => e
     # Log error but don't fail the redirect

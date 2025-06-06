@@ -185,6 +185,9 @@
                   </div>
                   <div class="text-sm text-gray-600">
                     📍 <%= visit.location_display %> • 📱 <%= visit.device_info %> • <%= visit.qr_code? ? 'QR Scan' : 'Link Click' %>
+                    <% if visit.referring_url.present? %>
+                      <br>🔗 From: <%= link_to URI(visit.referring_url).host, visit.referring_url, target: "_blank", class: "text-blue-600 hover:underline" %>
+                    <% end %>
                   </div>
                 </div>
               </div>
