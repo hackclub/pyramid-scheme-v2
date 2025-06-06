@@ -150,6 +150,28 @@ class AdminController < ApplicationController
     redirect_to admin_prizes_path, notice: "Prize deleted successfully!"
   end
   
+  def suggest_emoji
+    name = params[:name]
+    image_file = params[:image]
+    
+    # Validate required parameters
+    unless name.present? && image_file.present?
+      render json: { error: "Both name and image are required" }, status: 400
+      return
+    end
+    
+    # Get already used emojis
+    used_emojis = Prize.pluck(:emoji).compact.uniq
+    
+    # Use AI to suggest emoji
+    emoji_suggestion = EmojiSuggestionService.new(name: name, image_file: image_file, used_emojis: used_emojis).call
+    
+    render json: { emoji: emoji_suggestion }
+  rescue => e
+    Rails.logger.error "Emoji suggestion error: #{e.message}"
+    render json: { error: "Unable to suggest emoji at this time" }, status: 500
+  end
+  
   private
   
   def require_admin

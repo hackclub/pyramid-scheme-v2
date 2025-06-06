@@ -37,6 +37,7 @@ Rails.application.routes.draw do
   patch '/admin/prizes/:id', to: 'admin#update_prize', as: :admin_update_prize
   patch '/admin/prizes/:id/toggle', to: 'admin#toggle_prize', as: :admin_toggle_prize
   delete '/admin/prizes/:id', to: 'admin#destroy_prize', as: :admin_destroy_prize
+  post '/admin/suggest_emoji', to: 'admin#suggest_emoji', as: :admin_suggest_emoji
   get '/admin/users', to: 'admin#users', as: :admin_users
   get '/admin/analytics', to: 'admin#analytics', as: :admin_analytics
   
