@@ -38,6 +38,11 @@ class SessionsController < ApplicationController
     end
   end
 
+  def failure
+    Rails.logger.error "OAuth failure: #{params[:message]} - #{params[:strategy]}"
+    redirect_to root_path, alert: "Authentication failed. Please try again."
+  end
+
   def destroy
     session.clear
     redirect_to root_path, notice: "Successfully logged out!"

@@ -13,6 +13,7 @@ Rails.application.routes.draw do
   # Authentication routes
   get '/login', to: 'sessions#github'
   get '/auth/github/callback', to: 'sessions#callback'
+  get '/auth/failure', to: 'sessions#failure'
   delete '/logout', to: 'sessions#destroy'
   
   # Dashboard routes
