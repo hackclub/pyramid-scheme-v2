@@ -3,23 +3,7 @@
   <h1 class="text-2xl md:text-3xl font-bold mb-2">📸 Upload Poster Photo</h1>
   <p class="text-lg opacity-90">Earn 1 ticket for each poster photo!</p>
   
-  <!-- Offline Status Banner -->
-  <div id="offline-status" 
-       class="hidden mt-4 p-3 bg-orange-500 rounded-lg text-white">
-    <div class="flex items-center justify-center">
-      <span class="mr-2">📡</span>
-      <span class="text-sm font-medium">Offline Mode - Photos will upload when reconnected</span>
-    </div>
-  </div>
-  
-  <!-- Cached Status -->
-  <div id="cached-status" 
-       class="hidden mt-4 p-3 bg-green-500 rounded-lg text-white">
-    <div class="flex items-center justify-center">
-      <span class="mr-2">💾</span>
-      <span class="text-sm font-medium">Page cached - Works offline!</span>
-    </div>
-  </div>
+
 </div>
 
 <!-- Important Guidelines -->
@@ -43,8 +27,7 @@
         class: "space-y-6", 
         id: "poster-upload-form",
         data: { 
-          controller: "poster-upload-simple",
-          poster_upload_simple_offline_key_value: "poster_uploads_#{current_user.id}"
+          controller: "poster-upload-simple"
         }
       } do |form| %>
     
@@ -116,15 +99,7 @@
         📍 Getting location and 📸 waiting for photo...
       </p>
       
-      <!-- Offline Status -->
-      <div id="offline-queue" 
-           class="hidden mt-4 p-3 bg-orange-50 border border-orange-200 rounded-lg"
-           data-poster-upload-simple-target="offlineQueue">
-        <div class="flex items-center justify-center text-orange-800">
-          <span class="mr-2">📡</span>
-          <span class="text-sm">Offline - will upload when connected</span>
-        </div>
-      </div>
+
     </div>
   <% end %>
 </div>

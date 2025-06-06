@@ -9,7 +9,7 @@ I can run Rails command line operations myself for testing, code compilation che
 ## Styling
 
 The application uses Tailwind CSS v4 for styling:
-- Run `bin/rails tailwindcss:build` to compile Tailwind styles
+- Run `docker-compose run web bin/rails tailwindcss:build` to compile Tailwind styles
 - Tailwind configuration is in `app/assets/tailwind/application.css`
 - All pages have been styled with modern, responsive design
 
