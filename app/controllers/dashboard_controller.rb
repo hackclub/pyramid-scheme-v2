@@ -34,9 +34,9 @@ class DashboardController < ApplicationController
     require 'rqrcode'
     
     # QR Code Configuration - Easily customizable
-    qr_size = 200  # Size of QR code in points (made larger for debugging)
-    qr_offset_x = 100  # Distance from left edge
-    qr_offset_y = 100  # Distance from bottom edge
+    qr_size = 150  # Size of QR code in points
+    qr_offset_x = 0  # Distance from left edge (try center-right)
+    qr_offset_y = 0  # Distance from bottom edge (try upper area)
     
     # Generate QR code with qr=1 parameter for source detection
     qr_url = "#{current_user.referral_url}?qr=1"
@@ -60,37 +60,15 @@ class DashboardController < ApplicationController
     temp_file.write(qr_png.to_blob)
     temp_file.close
     
-    # Add QR code by appending to the page content stream
+    # Add QR code using HexaPDF's overlay canvas approach
     qr_x = qr_offset_x
     qr_y = qr_offset_y
     
-    # Add the image to the document
-    image = doc.images.add(temp_file.path)
+    # Create overlay canvas for adding content on top of existing page
+    canvas = page.canvas(type: :overlay)
     
-    # Add image to page resources
-    page.resources[:XObject] ||= {}
-    image_name = :"QRCode#{image.oid}"
-    page.resources[:XObject][image_name] = image
-    
-    # Calculate scaling to achieve desired QR size
-    scale_x = qr_size / image.width.to_f
-    scale_y = qr_size / image.height.to_f
-    
-    # Create content stream to overlay the QR code
-    # Use proper PDF graphics state and transformation matrix
-    content_stream = <<~PDF
-      q
-      #{scale_x} 0 0 #{scale_y} #{qr_x} #{qr_y} cm
-      /#{image_name} Do
-      Q
-    PDF
-    
-    # Append to existing page contents
-    if page[:Contents].kind_of?(Array)
-      page[:Contents] << doc.wrap(content_stream, type: :Stream)
-    else
-      page[:Contents] = [page[:Contents], doc.wrap(content_stream, type: :Stream)]
-    end
+    # Add QR code image to the overlay
+    canvas.image(temp_file.path, at: [qr_x, qr_y], height: qr_size)
     
     # Send PDF
     send_data doc.write_to_string,
