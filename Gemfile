@@ -88,4 +88,8 @@ group :test do
   # Additional testing gems
   gem "shoulda-matchers"
   gem "database_cleaner-active_record"
+  
+  # PDF testing - convert PDF to image and scan QR codes
+  gem "mini_magick"
+  gem "rqrcode" # Already included above, using for QR generation and testing
 end

@@ -1,4 +1,5 @@
 require 'rails_helper'
+require 'ostruct'
 
 RSpec.describe User, type: :model do
   describe '.from_omniauth' do
@@ -66,6 +67,42 @@ RSpec.describe User, type: :model do
         user2 = User.from_omniauth(auth_hash2)
         
         expect(user1.referral_code).not_to eq(user2.referral_code)
+      end
+
+      it 'handles concurrent user creation without referral code conflicts' do
+        # Simulate race condition by stubbing User.count to return same value
+        allow(User).to receive(:count).and_return(0)
+        
+        # Create multiple users concurrently (simulated)
+        users = []
+        5.times do |i|
+          auth = OpenStruct.new(
+            uid: "user#{i}",
+            info: OpenStruct.new(
+              nickname: "testuser#{i}",
+              name: "Test User #{i}",
+              email: "test#{i}@example.com"
+            ),
+            credentials: OpenStruct.new(
+              token: "token#{i}"
+            ),
+            extra: OpenStruct.new(
+              raw_info: OpenStruct.new(
+                login: "testuser#{i}",
+                public_repos: i
+              )
+            )
+          )
+          
+          # This should not fail even with race conditions
+          expect { 
+            users << User.from_omniauth(auth) 
+          }.not_to raise_error
+        end
+        
+        # All users should have unique referral codes
+        referral_codes = users.map(&:referral_code)
+        expect(referral_codes.uniq.length).to eq(referral_codes.length)
       end
     end
 
