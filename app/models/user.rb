@@ -13,7 +13,7 @@ class User < ApplicationRecord
   before_create :generate_referral_code
   
   def self.from_omniauth(auth)
-    user = where(github_id: auth.uid).first_or_create do |user|
+    user = where(github_id: auth.uid).first_or_initialize do |user|
       user.github_id = auth.uid
       user.username = auth.info.nickname
       user.name = auth.info.name
@@ -22,14 +22,20 @@ class User < ApplicationRecord
       user.github_profile = auth.extra.raw_info.to_h
     end
     
-    # Update existing user with latest info (but don't require validations for existing users)
-    user.update(
-      username: auth.info.nickname,
-      name: auth.info.name,
-      email: auth.info.email,
-      github_access_token: auth.credentials.token,
-      github_profile: auth.extra.raw_info.to_h
-    )
+    if user.new_record?
+      # Generate referral code manually for new users
+      user.send(:generate_referral_code)
+      user.save!
+    else
+      # Update existing user with latest info
+      user.update(
+        username: auth.info.nickname,
+        name: auth.info.name,
+        email: auth.info.email,
+        github_access_token: auth.credentials.token,
+        github_profile: auth.extra.raw_info.to_h
+      )
+    end
     
     user
   end

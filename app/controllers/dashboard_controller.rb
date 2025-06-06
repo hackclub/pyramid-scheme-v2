@@ -33,40 +33,27 @@ class DashboardController < ApplicationController
     require 'hexapdf'
     require 'rqrcode'
     
+    # QR Code Configuration - Easily customizable
+    QR_SIZE = 120  # Size of QR code in points
+    QR_OFFSET_X = 50  # Distance from left edge
+    QR_OFFSET_Y = 50  # Distance from bottom edge
+    
     # Generate QR code with qr=1 parameter for source detection
     qr_url = "#{current_user.referral_url}?qr=1"
     qr_code = RQRCode::QRCode.new(qr_url)
     qr_png = qr_code.as_png(size: 400, border_modules: 2)
     
-    # Create PDF document
-    doc = HexaPDF::Document.new
-    page = doc.pages.add
+    # Load the base PDF template
+    base_pdf_path = Rails.root.join('app', 'assets', 'pdfs', 'base_template.pdf')
+    doc = HexaPDF::Document.open(base_pdf_path)
+    
+    # Get the first page and its canvas
+    page = doc.pages[0]
     canvas = page.canvas
     
-    # Page dimensions (8.5" x 11" = 612 x 792 points)
-    page_width = 612
-    page_height = 792
-    
-    # Header - "Hack Club Summer 2025"
-    y_pos = page_height - 100
-    canvas.font("Helvetica", size: 36, variant: :bold)
-    canvas.fill_color(0, 85/255.0, 204/255.0)
-    title_text = "Hack Club Summer 2025"
-    # Approximate centering for title (36pt font, rough estimate)
-    canvas.text(title_text, at: [150, y_pos])
-    
-    # Subtitle
-    y_pos -= 50
-    canvas.font("Helvetica", size: 18)
-    canvas.fill_color(0, 0, 0)
-    subtitle_text = "Join the coolest coding event of the summer!"
-    # Approximate centering for subtitle (18pt font, rough estimate)
-    canvas.text(subtitle_text, at: [100, y_pos])
-    
-    # QR Code
-    y_pos -= 80
-    qr_size = 200
-    x_position = (page_width - qr_size) / 2
+    # Page dimensions for reference
+    page_width = page.box.width
+    page_height = page.box.height
     
     # Create temporary file for QR code image
     temp_file = Tempfile.new(['qr_code', '.png'])
@@ -74,65 +61,11 @@ class DashboardController < ApplicationController
     temp_file.write(qr_png.to_blob)
     temp_file.close
     
+    # Add QR code to bottom left with customizable offset
     image = doc.images.add(temp_file.path)
-    canvas.image(image, at: [x_position, y_pos - qr_size], width: qr_size)
-    
-    # Instructions below QR code
-    y_pos -= qr_size + 40
-    canvas.font("Helvetica", size: 14, variant: :bold)
-    canvas.fill_color(0, 0, 0)
-    instruction_text = "Scan this QR code to join!"
-    canvas.text(instruction_text, at: [220, y_pos])
-    
-    # URL
-    y_pos -= 30
-    canvas.font("Helvetica", size: 12)
-    canvas.fill_color(102/255.0, 102/255.0, 102/255.0)
-    url_text = "Or visit: #{current_user.referral_url}"
-    canvas.text(url_text, at: [150, y_pos])
-    
-    # Referral info
-    y_pos -= 40
-    canvas.font("Helvetica", size: 10)
-    canvas.fill_color(153/255.0, 153/255.0, 153/255.0)
-    referral_text = "Referred by: #{current_user.username} (#{current_user.name})"
-    canvas.text(referral_text, at: [200, y_pos])
-    
-    # Features section
-    y_pos -= 50
-    canvas.font("Helvetica", size: 14, variant: :bold)
-    canvas.fill_color(0, 0, 0)
-    features_text = "What you'll get:"
-    canvas.text(features_text, at: [250, y_pos])
-    
-    # Feature list
-    y_pos -= 30
-    canvas.font("Helvetica", size: 11)
-    canvas.fill_color(0, 0, 0)
-    features = [
-      "• Learn to code with friends from around the world",
-      "• Build amazing projects you can be proud of", 
-      "• Win awesome prizes like iPads, laptops, and more",
-      "• Join a community of 50,000+ teen developers",
-      "• Get mentorship from experienced developers"
-    ]
-    
-    features.each do |feature|
-      canvas.text(feature, at: [100, y_pos])
-      y_pos -= 20
-    end
-    
-    # Footer
-    y_pos -= 30
-    canvas.font("Helvetica", size: 10, variant: :italic)
-    canvas.fill_color(102/255.0, 102/255.0, 102/255.0)
-    footer_text = "For ages 18 and under • ID verification required for prizes"
-    canvas.text(footer_text, at: [120, y_pos])
-    
-    y_pos -= 20
-    canvas.fill_color(0, 85/255.0, 204/255.0)
-    hackclub_text = "hackclub.com"
-    canvas.text(hackclub_text, at: [265, y_pos])
+    qr_x = QR_OFFSET_X
+    qr_y = QR_OFFSET_Y
+    canvas.image(image, at: [qr_x, qr_y], width: QR_SIZE)
     
     # Send PDF
     send_data doc.write_to_string,
