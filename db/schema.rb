@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_06_06_031426) do
+ActiveRecord::Schema[8.0].define(version: 2025_06_06_043212) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -52,6 +52,21 @@ ActiveRecord::Schema[8.0].define(version: 2025_06_06_031426) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_posters_on_user_id"
+  end
+
+  create_table "prizes", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "description"
+    t.integer "cost", null: false
+    t.string "emoji", null: false
+    t.text "country_restrictions"
+    t.boolean "active", default: true, null: false
+    t.integer "position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active"], name: "index_prizes_on_active"
+    t.index ["cost"], name: "index_prizes_on_cost"
+    t.index ["position"], name: "index_prizes_on_position"
   end
 
   create_table "ticket_transactions", force: :cascade do |t|

@@ -1,5 +1,4 @@
 import { Controller } from "@hotwired/stimulus"
-import QrScanner from "qr-scanner"
 
 // Queue-based poster upload with local storage
 export default class extends Controller {
@@ -187,24 +186,14 @@ export default class extends Controller {
       const thumbnailBlob = await this.createThumbnail(file)
       queueItem.previewUrl = URL.createObjectURL(thumbnailBlob)
 
-      // Check for QR code on original image first (saves CPU if no QR)
-      const hasQrCode = await this.checkForQrCode(file)
+      // Process image for upload
+      const processedFile = await this.processImage(file)
+      queueItem.processedFile = processedFile
+      queueItem.status = 'ready'
       
-      if (hasQrCode) {
-        // Only do heavy processing if QR code is present
-        const processedFile = await this.processImage(file)
-        queueItem.processedFile = processedFile
-        queueItem.status = 'ready'
-        queueItem.hasQrCode = true
-        
-        // Auto-upload if online
-        if (navigator.onLine) {
-          this.uploadQueueItem(queueItem)
-        }
-      } else {
-        // No QR code - skip heavy processing, just show error with thumbnail
-        queueItem.status = 'error'
-        queueItem.error = 'No QR code detected in photo'
+      // Auto-upload if online
+      if (navigator.onLine) {
+        this.uploadQueueItem(queueItem)
       }
 
     } catch (error) {
@@ -300,19 +289,7 @@ export default class extends Controller {
     })
   }
 
-  // Check for QR code using QR scanner
-  async checkForQrCode(file) {
-    try {
-      await QrScanner.scanImage(file, { 
-        returnDetailedScanResult: true,
-        highlightScanRegion: false,
-        highlightCodeOutline: false 
-      })
-      return true
-    } catch (error) {
-      return false
-    }
-  }
+
 
   // Upload queue item
   async uploadQueueItem(queueItem) {
@@ -326,12 +303,18 @@ export default class extends Controller {
       formData.append('poster[latitude]', queueItem.location.latitude)
       formData.append('poster[longitude]', queueItem.location.longitude)
 
+      // Get CSRF token safely
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+      
+      const headers = {}
+      if (csrfToken) {
+        headers['X-CSRF-Token'] = csrfToken
+      }
+
       const response = await fetch('/posters', {
         method: 'POST',
         body: formData,
-        headers: {
-          'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
-        }
+        headers: headers
       })
 
       if (response.ok) {
@@ -424,7 +407,6 @@ export default class extends Controller {
       timestamp: item.timestamp,
       location: item.location,
       error: item.error,
-      hasQrCode: item.hasQrCode,
       uploadedAt: item.uploadedAt
     }))
     localStorage.setItem('poster_upload_queue', JSON.stringify(queueForStorage))

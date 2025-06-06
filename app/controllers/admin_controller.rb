@@ -99,6 +99,57 @@ class AdminController < ApplicationController
     @fraud_alerts = detect_potential_fraud
   end
   
+  def prizes
+    @prizes = Prize.ordered_by_position.includes(image_attachment: :blob)
+    @prize_stats = {
+      total_prizes: Prize.count,
+      active_prizes: Prize.active.count,
+      inactive_prizes: Prize.where(active: false).count
+    }
+  end
+  
+  def new_prize
+    @prize = Prize.new
+  end
+  
+  def create_prize
+    @prize = Prize.new(prize_params)
+    
+    if @prize.save
+      redirect_to admin_prizes_path, notice: "Prize created successfully!"
+    else
+      render :new_prize, status: :unprocessable_entity
+    end
+  end
+  
+  def edit_prize
+    @prize = Prize.find(params[:id])
+  end
+  
+  def update_prize
+    @prize = Prize.find(params[:id])
+    
+    if @prize.update(prize_params)
+      redirect_to admin_prizes_path, notice: "Prize updated successfully!"
+    else
+      render :edit_prize, status: :unprocessable_entity
+    end
+  end
+  
+  def toggle_prize
+    @prize = Prize.find(params[:id])
+    @prize.update!(active: !@prize.active)
+    
+    status_text = @prize.active? ? "activated" : "deactivated"
+    redirect_to admin_prizes_path, notice: "Prize #{status_text} successfully!"
+  end
+  
+  def destroy_prize
+    @prize = Prize.find(params[:id])
+    @prize.destroy!
+    redirect_to admin_prizes_path, notice: "Prize deleted successfully!"
+  end
+  
   private
   
   def require_admin
@@ -183,5 +234,9 @@ class AdminController < ApplicationController
     end
     
     alerts
+  end
+  
+  def prize_params
+    params.require(:prize).permit(:name, :description, :cost, :emoji, :country_restrictions, :active, :position, :image)
   end
 end

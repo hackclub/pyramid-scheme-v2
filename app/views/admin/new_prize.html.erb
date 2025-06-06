@@ -1,0 +1,209 @@
+<!-- Admin Dashboard Header -->
+<div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl p-6 mb-8 text-white">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-3xl font-bold mb-2">Add New Prize</h1>
+      <p class="text-xl opacity-90">Create a new prize for the program</p>
+    </div>
+    <div class="bg-white bg-opacity-20 rounded-lg p-3">
+      <span class="text-2xl">🏆</span>
+    </div>
+  </div>
+</div>
+
+<!-- Navigation Tabs -->
+<div class="bg-white rounded-lg shadow-md mb-8 border">
+  <nav class="flex space-x-8 px-6" aria-label="Admin sections">
+    <%= link_to admin_dashboard_path, 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">🎯</span>Action Center
+    <% end %>
+    <%= link_to admin_posters_path, 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">📸</span>Content Review
+    <% end %>
+    <%= link_to admin_tickets_path, 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">🎫</span>Tickets
+    <% end %>
+    <%= link_to admin_prizes_path, 
+          class: "py-4 px-1 border-b-2 border-purple-500 text-purple-600 font-medium text-sm" do %>
+      <span class="mr-2">🏆</span>Prizes
+    <% end %>
+    <%= link_to admin_users_path, 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">👥</span>Users
+    <% end %>
+    <%= link_to admin_analytics_path, 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">📊</span>Analytics
+    <% end %>
+    <%= link_to "/jobs", 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">⚙️</span>System
+    <% end %>
+  </nav>
+</div>
+
+<!-- Back Button -->
+<div class="mb-6">
+  <%= link_to admin_prizes_path, 
+        class: "inline-flex items-center text-purple-600 hover:text-purple-700 font-medium" do %>
+    <span class="mr-2">←</span>Back to Prizes
+  <% end %>
+</div>
+
+<!-- Prize Form -->
+<div class="bg-white rounded-lg shadow-md border">
+  <div class="px-6 py-4 border-b border-gray-200">
+    <h3 class="text-lg font-semibold text-gray-900">Prize Details</h3>
+    <p class="text-sm text-gray-600">Fill in the information for the new prize</p>
+  </div>
+  
+  <div class="p-6">
+    <%= form_with model: @prize, url: admin_create_prize_path, 
+          local: true, 
+          multipart: true,
+          class: "space-y-6" do |form| %>
+      
+      <% if @prize.errors.any? %>
+        <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div class="flex">
+            <div class="text-red-500 mr-3">❌</div>
+            <div>
+              <h3 class="text-red-800 font-medium">Please fix the following errors:</h3>
+              <ul class="mt-2 text-red-700 text-sm list-disc list-inside">
+                <% @prize.errors.full_messages.each do |message| %>
+                  <li><%= message %></li>
+                <% end %>
+              </ul>
+            </div>
+          </div>
+        </div>
+      <% end %>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Basic Info -->
+        <div class="space-y-4">
+          <div>
+            <%= form.label :name, class: "block text-sm font-medium text-gray-700 mb-2" %>
+            <%= form.text_field :name, 
+                  class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500",
+                  placeholder: "e.g., iPad Pro" %>
+          </div>
+          
+          <div>
+            <%= form.label :emoji, class: "block text-sm font-medium text-gray-700 mb-2" %>
+            <%= form.text_field :emoji, 
+                  class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500",
+                  placeholder: "📱" %>
+          </div>
+          
+          <div>
+            <%= form.label :cost, "Cost (tickets)", class: "block text-sm font-medium text-gray-700 mb-2" %>
+            <%= form.number_field :cost, 
+                  class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500",
+                  placeholder: "100", min: 1 %>
+          </div>
+          
+          <div>
+            <%= form.label :position, "Display Position", class: "block text-sm font-medium text-gray-700 mb-2" %>
+            <%= form.number_field :position, 
+                  class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500",
+                  placeholder: "Will auto-assign if left blank", min: 1 %>
+            <p class="text-xs text-gray-500 mt-1">Lower numbers appear first. Leave blank to add at end.</p>
+          </div>
+        </div>
+        
+        <!-- Image Upload -->
+        <div>
+          <%= form.label :image, class: "block text-sm font-medium text-gray-700 mb-2" %>
+          <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-purple-400 transition-colors">
+            <%= form.file_field :image, 
+                  accept: "image/*",
+                  class: "w-full",
+                  data: { 
+                    controller: "image-preview",
+                    action: "change->image-preview#preview"
+                  } %>
+            <div class="mt-2 text-sm text-gray-500">
+              <p>Upload a prize image (recommended: 800x600px)</p>
+              <p class="text-xs">Supports JPG, PNG, WebP formats</p>
+            </div>
+          </div>
+          
+          <!-- Image Preview -->
+          <div data-image-preview-target="preview" class="mt-4 hidden">
+            <img class="w-full max-w-xs mx-auto rounded-lg shadow-md" />
+          </div>
+        </div>
+      </div>
+      
+      <!-- Description -->
+      <div>
+        <%= form.label :description, class: "block text-sm font-medium text-gray-700 mb-2" %>
+        <%= form.text_area :description, 
+              class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500",
+              rows: 4,
+              placeholder: "Markdown supported. Describe what makes this prize special..." %>
+        <p class="text-xs text-gray-500 mt-1">Supports markdown formatting for links, bold, italic, etc.</p>
+      </div>
+      
+      <!-- Country Restrictions -->
+      <div>
+        <%= form.label :country_restrictions, class: "block text-sm font-medium text-gray-700 mb-2" %>
+        <%= form.text_area :country_restrictions, 
+              class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500",
+              rows: 3,
+              placeholder: "Available globally - recipient responsible for customs charges" %>
+        <p class="text-xs text-gray-500 mt-1">Markdown supported. Examples:</p>
+        <div class="text-xs text-gray-400 mt-1 space-y-1">
+          <p>• "Available globally - recipient responsible for customs charges"</p>
+          <p>• "**US and Canada only**"</p>
+          <p>• "**Framework countries only** - see [shipping details](https://frame.work/shipping)"</p>
+        </div>
+      </div>
+      
+      <!-- Status -->
+      <div class="flex items-center">
+        <%= form.check_box :active, class: "h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded" %>
+        <%= form.label :active, "Prize is active and available", class: "ml-2 block text-sm text-gray-700" %>
+      </div>
+      
+      <!-- Actions -->
+      <div class="flex items-center justify-end space-x-4 pt-6 border-t border-gray-200">
+        <%= link_to admin_prizes_path, 
+              class: "px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium transition-colors duration-200" do %>
+          Cancel
+        <% end %>
+        
+        <%= form.submit "Create Prize", 
+              class: "bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-medium transition-colors duration-200" %>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<!-- Image Preview Stimulus Controller -->
+<script>
+  // Simple image preview without Stimulus if not available
+  document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.querySelector('input[type="file"]');
+    if (fileInput) {
+      fileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const preview = document.querySelector('[data-image-preview-target="preview"]');
+        
+        if (file && preview) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            const img = preview.querySelector('img');
+            img.src = e.target.result;
+            preview.classList.remove('hidden');
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+  });
+</script>

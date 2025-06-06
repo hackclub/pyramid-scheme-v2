@@ -29,6 +29,13 @@ Rails.application.routes.draw do
   get '/admin/tickets', to: 'admin#tickets', as: :admin_tickets
   patch '/admin/tickets/:id/approve', to: 'admin#approve_ticket', as: :admin_approve_ticket
   patch '/admin/tickets/:id/reject', to: 'admin#reject_ticket', as: :admin_reject_ticket
+  get '/admin/prizes', to: 'admin#prizes', as: :admin_prizes
+  get '/admin/prizes/new', to: 'admin#new_prize', as: :admin_new_prize
+  post '/admin/prizes', to: 'admin#create_prize', as: :admin_create_prize
+  get '/admin/prizes/:id/edit', to: 'admin#edit_prize', as: :admin_edit_prize
+  patch '/admin/prizes/:id', to: 'admin#update_prize', as: :admin_update_prize
+  patch '/admin/prizes/:id/toggle', to: 'admin#toggle_prize', as: :admin_toggle_prize
+  delete '/admin/prizes/:id', to: 'admin#destroy_prize', as: :admin_destroy_prize
   get '/admin/users', to: 'admin#users', as: :admin_users
   get '/admin/analytics', to: 'admin#analytics', as: :admin_analytics
   

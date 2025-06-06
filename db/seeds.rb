@@ -1,9 +1,47 @@
 # This file should ensure the existence of records required to run the application in every environment (production,
 # development, test). The code here should be idempotent so that it can be executed at any point in every environment.
 # The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+
+# Seed prizes from existing hardcoded data
+prize_data = [
+  {
+    name: "Stickers & Swag",
+    cost: 5,
+    emoji: "🎁",
+    position: 1,
+    description: "A collection of Hack Club stickers and swag to show your coding pride!",
+    country_restrictions: "Available globally - recipient responsible for customs charges"
+  },
+  {
+    name: "Raspberry Pi",
+    cost: 25,
+    emoji: "🥧",
+    position: 2,
+    description: "Raspberry Pi 4 single-board computer perfect for hardware projects and learning programming.",
+    country_restrictions: "Available globally - recipient responsible for customs charges"
+  },
+  {
+    name: "iPad",
+    cost: 100,
+    emoji: "📱",
+    position: 3,
+    description: "iPad for creative projects, app development, and digital art.",
+    country_restrictions: "Available globally - recipient responsible for customs charges"
+  },
+  {
+    name: "Framework Laptop",
+    cost: 150,
+    emoji: "💻",
+    position: 4,
+    description: "Framework Laptop - the modular, repairable laptop perfect for developers.",
+    country_restrictions: "**Framework Laptop countries only** - see [shipping details](https://frame.work/shipping)"
+  }
+]
+
+prize_data.each do |prize_attrs|
+  Prize.find_or_create_by!(name: prize_attrs[:name]) do |prize|
+    prize.assign_attributes(prize_attrs)
+  end
+end
+
+puts "Seeded #{Prize.count} prizes"
