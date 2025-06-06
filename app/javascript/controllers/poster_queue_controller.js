@@ -540,14 +540,14 @@ export default class extends Controller {
    */
   getStatusText(status) {
     const statusTexts = {
-      processing: 'Processing photo...',
-      scanning_qr: 'Scanning for QR code...',
-      compressing: 'Compressing image...',
+      processing: 'Processing...',
+      scanning_qr: 'Checking QR code...',
+      compressing: 'Preparing image...',
       qr_failed: 'No QR code found',
       ready: 'Ready to upload',
       uploading: 'Uploading...',
-      uploaded: 'Uploaded successfully!',
-      error: 'Photo rejected',
+      uploaded: 'Uploaded!',
+      error: 'Failed',
       upload_failed: 'Upload failed'
     }
     return statusTexts[status] || status
