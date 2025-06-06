@@ -23,12 +23,10 @@ class User < ApplicationRecord
     end
     
     if user.new_record?
-      # Generate referral code manually for new users
-      user.send(:generate_referral_code)
       user.save!
     else
       # Update existing user with latest info
-      user.update(
+      user.update!(
         username: auth.info.nickname,
         name: auth.info.name,
         email: auth.info.email,
@@ -104,14 +102,26 @@ class User < ApplicationRecord
   def generate_referral_code
     return if referral_code.present?
     
-    # Get the next available number (count of existing users)
+    # Start with current user count and increment until we find an unused code
     next_number = User.count
-    self.referral_code = self.class.number_to_referral_code(next_number)
+    max_attempts = 100 # Prevent infinite loops
+    attempts = 0
     
-    # In case of race condition, try a few more numbers
-    while User.exists?(referral_code: self.referral_code)
+    loop do
+      candidate_code = self.class.number_to_referral_code(next_number)
+      
+      # Check if this code is already taken
+      unless User.exists?(referral_code: candidate_code)
+        self.referral_code = candidate_code
+        break
+      end
+      
       next_number += 1
-      self.referral_code = self.class.number_to_referral_code(next_number)
+      attempts += 1
+      
+      if attempts >= max_attempts
+        raise "Unable to generate unique referral code after #{max_attempts} attempts"
+      end
     end
   end
   
