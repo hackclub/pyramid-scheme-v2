@@ -34,9 +34,9 @@ class DashboardController < ApplicationController
     require 'rqrcode'
     
     # QR Code Configuration - Easily customizable
-    qr_size = 120  # Size of QR code in points
-    qr_offset_x = 50  # Distance from left edge
-    qr_offset_y = 50  # Distance from bottom edge
+    qr_size = 200  # Size of QR code in points (made larger for debugging)
+    qr_offset_x = 100  # Distance from left edge
+    qr_offset_y = 100  # Distance from bottom edge
     
     # Generate QR code with qr=1 parameter for source detection
     qr_url = "#{current_user.referral_url}?qr=1"
@@ -67,12 +67,23 @@ class DashboardController < ApplicationController
     # Add the image to the document
     image = doc.images.add(temp_file.path)
     
+    # Add image to page resources
+    page.resources[:XObject] ||= {}
+    image_name = :"QRCode#{image.oid}"
+    page.resources[:XObject][image_name] = image
+    
     # Calculate scaling to achieve desired QR size
     scale_x = qr_size / image.width.to_f
     scale_y = qr_size / image.height.to_f
     
     # Create content stream to overlay the QR code
-    content_stream = "q\n#{scale_x} 0 0 #{scale_y} #{qr_x} #{qr_y} cm\n/#{image.oid} Do\nQ\n"
+    # Use proper PDF graphics state and transformation matrix
+    content_stream = <<~PDF
+      q
+      #{scale_x} 0 0 #{scale_y} #{qr_x} #{qr_y} cm
+      /#{image_name} Do
+      Q
+    PDF
     
     # Append to existing page contents
     if page[:Contents].kind_of?(Array)
