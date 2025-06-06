@@ -1,0 +1,231 @@
+<!-- Admin Dashboard Header -->
+<div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl p-6 mb-8 text-white">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-3xl font-bold mb-2">Ticket Management</h1>
+      <p class="text-xl opacity-90">Review and approve ticket transactions</p>
+    </div>
+    <div class="bg-white bg-opacity-20 rounded-lg p-3">
+      <span class="text-2xl">🎫</span>
+    </div>
+  </div>
+</div>
+
+<!-- Navigation Tabs -->
+<div class="bg-white rounded-lg shadow-md mb-8 border">
+  <nav class="flex space-x-8 px-6" aria-label="Admin sections">
+    <%= link_to admin_dashboard_path, 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">🎯</span>Action Center
+    <% end %>
+    <%= link_to admin_posters_path, 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">📸</span>Content Review
+    <% end %>
+    <%= link_to admin_tickets_path, 
+          class: "py-4 px-1 border-b-2 border-purple-500 text-purple-600 font-medium text-sm" do %>
+      <span class="mr-2">🎫</span>Tickets
+    <% end %>
+    <%= link_to admin_users_path, 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">👥</span>Users
+    <% end %>
+    <%= link_to admin_analytics_path, 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">📊</span>Analytics
+    <% end %>
+    <%= link_to "/jobs", 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">⚙️</span>System
+    <% end %>
+  </nav>
+</div>
+
+<!-- Ticket Stats -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-green-600 text-sm font-medium">Total Tickets Awarded</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @ticket_stats[:total_tickets_awarded] %></p>
+      </div>
+      <div class="bg-green-100 p-3 rounded-full">
+        <span class="text-2xl">🎫</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-orange-600 text-sm font-medium">Pending Value</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @ticket_stats[:pending_value] %></p>
+        <p class="text-xs text-gray-500">tickets awaiting approval</p>
+      </div>
+      <div class="bg-orange-100 p-3 rounded-full">
+        <span class="text-2xl">⏳</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-blue-600 text-sm font-medium">Transactions Today</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @ticket_stats[:transactions_today] %></p>
+      </div>
+      <div class="bg-blue-100 p-3 rounded-full">
+        <span class="text-2xl">📊</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pending Transactions -->
+<% if @pending_transactions.any? %>
+  <div class="bg-white rounded-lg shadow-md p-6 mb-8 border-l-4 border-orange-500">
+    <div class="flex items-center mb-6">
+      <div class="bg-orange-100 p-3 rounded-full mr-4">
+        <span class="text-2xl">⚠️</span>
+      </div>
+      <div>
+        <h2 class="text-xl font-semibold text-gray-900">Pending Approvals</h2>
+        <p class="text-gray-600"><%= @pending_transactions.count %> transactions awaiting your review</p>
+      </div>
+    </div>
+    
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead>
+          <tr class="border-b bg-gray-50">
+            <th class="text-left py-3 px-4 font-medium text-gray-900">User</th>
+            <th class="text-left py-3 px-4 font-medium text-gray-900">Amount</th>
+            <th class="text-left py-3 px-4 font-medium text-gray-900">Type</th>
+            <th class="text-left py-3 px-4 font-medium text-gray-900">Description</th>
+            <th class="text-left py-3 px-4 font-medium text-gray-900">Created</th>
+            <th class="text-center py-3 px-4 font-medium text-gray-900">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% @pending_transactions.each do |transaction| %>
+            <tr class="hover:bg-gray-50">
+              <td class="py-4 px-4">
+                <div class="flex items-center space-x-2">
+                  <div class="bg-blue-100 p-2 rounded-full">
+                    <span class="text-xs">👤</span>
+                  </div>
+                  <div>
+                    <div class="font-medium text-gray-900">@<%= transaction.user.username %></div>
+                    <div class="text-sm text-gray-500"><%= transaction.user.email %></div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-4 px-4">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                  <%= transaction.amount %> tickets
+                </span>
+              </td>
+              <td class="py-4 px-4">
+                <span class="text-sm text-gray-900 capitalize"><%= transaction.transaction_type.humanize %></span>
+              </td>
+              <td class="py-4 px-4">
+                <span class="text-sm text-gray-600"><%= transaction.description %></span>
+              </td>
+              <td class="py-4 px-4">
+                <span class="text-sm text-gray-500"><%= time_ago_in_words(transaction.created_at) %> ago</span>
+              </td>
+              <td class="py-4 px-4">
+                <div class="flex justify-center space-x-2">
+                  <%= button_to admin_approve_ticket_path(transaction), method: :patch,
+                        class: "px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded transition-colors",
+                        data: { confirm: "Approve #{transaction.amount} tickets for #{transaction.user.username}?" } do %>
+                    ✅ Approve
+                  <% end %>
+                  <%= button_to admin_reject_ticket_path(transaction), method: :patch,
+                        class: "px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded transition-colors",
+                        data: { confirm: "Reject this ticket transaction?" } do %>
+                    ❌ Reject
+                  <% end %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% else %>
+  <div class="bg-white rounded-lg shadow-md p-8 mb-8 text-center">
+    <div class="text-6xl mb-4">✅</div>
+    <h2 class="text-xl font-semibold text-gray-900 mb-2">All caught up!</h2>
+    <p class="text-gray-600">No ticket transactions pending approval at the moment.</p>
+  </div>
+<% end %>
+
+<!-- Recent Transactions -->
+<div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+  <div class="flex items-center mb-6">
+    <div class="bg-green-100 p-3 rounded-full mr-4">
+      <span class="text-2xl">📋</span>
+    </div>
+    <div>
+      <h2 class="text-xl font-semibold text-gray-900">Recent Transactions</h2>
+      <p class="text-gray-600">Latest approved ticket transactions</p>
+    </div>
+  </div>
+  
+  <% if @recent_transactions.any? %>
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead>
+          <tr class="border-b bg-gray-50">
+            <th class="text-left py-3 px-4 font-medium text-gray-900">User</th>
+            <th class="text-left py-3 px-4 font-medium text-gray-900">Amount</th>
+            <th class="text-left py-3 px-4 font-medium text-gray-900">Type</th>
+            <th class="text-left py-3 px-4 font-medium text-gray-900">Description</th>
+            <th class="text-left py-3 px-4 font-medium text-gray-900">Approved By</th>
+            <th class="text-left py-3 px-4 font-medium text-gray-900">When</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% @recent_transactions.first(20).each do |transaction| %>
+            <tr class="hover:bg-gray-50">
+              <td class="py-3 px-4">
+                <div class="flex items-center space-x-2">
+                  <div class="bg-blue-100 p-1 rounded-full">
+                    <span class="text-xs">👤</span>
+                  </div>
+                  <span class="text-sm font-medium text-gray-900">@<%= transaction.user.username %></span>
+                </div>
+              </td>
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                  +<%= transaction.amount %>
+                </span>
+              </td>
+              <td class="py-3 px-4">
+                <span class="text-sm text-gray-600 capitalize"><%= transaction.transaction_type.humanize %></span>
+              </td>
+              <td class="py-3 px-4">
+                <span class="text-sm text-gray-600"><%= transaction.description %></span>
+              </td>
+              <td class="py-3 px-4">
+                <span class="text-sm text-gray-500">
+                  <%= transaction.approved_by&.username || 'System' %>
+                </span>
+              </td>
+              <td class="py-3 px-4">
+                <span class="text-sm text-gray-500"><%= time_ago_in_words(transaction.updated_at) %> ago</span>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <div class="text-center py-8">
+      <div class="text-4xl mb-2">🎫</div>
+      <p class="text-gray-500">No approved transactions yet</p>
+    </div>
+  <% end %>
+</div>

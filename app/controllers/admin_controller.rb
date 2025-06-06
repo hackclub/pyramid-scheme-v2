@@ -2,25 +2,101 @@ class AdminController < ApplicationController
   before_action :require_admin
   
   def index
+    # Action Center Data - Pending tasks that need admin attention
+    @pending_posters = Poster.pending.includes(:user).order(created_at: :asc)
+    @pending_tickets = TicketTransaction.pending.includes(:user).order(created_at: :asc)
+    
+    # Quick Stats for Action Center
+    @action_stats = {
+      pending_posters_count: @pending_posters.count,
+      pending_tickets_count: @pending_tickets.count,
+      total_pending_actions: @pending_posters.count + @pending_tickets.count
+    }
+    
+    # Program Health Overview
+    @program_stats = {
+      total_users: User.count,
+      new_users_today: User.where('created_at > ?', 1.day.ago).count,
+      new_users_this_week: User.where('created_at > ?', 1.week.ago).count,
+      total_visits: Visit.count,
+      visits_today: Visit.where('created_at > ?', 1.day.ago).count,
+      visits_this_week: Visit.where('created_at > ?', 1.week.ago).count,
+      conversion_rate: calculate_conversion_rate
+    }
+    
+    # Recent Activity for monitoring
+    @recent_users = User.order(created_at: :desc).limit(5)
+    @recent_visits = Visit.includes(:user).order(created_at: :desc).limit(5)
+  end
+  
+  def posters
+    @pending_posters = Poster.pending.includes(:user).order(created_at: :asc)
+    @approved_posters = Poster.approved.includes(:user).order(updated_at: :desc).limit(20)
+    @rejected_posters = Poster.rejected.includes(:user).order(updated_at: :desc).limit(20)
+  end
+  
+  def approve_poster
+    @poster = Poster.find(params[:id])
+    @poster.approve!
+    
+    # Award tickets for approved poster
+    TicketTransaction.create!(
+      user: @poster.user,
+      amount: 3,
+      description: "Poster approved: #{@poster.id}",
+      transaction_type: 'poster',
+      status: 'approved'
+    )
+    
+    redirect_to admin_posters_path, notice: "Poster approved and 3 tickets awarded!"
+  end
+  
+  def reject_poster
+    @poster = Poster.find(params[:id])
+    @poster.reject!
+    redirect_to admin_posters_path, notice: "Poster rejected."
+  end
+  
+  def tickets
+    @pending_transactions = TicketTransaction.pending.includes(:user).order(created_at: :asc)
+    @recent_transactions = TicketTransaction.approved.includes(:user, :approved_by).order(updated_at: :desc).limit(50)
+    @ticket_stats = {
+      total_tickets_awarded: TicketTransaction.approved.sum(:amount),
+      pending_value: TicketTransaction.pending.sum(:amount),
+      transactions_today: TicketTransaction.where('created_at > ?', 1.day.ago).count
+    }
+  end
+  
+  def approve_ticket
+    @transaction = TicketTransaction.find(params[:id])
+    @transaction.update!(status: 'approved', approved_by: current_user)
+    redirect_to admin_tickets_path, notice: "Ticket transaction approved!"
+  end
+  
+  def reject_ticket
+    @transaction = TicketTransaction.find(params[:id])
+    @transaction.update!(status: 'rejected', approved_by: current_user)
+    redirect_to admin_tickets_path, notice: "Ticket transaction rejected."
+  end
+  
+  def users
+    @users = User.includes(:visits, :posters, :ticket_transactions)
+                 .order(created_at: :desc)
+                 .limit(50)  # Simple pagination replacement
     @user_stats = {
       total_users: User.count,
       admin_users: User.where(admin: true).count,
       users_with_birthday: User.where.not(birthday: nil).count,
-      users_under_18: User.joins("LEFT JOIN users birthday_check ON users.id = birthday_check.id")
-                         .where("birthday IS NOT NULL AND EXTRACT(year FROM age(birthday)) <= 18").count
+      users_under_18: User.where("birthday IS NOT NULL AND EXTRACT(year FROM age(birthday)) <= 18").count,
+      active_users: User.joins(:visits).where('visits.created_at > ?', 1.week.ago).distinct.count
     }
-    
-    @visit_stats = {
-      total_visits: Visit.count,
-      unique_visitors: Visit.select(:ip_address, :user_agent).distinct.count,
-      visits_today: Visit.where('created_at > ?', 1.day.ago).count,
-      visits_this_week: Visit.where('created_at > ?', 1.week.ago).count,
-      qr_visits: Visit.qr_code.count,
-      link_visits: Visit.link.count
-    }
-    
-    @recent_users = User.order(created_at: :desc).limit(10)
-    @recent_visits = Visit.includes(:user).order(created_at: :desc).limit(10)
+  end
+  
+  def analytics
+    @growth_data = calculate_growth_data
+    @engagement_data = calculate_engagement_data
+    @geographic_data = calculate_geographic_data
+    @fraud_alerts = detect_potential_fraud
   end
   
   private
@@ -29,5 +105,83 @@ class AdminController < ApplicationController
     unless admin_user?
       redirect_to root_path, alert: "Access denied. Admin privileges required."
     end
+  end
+  
+  def calculate_conversion_rate
+    total_visits = Visit.count
+    return 0 if total_visits == 0
+    
+    unique_users_with_visits = Visit.joins(:user).distinct.count('users.id')
+    total_users = User.count
+    
+    return 0 if total_users == 0
+    ((unique_users_with_visits.to_f / total_visits) * 100).round(2)
+  end
+  
+  def calculate_growth_data
+    # Simple daily aggregation without external gems
+    {
+      daily_signups: User.where('created_at > ?', 7.days.ago)
+                        .group("DATE(created_at)")
+                        .count,
+      daily_visits: Visit.where('created_at > ?', 7.days.ago)
+                        .group("DATE(created_at)")
+                        .count
+    }
+  end
+  
+  def calculate_engagement_data
+    {
+      avg_visits_per_user: (Visit.count.to_f / User.count).round(2),
+      top_referrers: User.joins(:visits)
+                        .group('users.id')
+                        .order('COUNT(visits.id) DESC')
+                        .limit(10)
+                        .pluck(:username, 'COUNT(visits.id)'),
+      visit_sources: Visit.group(:source).count
+    }
+  end
+  
+  def calculate_geographic_data
+    Visit.where.not(country_name: nil)
+         .group(:country_name)
+         .order(Arel.sql('COUNT(*) DESC'))
+         .limit(10)
+         .count
+  end
+  
+  def detect_potential_fraud
+    alerts = []
+    
+    # Check for users with suspiciously high visit counts
+    suspicious_user_data = User.joins(:visits)
+                              .group('users.id')
+                              .having('COUNT(visits.id) > ?', 50)
+                              .pluck('users.id', 'COUNT(visits.id)')
+    
+    suspicious_user_data.each do |user_id, visit_count|
+      user = User.find(user_id)
+      alerts << {
+        type: 'high_visits',
+        user: user,
+        message: "User has #{visit_count} visits - investigate for fraud"
+      }
+    end
+    
+    # Check for multiple accounts from same IP in short time
+    duplicate_ips = Visit.where('created_at > ?', 1.day.ago)
+                        .group(:ip_address)
+                        .having('COUNT(DISTINCT referral_code) > ?', 3)
+                        .count
+    
+    duplicate_ips.each do |ip, count|
+      alerts << {
+        type: 'duplicate_ip',
+        ip: ip,
+        message: "#{count} different referral codes visited from IP #{ip} today"
+      }
+    end
+    
+    alerts
   end
 end

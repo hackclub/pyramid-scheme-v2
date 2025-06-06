@@ -2,6 +2,7 @@ require_relative 'admin_constraint'
 
 Rails.application.routes.draw do
   # Poster routes
+  get '/posters/queue', to: 'posters#new_queue', as: :new_poster_queue
   resources :posters, only: [:index, :new, :create, :show]
   get "home/index"
   get "home/visit_data", to: "home#visit_data"
@@ -22,6 +23,14 @@ Rails.application.routes.draw do
   
   # Admin routes
   get '/admin', to: 'admin#index', as: :admin_dashboard
+  get '/admin/posters', to: 'admin#posters', as: :admin_posters
+  patch '/admin/posters/:id/approve', to: 'admin#approve_poster', as: :admin_approve_poster
+  patch '/admin/posters/:id/reject', to: 'admin#reject_poster', as: :admin_reject_poster
+  get '/admin/tickets', to: 'admin#tickets', as: :admin_tickets
+  patch '/admin/tickets/:id/approve', to: 'admin#approve_ticket', as: :admin_approve_ticket
+  patch '/admin/tickets/:id/reject', to: 'admin#reject_ticket', as: :admin_reject_ticket
+  get '/admin/users', to: 'admin#users', as: :admin_users
+  get '/admin/analytics', to: 'admin#analytics', as: :admin_analytics
   
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

@@ -2,39 +2,140 @@
 <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl p-6 mb-8 text-white">
   <div class="flex items-center justify-between">
     <div>
-      <h1 class="text-3xl font-bold mb-2">Admin Dashboard</h1>
-      <p class="text-xl opacity-90">System overview and management</p>
+      <h1 class="text-3xl font-bold mb-2">Admin Control Center</h1>
+      <p class="text-xl opacity-90">Manage program operations and monitor performance</p>
     </div>
     <div class="bg-white bg-opacity-20 rounded-lg p-3">
-      <span class="text-2xl">👑</span>
+      <span class="text-2xl">⚡</span>
     </div>
   </div>
 </div>
 
-<!-- Quick Actions -->
-<div class="bg-white rounded-lg shadow-md p-6 mb-8 border-l-4 border-purple-500">
-  <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
-    <span class="mr-2">⚡</span>
-    Quick Actions
-  </h2>
-  <div class="flex flex-wrap gap-4">
-    <%= link_to "View Jobs", "/jobs", 
-          class: "inline-flex items-center px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors" %>
-    <%= link_to "User Dashboard", user_dashboard_path, 
-          class: "inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors" %>
-    <%= link_to "Home Page", root_path, 
-          class: "inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition-colors" %>
-  </div>
+<!-- Navigation Tabs -->
+<div class="bg-white rounded-lg shadow-md mb-8 border">
+  <nav class="flex space-x-8 px-6" aria-label="Admin sections">
+    <%= link_to admin_dashboard_path, 
+          class: "py-4 px-1 border-b-2 #{'border-purple-500 text-purple-600' if request.path == admin_dashboard_path} #{'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' unless request.path == admin_dashboard_path} font-medium text-sm" do %>
+      <span class="mr-2">🎯</span>Action Center
+    <% end %>
+    <%= link_to admin_posters_path, 
+          class: "py-4 px-1 border-b-2 #{'border-purple-500 text-purple-600' if request.path == admin_posters_path} #{'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' unless request.path == admin_posters_path} font-medium text-sm" do %>
+      <span class="mr-2">📸</span>Content Review
+    <% end %>
+    <%= link_to admin_tickets_path, 
+          class: "py-4 px-1 border-b-2 #{'border-purple-500 text-purple-600' if request.path == admin_tickets_path} #{'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' unless request.path == admin_tickets_path} font-medium text-sm" do %>
+      <span class="mr-2">🎫</span>Tickets
+    <% end %>
+    <%= link_to admin_users_path, 
+          class: "py-4 px-1 border-b-2 #{'border-purple-500 text-purple-600' if request.path == admin_users_path} #{'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' unless request.path == admin_users_path} font-medium text-sm" do %>
+      <span class="mr-2">👥</span>Users
+    <% end %>
+    <%= link_to admin_analytics_path, 
+          class: "py-4 px-1 border-b-2 #{'border-purple-500 text-purple-600' if request.path == admin_analytics_path} #{'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' unless request.path == admin_analytics_path} font-medium text-sm" do %>
+      <span class="mr-2">📊</span>Analytics
+    <% end %>
+    <%= link_to "/jobs", 
+          class: "py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 font-medium text-sm" do %>
+      <span class="mr-2">⚙️</span>System
+    <% end %>
+  </nav>
 </div>
 
-<!-- Stats Grid -->
+<!-- Action Center Alert -->
+<% if @action_stats[:total_pending_actions] > 0 %>
+  <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+    <div class="flex">
+      <div class="flex-shrink-0">
+        <span class="text-xl">⚠️</span>
+      </div>
+      <div class="ml-3">
+        <p class="text-sm text-yellow-700">
+          <strong><%= @action_stats[:total_pending_actions] %> items need your attention:</strong>
+          <%= @action_stats[:pending_posters_count] %> posters awaiting review,
+          <%= @action_stats[:pending_tickets_count] %> ticket transactions to approve
+        </p>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<!-- Pending Actions -->
+<% if @action_stats[:total_pending_actions] > 0 %>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <!-- Pending Posters -->
+    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-red-500">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-900">Pending Poster Reviews</h3>
+          <p class="text-red-600 text-sm"><%= @action_stats[:pending_posters_count] %> awaiting approval</p>
+        </div>
+        <div class="bg-red-100 p-3 rounded-full">
+          <span class="text-2xl">📸</span>
+        </div>
+      </div>
+      
+      <% if @pending_posters.any? %>
+        <div class="space-y-2 mb-4">
+          <% @pending_posters.first(3).each do |poster| %>
+            <div class="flex items-center justify-between py-2 px-3 bg-gray-50 rounded">
+              <span class="text-sm font-medium">@<%= poster.user.username %></span>
+              <span class="text-xs text-gray-500"><%= time_ago_in_words(poster.created_at) %> ago</span>
+            </div>
+          <% end %>
+          <% if @pending_posters.count > 3 %>
+            <p class="text-xs text-gray-500 text-center">+ <%= @pending_posters.count - 3 %> more</p>
+          <% end %>
+        </div>
+      <% end %>
+      
+      <%= link_to admin_posters_path, 
+            class: "inline-flex items-center px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition-colors w-full justify-center" do %>
+        Review Posters
+      <% end %>
+    </div>
+
+    <!-- Pending Tickets -->
+    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-500">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-lg font-semibold text-gray-900">Pending Ticket Transactions</h3>
+          <p class="text-orange-600 text-sm"><%= @action_stats[:pending_tickets_count] %> awaiting approval</p>
+        </div>
+        <div class="bg-orange-100 p-3 rounded-full">
+          <span class="text-2xl">🎫</span>
+        </div>
+      </div>
+      
+      <% if @pending_tickets.any? %>
+        <div class="space-y-2 mb-4">
+          <% @pending_tickets.first(3).each do |ticket| %>
+            <div class="flex items-center justify-between py-2 px-3 bg-gray-50 rounded">
+              <span class="text-sm font-medium">@<%= ticket.user.username %></span>
+              <span class="text-xs text-gray-500"><%= ticket.amount %> tickets</span>
+            </div>
+          <% end %>
+          <% if @pending_tickets.count > 3 %>
+            <p class="text-xs text-gray-500 text-center">+ <%= @pending_tickets.count - 3 %> more</p>
+          <% end %>
+        </div>
+      <% end %>
+      
+      <%= link_to admin_tickets_path, 
+            class: "inline-flex items-center px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-medium rounded-lg transition-colors w-full justify-center" do %>
+        Review Tickets
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<!-- Program Health Overview -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-  <!-- User Stats -->
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
     <div class="flex items-center justify-between">
       <div>
         <p class="text-blue-600 text-sm font-medium">Total Users</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @user_stats[:total_users] %></p>
+        <p class="text-3xl font-bold text-gray-900"><%= @program_stats[:total_users] %></p>
+        <p class="text-xs text-gray-500">+<%= @program_stats[:new_users_today] %> today</p>
       </div>
       <div class="bg-blue-100 p-3 rounded-full">
         <span class="text-2xl">👥</span>
@@ -46,7 +147,8 @@
     <div class="flex items-center justify-between">
       <div>
         <p class="text-green-600 text-sm font-medium">Total Visits</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @visit_stats[:total_visits] %></p>
+        <p class="text-3xl font-bold text-gray-900"><%= @program_stats[:total_visits] %></p>
+        <p class="text-xs text-gray-500">+<%= @program_stats[:visits_today] %> today</p>
       </div>
       <div class="bg-green-100 p-3 rounded-full">
         <span class="text-2xl">📊</span>
@@ -54,68 +156,28 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-500">
-    <div class="flex items-center justify-between">
-      <div>
-        <p class="text-yellow-600 text-sm font-medium">Unique Visitors</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @visit_stats[:unique_visitors] %></p>
-      </div>
-      <div class="bg-yellow-100 p-3 rounded-full">
-        <span class="text-2xl">🌍</span>
-      </div>
-    </div>
-  </div>
-
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
     <div class="flex items-center justify-between">
       <div>
-        <p class="text-purple-600 text-sm font-medium">Admin Users</p>
-        <p class="text-3xl font-bold text-gray-900"><%= @user_stats[:admin_users] %></p>
+        <p class="text-purple-600 text-sm font-medium">Weekly Growth</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @program_stats[:new_users_this_week] %></p>
+        <p class="text-xs text-gray-500">new users</p>
       </div>
       <div class="bg-purple-100 p-3 rounded-full">
-        <span class="text-2xl">👑</span>
+        <span class="text-2xl">📈</span>
       </div>
     </div>
   </div>
-</div>
 
-<!-- Additional Stats -->
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-indigo-500">
     <div class="flex items-center justify-between">
       <div>
-        <p class="text-indigo-600 text-sm font-medium">Users with Birthday</p>
-        <p class="text-2xl font-bold text-gray-900"><%= @user_stats[:users_with_birthday] %></p>
-        <p class="text-xs text-gray-500">
-          <%= ((@user_stats[:users_with_birthday].to_f / @user_stats[:total_users]) * 100).round(1) %>% of total
-        </p>
+        <p class="text-indigo-600 text-sm font-medium">Conversion Rate</p>
+        <p class="text-3xl font-bold text-gray-900"><%= @program_stats[:conversion_rate] %>%</p>
+        <p class="text-xs text-gray-500">visit to signup</p>
       </div>
       <div class="bg-indigo-100 p-3 rounded-full">
-        <span class="text-xl">🎂</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
-    <div class="flex items-center justify-between">
-      <div>
-        <p class="text-green-600 text-sm font-medium">Visits This Week</p>
-        <p class="text-2xl font-bold text-gray-900"><%= @visit_stats[:visits_this_week] %></p>
-      </div>
-      <div class="bg-green-100 p-3 rounded-full">
-        <span class="text-xl">📅</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-orange-500">
-    <div class="flex items-center justify-between">
-      <div>
-        <p class="text-orange-600 text-sm font-medium">Visits Today</p>
-        <p class="text-2xl font-bold text-gray-900"><%= @visit_stats[:visits_today] %></p>
-      </div>
-      <div class="bg-orange-100 p-3 rounded-full">
-        <span class="text-xl">📈</span>
+        <span class="text-2xl">🎯</span>
       </div>
     </div>
   </div>

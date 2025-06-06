@@ -8,10 +8,26 @@
       Get tickets for every friend who joins Hack Club Summer of Making 2025
     </p>
     <% if logged_in? %>
-      <%= link_to user_dashboard_path, 
-            class: "inline-flex items-center px-8 py-4 bg-yellow-500 text-gray-900 font-bold text-lg rounded-lg hover:bg-white transition-colors shadow-lg" do %>
-        Get My Referral Link →
-      <% end %>
+      <!-- Referral Link Display -->
+      <div class="bg-white rounded-lg p-6 mb-6 max-w-2xl mx-auto" data-controller="copy-link">
+        <h3 class="text-lg font-bold text-gray-900 mb-3 text-center">Your Referral Link</h3>
+        <div class="flex items-center gap-3">
+          <input type="text" 
+                 value="<%= current_user.referral_url %>" 
+                 readonly 
+                 class="flex-1 px-4 py-3 border border-gray-300 rounded-lg bg-gray-50 text-gray-900 font-mono text-sm"
+                 data-copy-link-target="input">
+          <button data-copy-link-target="button" 
+                  data-action="click->copy-link#copy"
+                  class="px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors">
+            Copy Link
+          </button>
+        </div>
+      </div>
+
+      <!-- Dashboard Button -->
+      <%= link_to "Go to Dashboard", user_dashboard_path, 
+            class: "inline-flex items-center px-8 py-4 bg-yellow-500 text-gray-900 font-bold text-lg rounded-lg hover:bg-white transition-colors shadow-lg" %>
     <% else %>
       <%= link_to "/login", 
             class: "inline-flex items-center px-8 py-4 bg-yellow-500 text-gray-900 font-bold text-lg rounded-lg hover:bg-white transition-colors shadow-lg" do %>

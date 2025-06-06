@@ -9,6 +9,10 @@ class PostersController < ApplicationController
   def new
     @poster = current_user.posters.build
   end
+
+  def new_queue
+    @poster = current_user.posters.build
+  end
   
   def create
     @poster = current_user.posters.build(poster_params)

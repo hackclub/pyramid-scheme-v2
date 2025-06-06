@@ -1,0 +1,324 @@
+<!-- Queue-Based Poster Upload Interface -->
+<div data-controller="poster-queue">
+<div class="max-w-md mx-auto p-4">
+  
+  <!-- Header -->
+  <div class="text-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-900 mb-2">📸 Capture Posters</h1>
+    <p class="text-gray-600">Take photos and they'll upload automatically</p>
+  </div>
+
+  <!-- Location Status (hidden until onboarding complete) -->
+  <div id="location-status" class="mb-4" style="display: none;">
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+      <div class="flex items-center">
+        <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+        <span class="text-blue-800 text-sm">Getting your location...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Primary Capture Button -->
+  <div class="mb-6">
+    <button data-poster-queue-target="captureButton"
+            data-action="click->poster-queue#capturePhoto"
+            disabled
+            class="w-full py-6 bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white font-bold text-xl rounded-xl transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none">
+      <div class="flex items-center justify-center">
+        <span class="text-3xl mr-3">📷</span>
+        <div>
+          <div>Take Photo</div>
+          <div class="text-sm font-normal opacity-90">+ Add to Upload Queue</div>
+        </div>
+      </div>
+    </button>
+  </div>
+
+  <!-- Quick Requirements Reminder -->
+  <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+    <h3 class="font-semibold text-amber-800 mb-2 flex items-center">
+      <span class="mr-2">📋</span>
+      Quick Checklist
+    </h3>
+    <ul class="text-amber-800 text-sm space-y-1">
+      <li class="flex items-center">
+        <span class="mr-2">📍</span>
+        Posted indoors with permission
+      </li>
+      <li class="flex items-center">
+        <span class="mr-2">📐</span>
+        At least 25 feet from other posters
+      </li>
+      <li class="flex items-center">
+        <span class="mr-2">🔍</span>
+        QR code clearly visible in photo
+      </li>
+      <li class="flex items-center">
+        <span class="mr-2">🏢</span>
+        Indoor location obvious in photo
+      </li>
+    </ul>
+  </div>
+
+  <!-- Upload Queue -->
+  <div class="mb-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-lg font-semibold text-gray-900">Upload Queue</h2>
+      <span data-poster-queue-target="queueCount" 
+            class="bg-blue-600 text-white text-xs font-bold px-2 py-1 rounded-full"
+            style="display: none;">0</span>
+    </div>
+    
+    <div data-poster-queue-target="queueContainer" class="space-y-2">
+      <!-- Queue items will be rendered here -->
+      <div class="text-center py-8 text-gray-500">
+        <span class="text-4xl block mb-2">📤</span>
+        <p class="text-sm">No photos in queue</p>
+        <p class="text-xs mt-1">Take a photo to get started!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Network Status -->
+  <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-6">
+    <div class="flex items-center justify-between">
+      <span class="text-sm text-gray-600">Network Status</span>
+      <span id="network-status" class="text-sm font-medium">
+        <span class="online-indicator text-green-600">🟢 Online</span>
+        <span class="offline-indicator text-red-600" style="display: none;">🔴 Offline</span>
+      </span>
+    </div>
+    <p class="text-xs text-gray-500 mt-1">Photos will upload automatically when connected</p>
+  </div>
+
+  <!-- Back to Dashboard -->
+  <div class="text-center">
+    <%= link_to user_dashboard_path, 
+          class: "inline-flex items-center text-blue-600 hover:text-blue-700 font-medium" do %>
+      ← Back to Dashboard
+    <% end %>
+  </div>
+
+  <!-- Restart Tutorial -->
+  <div class="text-center mt-4">
+    <button onclick="localStorage.removeItem('poster_onboarding_completed'); window.location.reload()" 
+            class="text-sm text-blue-600 hover:text-blue-700 font-medium">
+      📚 Restart Tutorial
+    </button>
+  </div>
+
+</div>
+
+<!-- Comprehensive Onboarding Modal -->
+
+<!-- Network Status Script -->
+<script>
+  // Update network status indicators
+  function updateNetworkStatus() {
+    const onlineIndicator = document.querySelector('.online-indicator')
+    const offlineIndicator = document.querySelector('.offline-indicator')
+    
+    if (navigator.onLine) {
+      onlineIndicator.style.display = 'inline'
+      offlineIndicator.style.display = 'none'
+    } else {
+      onlineIndicator.style.display = 'none'
+      offlineIndicator.style.display = 'inline'
+    }
+  }
+
+  // Initial status
+  updateNetworkStatus()
+
+  // Listen for network changes
+  window.addEventListener('online', updateNetworkStatus)
+  window.addEventListener('offline', updateNetworkStatus)
+</script>
+
+<!-- Comprehensive Onboarding Modal -->
+<div data-poster-queue-target="onboarding" 
+     class="fixed inset-0 bg-black bg-opacity-50 z-50"
+     style="display: none;">
+  <div class="flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 max-h-screen overflow-y-auto">
+      
+      <!-- Step 1: Welcome -->
+      <div data-poster-queue-target="step" class="text-center">
+        <h2 class="text-2xl font-bold mb-4">Welcome! 👋</h2>
+        <div class="text-6xl mb-4">🎯</div>
+        <p class="text-gray-600 mb-6">
+          Let's quickly go over the poster requirements so your photos get approved and you earn tickets!
+        </p>
+        <div class="text-sm text-gray-500">
+          This will take about 2 minutes
+        </div>
+      </div>
+
+      <!-- Step 2: Good vs Bad Examples -->
+      <div data-poster-queue-target="step" class="text-center" style="display: none;">
+        <h3 class="text-xl font-bold mb-4">📸 Good vs Bad Photos</h3>
+        
+        <div class="space-y-4 mb-6">
+          <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+            <div class="text-3xl mb-2">✅ GOOD</div>
+            <ul class="text-sm text-green-800 text-left space-y-1">
+              <li>• Poster clearly visible indoors</li>
+              <li>• QR code readable and unobstructed</li>
+              <li>• Posted with permission (bulletin board, etc.)</li>
+              <li>• Good lighting, not blurry</li>
+            </ul>
+          </div>
+          
+          <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+            <div class="text-3xl mb-2">❌ BAD</div>
+            <ul class="text-sm text-red-800 text-left space-y-1">
+              <li>• Posted outdoors or without permission</li>
+              <li>• QR code blocked or unreadable</li>
+              <li>• Blurry, dark, or unclear photo</li>
+              <li>• Multiple posters too close together</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Quick Quiz -->
+      <div data-onboarding-target="step" class="text-center" style="display: none;" data-quiz-step="true">
+        <h3 class="text-xl font-bold mb-4">🧠 Quick Knowledge Check</h3>
+        
+        <div class="space-y-4 mb-6 text-left">
+          <div class="question">
+            <p class="font-medium mb-2">Where should you post posters?</p>
+            <div class="space-y-2">
+              <button data-answer="true" data-correct="true" 
+                      data-action="click->poster-queue#selectAnswer"
+                      data-is-correct="true"
+                      class="w-full p-2 text-left border rounded hover:bg-gray-50">
+                📋 Indoor bulletin boards with permission
+              </button>
+              <button data-answer="false" 
+                      data-action="click->poster-queue#selectAnswer"
+                      data-is-correct="false"
+                      class="w-full p-2 text-left border rounded hover:bg-gray-50">
+                🪟 Any window or outdoor surface
+              </button>
+            </div>
+          </div>
+
+          <div class="question">
+            <p class="font-medium mb-2">What's the minimum distance between posters?</p>
+            <div class="space-y-2">
+              <button data-answer="false" 
+                      data-action="click->poster-queue#selectAnswer"
+                      data-is-correct="false"
+                      class="w-full p-2 text-left border rounded hover:bg-gray-50">
+                📏 10 feet apart
+              </button>
+              <button data-answer="true" data-correct="true"
+                      data-action="click->poster-queue#selectAnswer"
+                      data-is-correct="true"
+                      class="w-full p-2 text-left border rounded hover:bg-gray-50">
+                📐 25 feet apart
+              </button>
+            </div>
+          </div>
+
+          <div class="question">
+            <p class="font-medium mb-2">What must be visible in your photo?</p>
+            <div class="space-y-2">
+              <button data-answer="false" 
+                      data-action="click->poster-queue#selectAnswer"
+                      data-is-correct="false"
+                      class="w-full p-2 text-left border rounded hover:bg-gray-50">
+                👤 Your face in the photo
+              </button>
+              <button data-answer="true" data-correct="true"
+                      data-action="click->poster-queue#selectAnswer"
+                      data-is-correct="true"
+                      class="w-full p-2 text-left border rounded hover:bg-gray-50">
+                📱 QR code clearly readable
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Location Permission -->
+      <div data-poster-queue-target="step" class="text-center" style="display: none;">
+        <div id="location-permission-step">
+          <h3 class="text-xl font-bold mb-4">📍 Location Access</h3>
+          <div class="text-5xl mb-4">🗺️</div>
+          
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4 text-left">
+            <p class="text-blue-800 font-medium mb-2">Why we need your location:</p>
+            <ul class="text-blue-700 text-sm space-y-1">
+              <li>• Every photo uploads your current location</li>
+              <li>• Associates your device's location with the picture</li>
+              <li>• Displays posters accurately on our map</li>
+              <li>• You can't upload past images - must use this page</li>
+            </ul>
+          </div>
+          
+          <p class="text-xs text-gray-500 mb-4">
+            <em>Note: Most browsers strip location data from photos, so we capture it separately for accuracy.</em>
+          </p>
+          
+          <button data-action="click->poster-queue#requestLocationPermission"
+                  class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold">
+            Allow Location Access
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 5: Ready to Go -->
+      <div data-poster-queue-target="step" class="text-center" style="display: none;">
+        <div class="text-6xl mb-4">🎉</div>
+        <h3 class="text-xl font-bold mb-4">You're All Set!</h3>
+        <p class="text-gray-600 mb-4">
+          You're ready to start capturing poster photos and earning tickets.
+        </p>
+        
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+          <div class="flex items-start">
+            <span class="text-blue-600 text-xl mr-2">📱</span>
+            <div class="text-left">
+              <p class="text-blue-800 font-semibold text-sm mb-1">Important: Mobile Device Required</p>
+              <p class="text-blue-700 text-xs">You must use your phone to take photos on-site as you put up posters. This ensures accurate location data and prevents uploading old photos.</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+          <ul class="text-yellow-800 text-sm space-y-1 text-left">
+            <li>✅ Photos process and upload automatically</li>
+            <li>✅ Works offline - uploads when connected</li>
+            <li>✅ Immediate feedback on QR code detection</li>
+            <li>✅ Each approved photo = 1 ticket</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="flex justify-between mt-6">
+        <button data-poster-queue-target="prevButton"
+                data-action="click->poster-queue#prevStep"
+                class="px-4 py-2 text-gray-600 hover:text-gray-800"
+                style="display: none;">
+          ← Back
+        </button>
+        <div></div>
+        <button data-poster-queue-target="nextButton"
+                data-action="click->poster-queue#nextStep"
+                class="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          Next
+        </button>
+      </div>
+      
+      <!-- Progress indicator -->
+      <div class="mt-4 text-center text-xs text-gray-500">
+        Step <span data-step-counter>1</span> of 5
+      </div>
+    </div>
+  </div>
+</div>
+
+</div> <!-- End poster-queue controller -->
