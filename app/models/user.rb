@@ -23,22 +23,9 @@ class User < ApplicationRecord
     end
     
     if user.new_record?
-      # Ensure referral code is generated before saving with retry logic for uniqueness
-      max_attempts = 5
-      attempts = 0
-      
-      begin
-        user.send(:generate_referral_code) if user.referral_code.blank?
-        user.save!
-      rescue ActiveRecord::RecordInvalid => e
-        if e.message.include?("Referral code") && attempts < max_attempts
-          attempts += 1
-          user.referral_code = nil  # Reset to try again
-          retry
-        else
-          raise
-        end
-      end
+      # Ensure referral code is generated
+      user.send(:generate_referral_code) if user.referral_code.blank?
+      user.save!
     else
       # Update existing user with latest info
       user.update!(

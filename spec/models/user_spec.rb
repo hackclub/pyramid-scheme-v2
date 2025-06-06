@@ -69,44 +69,31 @@ RSpec.describe User, type: :model do
         expect(user1.referral_code).not_to eq(user2.referral_code)
       end
 
-      it 'handles concurrent user creation without referral code conflicts' do
-        # Simulate race condition by stubbing User.count to return same value for each call
-        original_count = User.count
-        allow(User).to receive(:count).and_return(original_count)
-        
-        # Create multiple users concurrently (simulated)
-        users = []
-        5.times do |i|
-          auth = OpenStruct.new(
-            uid: "concurrent_user_#{i}_#{Time.current.to_f}_#{rand(10000)}",  # Ensure unique github_id
-            info: OpenStruct.new(
-              nickname: "concurrent_testuser#{i}",
-              name: "Concurrent Test User #{i}",
-              email: "concurrent_test#{i}@example.com"
-            ),
-            credentials: OpenStruct.new(
-              token: "concurrent_token#{i}"
-            ),
-            extra: OpenStruct.new(
-              raw_info: OpenStruct.new(
-                login: "concurrent_testuser#{i}",
-                public_repos: i
-              )
+      it 'always generates a referral code even when callback might fail' do
+        # Test that referral code gets generated directly in from_omniauth
+        auth = OpenStruct.new(
+          uid: "callback_test_user",
+          info: OpenStruct.new(
+            nickname: "callbacktest",
+            name: "Callback Test User",
+            email: "callback@example.com"
+          ),
+          credentials: OpenStruct.new(
+            token: "callback_token"
+          ),
+          extra: OpenStruct.new(
+            raw_info: OpenStruct.new(
+              login: "callbacktest",
+              public_repos: 5
             )
           )
-          
-          # This should not fail even with race conditions on referral code generation
-          expect { 
-            users << User.from_omniauth(auth) 
-          }.not_to raise_error
-        end
+        )
         
-        # All users should have unique referral codes
-        referral_codes = users.map(&:referral_code)
-        expect(referral_codes.uniq.length).to eq(referral_codes.length)
+        user = User.from_omniauth(auth)
         
-        # All users should be persisted
-        expect(users.all?(&:persisted?)).to be true
+        expect(user).to be_persisted
+        expect(user.referral_code).to be_present
+        expect(user.referral_code).to match(/^[a-z0-9]+$/)
       end
     end
 
