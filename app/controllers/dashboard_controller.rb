@@ -34,9 +34,9 @@ class DashboardController < ApplicationController
     require 'rqrcode'
     
     # QR Code Configuration - Easily customizable
-    QR_SIZE = 120  # Size of QR code in points
-    QR_OFFSET_X = 50  # Distance from left edge
-    QR_OFFSET_Y = 50  # Distance from bottom edge
+    qr_size = 120  # Size of QR code in points
+    qr_offset_x = 50  # Distance from left edge
+    qr_offset_y = 50  # Distance from bottom edge
     
     # Generate QR code with qr=1 parameter for source detection
     qr_url = "#{current_user.referral_url}?qr=1"
@@ -63,9 +63,9 @@ class DashboardController < ApplicationController
     
     # Add QR code to bottom left with customizable offset
     image = doc.images.add(temp_file.path)
-    qr_x = QR_OFFSET_X
-    qr_y = QR_OFFSET_Y
-    canvas.image(image, at: [qr_x, qr_y], width: QR_SIZE)
+    qr_x = qr_offset_x
+    qr_y = qr_offset_y
+    canvas.image(image, at: [qr_x, qr_y], width: qr_size)
     
     # Send PDF
     send_data doc.write_to_string,
