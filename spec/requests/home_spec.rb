@@ -24,7 +24,8 @@ RSpec.describe "Home", type: :request do
       end
 
       it "shows the login button for non-authenticated users" do
-        expect(response.body).to include("Get My Referral Link →")
+        expect(response.body).to include("Sign up")
+        expect(response.body).to include("Sign in with your GitHub account to get started")
         expect(response.body).to include("/login")
       end
 
