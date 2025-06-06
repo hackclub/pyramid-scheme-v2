@@ -13,6 +13,9 @@ class Prize < ApplicationRecord
   before_validation :set_default_position, on: :create
   before_validation :set_default_active, on: :create
   
+  after_save :clear_prize_caches
+  after_destroy :clear_prize_caches
+  
   def image_variants
     {
       thumbnail: image.variant(resize_to_fill: [150, 150]),
@@ -29,5 +32,11 @@ class Prize < ApplicationRecord
   
   def set_default_active
     self.active = true if active.nil?
+  end
+  
+  def clear_prize_caches
+    Rails.cache.delete("active_prizes_by_cost")
+    Rails.cache.delete("active_prizes_display")
+    Rails.cache.delete("featured_prizes_homepage")
   end
 end

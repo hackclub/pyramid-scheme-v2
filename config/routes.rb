@@ -20,6 +20,7 @@ Rails.application.routes.draw do
   get '/dashboard', to: 'dashboard#show', as: :user_dashboard
   get '/dashboard/visit_data', to: 'dashboard#visit_data', as: :user_dashboard_visit_data
   get '/dashboard/poster', to: 'dashboard#poster', as: :user_dashboard_poster
+  get '/dashboard/prizes', to: 'dashboard#prizes', as: :user_dashboard_prizes
   
   # Admin routes
   get '/admin', to: 'admin#index', as: :admin_dashboard

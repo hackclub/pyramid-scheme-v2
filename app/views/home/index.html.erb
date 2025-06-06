@@ -92,59 +92,62 @@
 <div class="mb-12">
   <h2 class="text-3xl md:text-4xl font-bold text-center text-gray-900 mb-12">Amazing Prizes Available</h2>
   
-  <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-    <div class="bg-white rounded-lg shadow-md overflow-hidden">
-      <div class="h-48 bg-gradient-to-br from-gray-800 to-gray-600 flex items-center justify-center">
-        <span class="text-6xl">💻</span>
-      </div>
-      <div class="p-4">
-        <h3 class="font-bold text-lg text-gray-900">Framework Laptop</h3>
-        <p class="text-gray-600 text-sm mb-2">Modular, repairable laptop</p>
-        <div class="bg-blue-50 rounded px-3 py-1 inline-block">
-          <span class="text-blue-600 font-bold">150 tickets</span>
+  <% if @featured_prizes.any? %>
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <% @featured_prizes.each_with_index do |prize, index| %>
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+          <div class="h-48 bg-gradient-to-br <%= prize_gradient_classes(index) %> flex items-center justify-center">
+            <% if prize.image.attached? %>
+              <%= image_tag prize.image_variants[:card], 
+                    class: "w-full h-full object-cover" %>
+            <% else %>
+              <span class="text-6xl"><%= prize.emoji %></span>
+            <% end %>
+          </div>
+          <div class="p-4">
+            <h3 class="font-bold text-lg text-gray-900"><%= prize.name %></h3>
+            <% if prize.description.present? %>
+              <p class="text-gray-600 text-sm mb-2">
+                <%= truncate(strip_tags(prize.description), length: 40) %>
+              </p>
+            <% end %>
+            <div class="bg-blue-50 rounded px-3 py-1 inline-block">
+              <span class="text-blue-600 font-bold"><%= prize.cost %> tickets</span>
+            </div>
+            
+            <% if prize.country_restrictions.present? %>
+              <div class="mt-2 text-xs text-gray-500">
+                <%= truncate(strip_tags(prize.country_restrictions), length: 30) %>
+              </div>
+            <% end %>
+          </div>
         </div>
-      </div>
-    </div>
-
-    <div class="bg-white rounded-lg shadow-md overflow-hidden">
-      <div class="h-48 bg-gradient-to-br from-gray-100 to-gray-300 flex items-center justify-center">
-        <span class="text-6xl">📱</span>
-      </div>
-      <div class="p-4">
-        <h3 class="font-bold text-lg text-gray-900">iPad</h3>
-        <p class="text-gray-600 text-sm mb-2">Perfect for design and coding</p>
-        <div class="bg-blue-50 rounded px-3 py-1 inline-block">
-          <span class="text-blue-600 font-bold">100 tickets</span>
+      <% end %>
+      
+      <!-- Fill remaining slots if fewer than 4 prizes -->
+      <% (4 - @featured_prizes.count).times do |i| %>
+        <div class="bg-white rounded-lg shadow-md overflow-hidden opacity-50">
+          <div class="h-48 bg-gradient-to-br from-gray-100 to-gray-300 flex items-center justify-center">
+            <span class="text-6xl text-gray-400">🎁</span>
+          </div>
+          <div class="p-4">
+            <h3 class="font-bold text-lg text-gray-500">More Prizes Coming</h3>
+            <p class="text-gray-400 text-sm mb-2">Stay tuned for amazing rewards</p>
+            <div class="bg-gray-50 rounded px-3 py-1 inline-block">
+              <span class="text-gray-400 font-bold">Soon</span>
+            </div>
+          </div>
         </div>
-      </div>
+      <% end %>
     </div>
-
-    <div class="bg-white rounded-lg shadow-md overflow-hidden">
-      <div class="h-48 bg-gradient-to-br from-green-500 to-green-700 flex items-center justify-center">
-        <span class="text-6xl">🥧</span>
-      </div>
-      <div class="p-4">
-        <h3 class="font-bold text-lg text-gray-900">Raspberry Pi</h3>
-        <p class="text-gray-600 text-sm mb-2">Tiny computer, infinite possibilities</p>
-        <div class="bg-blue-50 rounded px-3 py-1 inline-block">
-          <span class="text-blue-600 font-bold">25 tickets</span>
-        </div>
-      </div>
+  <% else %>
+    <!-- Fallback if no prizes are configured -->
+    <div class="text-center py-12">
+      <div class="text-6xl mb-4">🎁</div>
+      <h3 class="text-xl font-bold text-gray-900 mb-2">Amazing Prizes Coming Soon!</h3>
+      <p class="text-gray-600">We're preparing incredible rewards for our participants.</p>
     </div>
-
-    <div class="bg-white rounded-lg shadow-md overflow-hidden">
-      <div class="h-48 bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
-        <span class="text-6xl">🎁</span>
-      </div>
-      <div class="p-4">
-        <h3 class="font-bold text-lg text-gray-900">Stickers & More</h3>
-        <p class="text-gray-600 text-sm mb-2">Hack Club swag and accessories</p>
-        <div class="bg-blue-50 rounded px-3 py-1 inline-block">
-          <span class="text-blue-600 font-bold">5+ tickets</span>
-        </div>
-      </div>
-    </div>
-  </div>
+  <% end %>
 </div>
 
 <!-- Social Proof Section -->

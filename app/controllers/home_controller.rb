@@ -8,6 +8,9 @@ class HomeController < ApplicationController
     @unique_visit_count = Rails.cache.fetch("unique_visit_count", expires_in: 15.seconds) do
       Visit.select(:ip_address, :user_agent).distinct.count
     end
+    @featured_prizes = Rails.cache.fetch("featured_prizes_homepage", expires_in: 1.hour) do
+      Prize.active.ordered_by_cost.includes(image_attachment: :blob).limit(4).to_a
+    end
   end
   
   def visit_data

@@ -7,6 +7,9 @@ class DashboardController < ApplicationController
     @visits = current_user.visits.includes(:user).recent.limit(20)
     @visit_stats = calculate_visit_stats
     @next_prize = calculate_next_prize(@visit_stats[:total_tickets])
+    @all_prizes = Rails.cache.fetch("active_prizes_display", expires_in: 1.hour) do
+      Prize.active.ordered_by_cost.includes(image_attachment: :blob).to_a
+    end
   end
 
   def visit_data
@@ -27,6 +30,27 @@ class DashboardController < ApplicationController
     end
 
     render json: data
+  end
+
+  def prizes
+    @user = current_user
+    @visit_stats = calculate_visit_stats
+    @total_tickets = @user.ticket_balance
+    
+    # Get all active prizes
+    @all_prizes = Rails.cache.fetch("active_prizes_display", expires_in: 1.hour) do
+      Prize.active.ordered_by_cost.includes(image_attachment: :blob).to_a
+    end
+    
+    # Organize prizes by affordability
+    @affordable_prizes = @all_prizes.select { |prize| prize.cost <= @total_tickets }
+    @almost_there_prizes = @all_prizes.select { |prize| prize.cost > @total_tickets && prize.cost <= @total_tickets + 10 }
+    @dream_prizes = @all_prizes.select { |prize| prize.cost > @total_tickets + 10 }
+    
+    # Calculate summary stats
+    @affordable_count = @affordable_prizes.count
+    @total_prize_count = @all_prizes.count
+    @next_affordable_prize = @almost_there_prizes.first || @dream_prizes.first
   end
 
   def poster
@@ -123,33 +147,50 @@ class DashboardController < ApplicationController
   end
 
   def calculate_next_prize(total_tickets)
-    # Prize tiers from the homepage
-    prizes = [
-      { name: "Stickers & Swag", cost: 5, emoji: "🎁" },
-      { name: "Raspberry Pi", cost: 25, emoji: "🥧" },
-      { name: "iPad", cost: 100, emoji: "📱" },
-      { name: "Framework Laptop", cost: 150, emoji: "💻" }
-    ]
+    # Get active prizes ordered by cost
+    prizes = Rails.cache.fetch("active_prizes_by_cost", expires_in: 1.hour) do
+      Prize.active.ordered_by_cost.to_a
+    end
+    
+    return default_prize_data if prizes.empty?
 
     # Find the next prize they can't afford yet
-    next_prize = prizes.find { |prize| prize[:cost] > total_tickets }
+    next_prize = prizes.find { |prize| prize.cost > total_tickets }
 
     # If they can afford all prizes, show the most expensive one
     next_prize ||= prizes.last
 
-    tickets_needed = [ next_prize[:cost] - total_tickets, 0 ].max
-    progress_percent = if next_prize[:cost] > 0
-                        [ (total_tickets.to_f / next_prize[:cost] * 100).round, 100 ].min
+    tickets_needed = [ next_prize.cost - total_tickets, 0 ].max
+    progress_percent = if next_prize.cost > 0
+                        [ (total_tickets.to_f / next_prize.cost * 100).round, 100 ].min
     else
                         100
     end
 
     {
-      name: next_prize[:name],
-      cost: next_prize[:cost],
-      emoji: next_prize[:emoji],
+      name: next_prize.name,
+      cost: next_prize.cost,
+      emoji: next_prize.emoji,
+      image: next_prize.image.attached? ? next_prize.image_variants[:card] : nil,
+      description: next_prize.description,
+      country_restrictions: next_prize.country_restrictions,
       tickets_needed: tickets_needed,
       progress_percent: progress_percent
+    }
+  end
+  
+  private
+  
+  def default_prize_data
+    {
+      name: "Amazing Prizes",
+      cost: 1,
+      emoji: "🎁",
+      image: nil,
+      description: "Check back soon for exciting prizes!",
+      country_restrictions: nil,
+      tickets_needed: 0,
+      progress_percent: 100
     }
   end
 end

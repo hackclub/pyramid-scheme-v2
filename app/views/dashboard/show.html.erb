@@ -11,7 +11,7 @@
   <div class="flex flex-col lg:flex-row justify-between items-center">
     <div class="mb-6 lg:mb-0">
       <h1 class="text-4xl md:text-5xl font-bold mb-2">
-        <%= @user.ticket_balance %> <span class="text-2xl">🎫</span>
+        <%= format_tickets(@user.ticket_balance) %> <span class="text-2xl">🎫</span>
       </h1>
       <p class="text-xl opacity-90 mb-4">Current ticket balance</p>
       <div class="text-lg">
@@ -24,10 +24,25 @@
     <!-- Next Prize Progress -->
     <div class="bg-white bg-opacity-90 rounded-lg p-6 text-center min-w-0 lg:min-w-80">
       <h3 class="text-lg font-semibold mb-3 text-gray-900">🎯 Your Next Prize</h3>
+      
       <div class="mb-4">
-        <div class="text-2xl mb-1"><%= @next_prize[:emoji] %></div>
+        <!-- Prize Image or Emoji -->
+        <% if @next_prize[:image] %>
+          <%= image_tag @next_prize[:image], 
+                class: "w-16 h-16 mx-auto rounded-lg object-cover border border-gray-200 mb-2" %>
+        <% else %>
+          <div class="text-2xl mb-1"><%= @next_prize[:emoji] %></div>
+        <% end %>
+        
         <div class="font-bold text-lg text-gray-900"><%= @next_prize[:name] %></div>
         <div class="text-sm text-gray-600"><%= @next_prize[:cost] %> tickets</div>
+        
+        <!-- Prize Description -->
+        <% if @next_prize[:description].present? %>
+          <div class="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
+            <%= truncate(strip_tags(@next_prize[:description]), length: 60) %>
+          </div>
+        <% end %>
       </div>
       
       <!-- Progress Bar -->
@@ -119,26 +134,41 @@
       </div>
     </div>
     
-    <div class="text-sm text-gray-600 mb-4">
-      <div class="flex justify-between mb-1">
-        <span>iPads</span>
-        <span class="font-medium">100 🎫</span>
+    <% if @all_prizes.any? %>
+      <div class="text-sm text-gray-600 mb-4 space-y-2">
+        <% @all_prizes.first(4).each do |prize| %>
+          <div class="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
+            <div class="flex items-center space-x-2">
+              <% if prize.image.attached? %>
+                <%= image_tag prize.image_variants[:thumbnail], 
+                      class: "w-6 h-6 rounded object-cover border border-gray-200" %>
+              <% else %>
+                <span class="text-sm"><%= prize.emoji %></span>
+              <% end %>
+              <span class="font-medium text-gray-900"><%= prize.name %></span>
+            </div>
+            <span class="font-medium text-purple-600"><%= prize.cost %> 🎫</span>
+          </div>
+        <% end %>
+        
+        <% if @all_prizes.count > 4 %>
+          <div class="text-center text-xs text-gray-500 pt-1">
+            + <%= @all_prizes.count - 4 %> more prizes available
+          </div>
+        <% end %>
       </div>
-      <div class="flex justify-between mb-1">
-        <span>Framework Laptop</span>
-        <span class="font-medium">150 🎫</span>
+    <% else %>
+      <div class="text-sm text-gray-500 mb-4 text-center py-4">
+        <div class="text-2xl mb-2">🎁</div>
+        <p>Amazing prizes coming soon!</p>
       </div>
-      <div class="flex justify-between">
-        <span>Raspberry Pi</span>
-        <span class="font-medium">25 🎫</span>
-      </div>
-    </div>
+    <% end %>
     
     <div class="space-y-2">
-      <button onclick="window.scrollTo({top: 0, behavior: 'smooth'})" 
-              class="w-full px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors">
+      <%= link_to user_dashboard_prizes_path, 
+                  class: "w-full px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors block text-center" do %>
         🛍️ View All Prizes
-      </button>
+      <% end %>
       <%= link_to posters_path, 
                   class: "w-full px-4 py-3 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium rounded-lg transition-colors block text-center" do %>
         📋 View My Posters

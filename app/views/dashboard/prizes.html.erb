@@ -1,0 +1,232 @@
+<!-- Page Header with User Context -->
+<div class="bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl p-8 mb-8 text-white">
+  <div class="flex flex-col lg:flex-row justify-between items-center">
+    <div class="mb-6 lg:mb-0">
+      <h1 class="text-4xl md:text-5xl font-bold mb-2">
+        🏆 Prize Journey
+      </h1>
+      <% if @total_tickets == 0 %>
+        <p class="text-xl opacity-90 mb-4">See what you can earn by referring friends!</p>
+      <% elsif @total_tickets < 10 %>
+        <p class="text-xl opacity-90 mb-4">Great start! See what's within reach</p>
+      <% else %>
+        <p class="text-xl opacity-90 mb-4">Amazing progress! You're unlocking bigger prizes</p>
+      <% end %>
+      
+      <div class="flex items-center space-x-4">
+        <div class="bg-white bg-opacity-90 rounded-lg px-4 py-2 text-gray-900">
+          <span class="text-2xl font-bold"><%= format_tickets(@total_tickets) %></span>
+          <span class="text-lg ml-1">🎫</span>
+        </div>
+        <% if @affordable_count > 0 %>
+          <div class="text-lg">
+            <span class="bg-green-500 bg-opacity-90 rounded-lg px-3 py-1 text-white">
+              ✅ <strong><%= @affordable_count %></strong> prizes available now!
+            </span>
+          </div>
+        <% else %>
+          <div class="text-lg">
+            <span class="bg-white bg-opacity-90 rounded-lg px-3 py-1 text-gray-900">
+              Your first prize is just <strong><%= @next_affordable_prize&.cost || 1 %></strong> tickets away!
+            </span>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="flex flex-col sm:flex-row gap-3">
+      <%= link_to user_dashboard_path, 
+            class: "px-6 py-3 bg-white bg-opacity-90 hover:bg-opacity-100 text-gray-900 font-medium rounded-lg transition-colors" do %>
+        ← Back to Dashboard
+      <% end %>
+      <% if @total_tickets == 0 %>
+        <%= link_to user_dashboard_path, 
+              class: "px-6 py-3 bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-bold rounded-lg transition-colors" do %>
+          🚀 Start Earning Tickets
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<!-- Journey Overview for New Users -->
+<% if @total_tickets < 5 %>
+  <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-8">
+    <div class="flex items-center mb-4">
+      <span class="text-2xl mr-3">🗺️</span>
+      <h2 class="text-xl font-bold text-blue-900">Your Prize Journey</h2>
+    </div>
+    <div class="grid md:grid-cols-3 gap-4 text-center">
+      <div class="bg-white rounded-lg p-4">
+        <div class="text-2xl mb-2">🎯</div>
+        <div class="font-bold text-gray-900">Start Here</div>
+        <div class="text-sm text-gray-600">1-10 tickets</div>
+        <div class="text-xs text-blue-600 mt-1">Stickers, pins, cool swag</div>
+      </div>
+      <div class="bg-white rounded-lg p-4">
+        <div class="text-2xl mb-2">📱</div>
+        <div class="font-bold text-gray-900">Getting Serious</div>
+        <div class="text-sm text-gray-600">20-50 tickets</div>
+        <div class="text-xs text-blue-600 mt-1">Raspberry Pi, electronics</div>
+      </div>
+      <div class="bg-white rounded-lg p-4">
+        <div class="text-2xl mb-2">💎</div>
+        <div class="font-bold text-gray-900">Dream Level</div>
+        <div class="text-sm text-gray-600">100+ tickets</div>
+        <div class="text-xs text-blue-600 mt-1">iPads, laptops, premium gear</div>
+      </div>
+    </div>
+  </div>
+<% end %>
+
+<!-- All Prizes - Complete Catalog -->
+<div class="space-y-12">
+  <!-- Available Now Section (Always Show if Has Affordable Prizes) -->
+  <% if @affordable_prizes.any? %>
+    <div>
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-gray-900 mb-3 flex items-center">
+          <span class="bg-green-100 text-green-600 p-2 rounded-full mr-3">✅</span>
+          Available Now - You Can Get These!
+        </h2>
+        <p class="text-gray-600">Congratulations! You have enough tickets for these prizes 🎉</p>
+      </div>
+      
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <% @affordable_prizes.each_with_index do |prize, index| %>
+          <%= render 'prize_card', prize: prize, index: index, 
+                                   status: 'affordable', 
+                                   user_tickets: @total_tickets %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <!-- Almost There Section (Always Show if Has Almost There Prizes) -->
+  <% if @almost_there_prizes.any? %>
+    <div>
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-gray-900 mb-3 flex items-center">
+          <span class="bg-amber-100 text-amber-600 p-2 rounded-full mr-3">⏰</span>
+          Almost There - So Close!
+        </h2>
+        <p class="text-gray-600">Just a few more tickets and these amazing prizes could be yours!</p>
+      </div>
+      
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-6">
+        <% @almost_there_prizes.each_with_index do |prize, index| %>
+          <%= render 'prize_card', prize: prize, index: index, 
+                                   status: 'almost', 
+                                   user_tickets: @total_tickets %>
+        <% end %>
+      </div>
+      
+      <!-- Quick Motivation -->
+      <div class="bg-amber-50 border border-amber-200 rounded-lg p-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-lg font-bold text-amber-900">🔥 You're so close!</span>
+            <% closest_prize = @almost_there_prizes.first %>
+            <% if closest_prize %>
+              <p class="text-amber-800 text-sm">
+                Only <strong><%= format_tickets(closest_prize.cost - @total_tickets) %> more tickets</strong> for the <%= closest_prize.name %>
+              </p>
+            <% end %>
+          </div>
+          <div class="flex gap-2">
+            <%= link_to user_dashboard_path, 
+                  class: "px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium rounded transition-colors" do %>
+              🔗 Share Link
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <!-- All Other Prizes (Always Show - Dream Level or All Prizes) -->
+  <% if @dream_prizes.any? %>
+    <div>
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-gray-900 mb-3 flex items-center">
+          <span class="bg-purple-100 text-purple-600 p-2 rounded-full mr-3">🌟</span>
+          <% if @total_tickets < 5 %>
+            Amazing Prizes to Unlock
+          <% else %>
+            Dream Level - The Ultimate Rewards
+          <% end %>
+        </h2>
+        <% if @total_tickets < 5 %>
+          <p class="text-gray-600">Look at all these incredible prizes waiting for you! Each referral gets you 3 tickets closer.</p>
+        <% else %>
+          <p class="text-gray-600">The ultimate rewards for dedicated referrers. These take commitment but are absolutely worth it!</p>
+        <% end %>
+      </div>
+      
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <% @dream_prizes.each_with_index do |prize, index| %>
+          <%= render 'prize_card', prize: prize, index: index, 
+                                   status: 'dream', 
+                                   user_tickets: @total_tickets %>
+        <% end %>
+      </div>
+    </div>
+  <% elsif @all_prizes.any? %>
+    <!-- Show all prizes if user can afford everything -->
+    <div>
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-gray-900 mb-3 flex items-center">
+          <span class="bg-purple-100 text-purple-600 p-2 rounded-full mr-3">🏆</span>
+          All Prizes - You're Doing Amazing!
+        </h2>
+        <p class="text-gray-600">You can afford everything in our current catalog! Keep earning for new prizes that get added.</p>
+      </div>
+      
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <% @all_prizes.each_with_index do |prize, index| %>
+          <%= render 'prize_card', prize: prize, index: index, 
+                                   status: 'affordable', 
+                                   user_tickets: @total_tickets %>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <!-- Empty State for No Prizes -->
+    <div class="text-center py-16">
+      <div class="text-6xl mb-6">🎁</div>
+      <h2 class="text-2xl font-bold text-gray-900 mb-4">Amazing Prizes Coming Soon!</h2>
+      <p class="text-gray-600 mb-6">We're preparing incredible rewards for our participants.</p>
+      <%= link_to user_dashboard_path, 
+            class: "px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors" do %>
+        🚀 Start Earning Tickets
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<!-- Bottom Call to Action -->
+<div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-8 text-white text-center mt-16">
+  <% if @total_tickets == 0 %>
+    <h2 class="text-2xl font-bold mb-4">Ready to Start Your Prize Journey?</h2>
+    <p class="text-lg opacity-90 mb-6">Share your referral link and start earning tickets for these amazing prizes!</p>
+  <% elsif @affordable_count > 0 %>
+    <h2 class="text-2xl font-bold mb-4">You Have Prizes Waiting!</h2>
+    <p class="text-lg opacity-90 mb-6">Don't forget to redeem your available prizes, and keep earning for even bigger rewards!</p>
+  <% else %>
+    <h2 class="text-2xl font-bold mb-4">Keep Building Your Collection!</h2>
+    <p class="text-lg opacity-90 mb-6">You're making great progress! Every referral brings you closer to these amazing prizes.</p>
+  <% end %>
+  
+  <div class="flex flex-col sm:flex-row gap-4 justify-center">
+    <%= link_to user_dashboard_path, 
+          class: "px-6 py-3 bg-white bg-opacity-20 hover:bg-opacity-30 text-white font-bold rounded-lg transition-colors" do %>
+      📊 View Dashboard
+    <% end %>
+    <%= link_to user_dashboard_poster_path, 
+          target: "_blank",
+          class: "px-6 py-3 bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-bold rounded-lg transition-colors" do %>
+      📄 Download Poster
+    <% end %>
+  </div>
+</div>
