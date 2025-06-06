@@ -8,7 +8,7 @@ pin_all_from "app/javascript/controllers", under: "controllers"
 
 # QR Code scanning
 pin "qr-scanner", to: "https://cdnjs.cloudflare.com/ajax/libs/qr-scanner/1.4.2/qr-scanner.min.js"
-pin "@zxing/library", to: "https://esm.sh/@zxing/library@0.20.0"
+pin "@zxing/library", to: "https://unpkg.com/@zxing/library@0.20.0/esm/index.js"
 
 # IndexedDB and image compression
 pin "idb", to: "https://esm.sh/idb@8.0.0"
