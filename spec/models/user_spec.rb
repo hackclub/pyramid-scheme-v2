@@ -70,31 +70,32 @@ RSpec.describe User, type: :model do
       end
 
       it 'handles concurrent user creation without referral code conflicts' do
-        # Simulate race condition by stubbing User.count to return same value
-        allow(User).to receive(:count).and_return(0)
+        # Simulate race condition by stubbing User.count to return same value for each call
+        original_count = User.count
+        allow(User).to receive(:count).and_return(original_count)
         
         # Create multiple users concurrently (simulated)
         users = []
         5.times do |i|
           auth = OpenStruct.new(
-            uid: "user#{i}",
+            uid: "concurrent_user_#{i}_#{Time.current.to_f}_#{rand(10000)}",  # Ensure unique github_id
             info: OpenStruct.new(
-              nickname: "testuser#{i}",
-              name: "Test User #{i}",
-              email: "test#{i}@example.com"
+              nickname: "concurrent_testuser#{i}",
+              name: "Concurrent Test User #{i}",
+              email: "concurrent_test#{i}@example.com"
             ),
             credentials: OpenStruct.new(
-              token: "token#{i}"
+              token: "concurrent_token#{i}"
             ),
             extra: OpenStruct.new(
               raw_info: OpenStruct.new(
-                login: "testuser#{i}",
+                login: "concurrent_testuser#{i}",
                 public_repos: i
               )
             )
           )
           
-          # This should not fail even with race conditions
+          # This should not fail even with race conditions on referral code generation
           expect { 
             users << User.from_omniauth(auth) 
           }.not_to raise_error
@@ -103,6 +104,9 @@ RSpec.describe User, type: :model do
         # All users should have unique referral codes
         referral_codes = users.map(&:referral_code)
         expect(referral_codes.uniq.length).to eq(referral_codes.length)
+        
+        # All users should be persisted
+        expect(users.all?(&:persisted?)).to be true
       end
     end
 
