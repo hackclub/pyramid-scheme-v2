@@ -41,7 +41,28 @@ class DashboardController < ApplicationController
     # Generate QR code with qr=1 parameter for source detection
     qr_url = "#{current_user.referral_url}?qr=1"
     qr_code = RQRCode::QRCode.new(qr_url)
-    qr_png = qr_code.as_png(size: 400, border_modules: 2)
+    
+    # Generate SVG first for better quality
+    qr_svg = qr_code.as_svg(
+      offset: 0,
+      color: '000',
+      shape_rendering: 'crispEdges',
+      module_size: 6,
+      standalone: true
+    )
+    
+    # Convert SVG to PNG using MiniMagick for HexaPDF compatibility
+    require 'mini_magick'
+    
+    # Create temporary SVG file
+    svg_temp_file = Tempfile.new(['qr_code', '.svg'])
+    svg_temp_file.write(qr_svg.to_s)
+    svg_temp_file.close
+    
+    # Convert SVG to PNG
+    image = MiniMagick::Image.open(svg_temp_file.path)
+    image.format 'png'
+    image.resize '400x400'
     
     # Load the base PDF template
     base_pdf_path = Rails.root.join('app', 'assets', 'pdfs', 'base_template.pdf')
@@ -54,10 +75,10 @@ class DashboardController < ApplicationController
     page_width = page.box.width
     page_height = page.box.height
     
-    # Create temporary file for QR code image
+    # Create temporary PNG file for HexaPDF
     temp_file = Tempfile.new(['qr_code', '.png'])
     temp_file.binmode
-    temp_file.write(qr_png.to_blob)
+    image.write(temp_file.path)
     temp_file.close
     
     # Add QR code using HexaPDF's overlay canvas approach
@@ -76,8 +97,9 @@ class DashboardController < ApplicationController
               type: "application/pdf",
               disposition: "inline"
     
-    # Clean up temporary file
+    # Clean up temporary files
     temp_file.unlink
+    svg_temp_file.unlink
   end
   
   private
