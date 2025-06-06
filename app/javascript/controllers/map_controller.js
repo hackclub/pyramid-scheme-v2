@@ -20,9 +20,12 @@ export default class extends Controller {
 
     this.map = L.map(this.element).setView([lat, lng], zoom)
     
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors',
-      maxZoom: 18
+    // Use CartoDB Positron for clean light theme
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap contributors © CARTO',
+      subdomains: 'abcd',
+      maxZoom: 19,
+      detectRetina: true
     }).addTo(this.map)
   }
 
@@ -71,23 +74,39 @@ export default class extends Controller {
   displayScans(scans) {
     scans.forEach(scan => {
       if (scan.latitude && scan.longitude) {
-        const marker = L.marker([scan.latitude, scan.longitude]).addTo(this.map)
+        // Create custom icon for better visibility on dark map
+        const customIcon = L.divIcon({
+          html: '<div class="bg-purple-500 w-3 h-3 rounded-full border-2 border-white shadow-lg"></div>',
+          className: 'custom-marker',
+          iconSize: [12, 12],
+          iconAnchor: [6, 6]
+        })
+        
+        const marker = L.marker([scan.latitude, scan.longitude], { icon: customIcon }).addTo(this.map)
         
         // Check if this is a user dashboard map or general map
         const isUserDashboard = this.element.id === 'user-scan-map'
         const popupContent = isUserDashboard ? `
-          <div style="min-width: 200px;">
-            <h4 style="margin: 0 0 10px 0; color: #9C27B0;">🔗 Referral Visit</h4>
-            <p style="margin: 5px 0;"><strong>📍 Location:</strong> ${scan.location}</p>
-            <p style="margin: 5px 0;"><strong>📱 Device:</strong> ${scan.device}</p>
-            <p style="margin: 5px 0;"><strong>🕒 Time:</strong> ${scan.time_ago} ago</p>
+          <div class="min-w-48 p-3 bg-white rounded-lg shadow-lg">
+            <h4 class="text-lg font-semibold text-purple-600 mb-2 flex items-center">
+              🔗 <span class="ml-1">Referral Visit</span>
+            </h4>
+            <div class="space-y-1 text-sm text-gray-700">
+              <p><strong>📍 Location:</strong> ${scan.location}</p>
+              <p><strong>📱 Device:</strong> ${scan.device}</p>
+              <p><strong>🕒 Time:</strong> ${scan.time_ago} ago</p>
+            </div>
           </div>
         ` : `
-          <div style="min-width: 200px;">
-            <h4 style="margin: 0 0 10px 0; color: #9C27B0;">👤 ${scan.username}</h4>
-            <p style="margin: 5px 0;"><strong>📍 Location:</strong> ${scan.location}</p>
-            <p style="margin: 5px 0;"><strong>📱 Device:</strong> ${scan.device}</p>
-            <p style="margin: 5px 0;"><strong>🕒 Time:</strong> ${scan.time_ago} ago</p>
+          <div class="min-w-48 p-3 bg-white rounded-lg shadow-lg">
+            <h4 class="text-lg font-semibold text-purple-600 mb-2 flex items-center">
+              👤 <span class="ml-1">${scan.username}</span>
+            </h4>
+            <div class="space-y-1 text-sm text-gray-700">
+              <p><strong>📍 Location:</strong> ${scan.location}</p>
+              <p><strong>📱 Device:</strong> ${scan.device}</p>
+              <p><strong>🕒 Time:</strong> ${scan.time_ago} ago</p>
+            </div>
           </div>
         `
         marker.bindPopup(popupContent)
