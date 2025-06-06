@@ -302,11 +302,16 @@
             <th class="text-left py-3 px-2 font-medium text-gray-900">Type</th>
             <th class="text-left py-3 px-2 font-medium text-gray-900">Description</th>
             <th class="text-right py-3 px-2 font-medium text-gray-900">Amount</th>
+            <th class="text-right py-3 px-2 font-medium text-gray-900">Balance</th>
             <th class="text-center py-3 px-2 font-medium text-gray-900">Status</th>
           </tr>
         </thead>
         <tbody>
-          <% @user.ticket_transactions.order(created_at: :desc).limit(20).each do |transaction| %>
+          <% 
+            transactions = @user.ticket_transactions.order(created_at: :desc).limit(20)
+            running_balance = @user.ticket_balance
+          %>
+          <% transactions.each_with_index do |transaction, index| %>
             <tr class="border-b border-gray-100 hover:bg-gray-50">
               <td class="py-3 px-2 text-gray-600">
                 <%= transaction.created_at.strftime("%m/%d/%y") %>
@@ -323,11 +328,34 @@
                 </span>
               </td>
               <td class="py-3 px-2 text-gray-900">
-                <%= truncate(transaction.description, length: 50) %>
+                <% if transaction.transaction_type == 'poster' && transaction.description.match(/Poster approved: (\d+)/) %>
+                  <% poster_id = transaction.description.match(/Poster approved: (\d+)/)[1] %>
+                  <% poster = Poster.find_by(id: poster_id) %>
+                  <% if poster %>
+                    <%= link_to poster_path(poster_id), 
+                          class: "inline-flex items-center px-3 py-2 bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-medium rounded-lg transition-colors",
+                          target: "_blank" do %>
+                      <% if poster.image.attached? %>
+                        <%= image_tag poster.image, class: "w-8 h-8 rounded object-cover mr-2 border border-blue-200" %>
+                      <% else %>
+                        <span class="mr-2">📋</span>
+                      <% end %>
+                      View Poster
+                    <% end %>
+                  <% else %>
+                    <span class="text-gray-500 text-xs">Poster removed</span>
+                  <% end %>
+                <% else %>
+                  <%= truncate(transaction.description, length: 50) %>
+                <% end %>
               </td>
               <td class="py-3 px-2 text-right font-medium
                 <%= transaction.amount >= 0 ? 'text-green-600' : 'text-red-600' %>">
-                <%= transaction.amount >= 0 ? '+' : '' %><%= transaction.amount %>
+                <%= transaction.amount >= 0 ? '+' : '' %><%= format_tickets(transaction.amount) %>
+              </td>
+              <td class="py-3 px-2 text-right font-medium text-gray-900">
+                <%= format_tickets(running_balance) %>
+                <% running_balance -= transaction.amount %>
               </td>
               <td class="py-3 px-2 text-center">
                 <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium

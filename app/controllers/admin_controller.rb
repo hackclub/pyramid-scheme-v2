@@ -42,13 +42,13 @@ class AdminController < ApplicationController
     # Award tickets for approved poster
     TicketTransaction.create!(
       user: @poster.user,
-      amount: 3,
+      amount: 1,
       description: "Poster approved: #{@poster.id}",
       transaction_type: 'poster',
       status: 'approved'
     )
     
-    redirect_to admin_posters_path, notice: "Poster approved and 3 tickets awarded!"
+    redirect_to admin_posters_path, notice: "Poster approved and 1 ticket awarded!"
   end
   
   def reject_poster

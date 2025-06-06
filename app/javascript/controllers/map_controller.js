@@ -10,7 +10,11 @@ export default class extends Controller {
 
   connect() {
     this.initializeMap()
-    this.loadScanData()
+    if (this.hasScanDataUrlValue) {
+      this.loadScanData()
+    } else {
+      this.addStaticMarker()
+    }
   }
 
   initializeMap() {
@@ -27,6 +31,33 @@ export default class extends Controller {
       maxZoom: 19,
       detectRetina: true
     }).addTo(this.map)
+  }
+
+  addStaticMarker() {
+    if (this.centerLatValue && this.centerLngValue) {
+      // Create custom icon for poster location
+      const posterIcon = L.divIcon({
+        html: '<div class="bg-green-500 w-4 h-4 rounded-full border-2 border-white shadow-lg flex items-center justify-center"><span class="text-white text-xs">📋</span></div>',
+        className: 'poster-marker',
+        iconSize: [16, 16],
+        iconAnchor: [8, 8]
+      })
+      
+      const marker = L.marker([this.centerLatValue, this.centerLngValue], { icon: posterIcon }).addTo(this.map)
+      
+      const popupContent = `
+        <div class="min-w-48 p-3 bg-white rounded-lg shadow-lg">
+          <h4 class="text-lg font-semibold text-green-600 mb-2 flex items-center">
+            📋 <span class="ml-1">Poster Location</span>
+          </h4>
+          <div class="space-y-1 text-sm text-gray-700">
+            <p><strong>📍 Coordinates:</strong> ${this.centerLatValue.toFixed(4)}, ${this.centerLngValue.toFixed(4)}</p>
+            <p><strong>📱 Type:</strong> Indoor poster photo</p>
+          </div>
+        </div>
+      `
+      marker.bindPopup(popupContent)
+    }
   }
 
   loadScanData() {

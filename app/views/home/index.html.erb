@@ -25,9 +25,34 @@
         </div>
       </div>
 
-      <!-- Dashboard Button -->
-      <%= link_to "Go to Dashboard", user_dashboard_path, 
-            class: "inline-flex items-center px-8 py-4 bg-yellow-500 text-gray-900 font-bold text-lg rounded-lg hover:bg-white transition-colors shadow-lg" %>
+      <!-- Quick Action: Print Poster -->
+      <div class="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg max-w-2xl mx-auto">
+        <div class="text-center">
+          <div class="flex items-center justify-center mb-3">
+            <span class="text-2xl mr-2">📋</span>
+            <h3 class="text-lg font-bold text-green-800">Print Your Custom Poster</h3>
+          </div>
+          <p class="text-green-700 text-sm mb-4">Each poster you put up and photograph earns you 1 ticket!</p>
+          <%= link_to user_dashboard_poster_path, 
+                target: "_blank",
+                class: "inline-flex items-center px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors shadow-sm mr-3" do %>
+            📄 Download PDF
+          <% end %>
+          <%= link_to new_poster_queue_path, 
+                class: "inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm" do %>
+            📸 Upload Photo
+          <% end %>
+        </div>
+      </div>
+
+      <!-- View Progress -->
+      <div class="mt-6 text-center">
+        <p class="text-white text-sm opacity-75 mb-3">Ready to see how you're doing?</p>
+        <%= link_to user_dashboard_path, 
+              class: "inline-flex items-center px-8 py-4 bg-yellow-500 text-gray-900 font-bold text-lg rounded-lg hover:bg-white transition-colors shadow-lg" do %>
+          📊 View Your Referral Progress
+        <% end %>
+      </div>
     <% else %>
       <%= link_to "/login", 
             class: "inline-flex items-center px-8 py-4 bg-yellow-500 text-gray-900 font-bold text-lg rounded-lg hover:bg-white transition-colors shadow-lg" do %>
