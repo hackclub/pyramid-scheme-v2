@@ -2,36 +2,11 @@
 import "@hotwired/turbo-rails"
 import "controllers"
 
-// Block service worker registration and remove existing ones
+// Remove all service workers
 if ('serviceWorker' in navigator) {
-  // Prevent any new service worker registrations
-  navigator.serviceWorker.register = function() {
-    return Promise.resolve();
-  };
-  // Clear all service worker registrations
   navigator.serviceWorker.getRegistrations().then(registrations => {
-    const unregisterPromises = registrations.map(registration => {
-      return registration.unregister();
-    });
-    
-    return Promise.all(unregisterPromises);
-  }).then(() => {
-    // Also clear any cached service worker controller
-    if (navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({ action: 'skipWaiting' });
-    }
-    
-    // Clear service worker caches
-    if ('caches' in window) {
-      caches.keys().then(cacheNames => {
-        return Promise.all(
-          cacheNames.map(cacheName => {
-            return caches.delete(cacheName);
-          })
-        );
-      });
-    }
-  }).catch(() => {
-    // Silently handle any errors
+    for (const registration of registrations) {
+      registration.unregister();
+    } 
   });
 }
