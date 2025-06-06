@@ -6,6 +6,7 @@ class ReferralsController < ApplicationController
     @referrer = User.find_by(referral_code: @referral_code)
     
     if @referrer.nil?
+      Rails.logger.warn "Invalid referral code accessed: '#{@referral_code}' from #{request.remote_ip} via #{request.user_agent}"
       redirect_to root_path, alert: "Invalid referral code."
       return
     end
