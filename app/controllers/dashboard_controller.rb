@@ -47,9 +47,8 @@ class DashboardController < ApplicationController
     base_pdf_path = Rails.root.join('app', 'assets', 'pdfs', 'base_template.pdf')
     doc = HexaPDF::Document.open(base_pdf_path)
     
-    # Get the first page and its canvas
+    # Get the first page 
     page = doc.pages[0]
-    canvas = page.canvas
     
     # Page dimensions for reference
     page_width = page.box.width
@@ -61,11 +60,26 @@ class DashboardController < ApplicationController
     temp_file.write(qr_png.to_blob)
     temp_file.close
     
-    # Add QR code to bottom left with customizable offset
-    image = doc.images.add(temp_file.path)
+    # Add QR code by appending to the page content stream
     qr_x = qr_offset_x
     qr_y = qr_offset_y
-    canvas.image(image, at: [qr_x, qr_y], width: qr_size)
+    
+    # Add the image to the document
+    image = doc.images.add(temp_file.path)
+    
+    # Calculate scaling to achieve desired QR size
+    scale_x = qr_size / image.width.to_f
+    scale_y = qr_size / image.height.to_f
+    
+    # Create content stream to overlay the QR code
+    content_stream = "q\n#{scale_x} 0 0 #{scale_y} #{qr_x} #{qr_y} cm\n/#{image.oid} Do\nQ\n"
+    
+    # Append to existing page contents
+    if page[:Contents].kind_of?(Array)
+      page[:Contents] << doc.wrap(content_stream, type: :Stream)
+    else
+      page[:Contents] = [page[:Contents], doc.wrap(content_stream, type: :Stream)]
+    end
     
     # Send PDF
     send_data doc.write_to_string,

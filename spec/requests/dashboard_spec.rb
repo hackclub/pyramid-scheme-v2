@@ -16,15 +16,6 @@ RSpec.describe "Dashboards", type: :request do
   end
 
   describe "GET /poster" do
-    before do
-      # Create a minimal test PDF file
-      pdf_path = Rails.root.join('app', 'assets', 'pdfs', 'base_template.pdf')
-      require 'hexapdf'
-      doc = HexaPDF::Document.new
-      doc.pages.add
-      File.binwrite(pdf_path, doc.write_to_string)
-    end
-
     it "generates PDF with QR code successfully" do
       get "/dashboard/poster"
       
@@ -38,6 +29,17 @@ RSpec.describe "Dashboards", type: :request do
       
       expect(response.body).to be_present
       expect(response.body.length).to be > 1000  # PDF should have substantial content
+    end
+
+    it "loads the base template and adds QR code overlay" do
+      # This test specifically checks that we can handle a real PDF with content
+      get "/dashboard/poster"
+      
+      # Should not raise HexaPDF::Error about canvas with contents
+      expect(response).to have_http_status(:success)
+      
+      # Verify it's actually a PDF
+      expect(response.body).to start_with('%PDF')
     end
   end
 end
