@@ -723,7 +723,7 @@ ALTER TABLE ONLY public.posters
 -- PostgreSQL database dump complete
 --
 
-SET search_path TO "$user", public, topology, tiger;
+SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20250606083456'),
