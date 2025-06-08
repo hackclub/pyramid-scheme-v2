@@ -17,23 +17,12 @@
   <div class="grid md:grid-cols-2 gap-4">
     <% Campaign.includes(:poster_templates).each do |campaign| %>
       <% 
-        colors = case campaign.slug
-                when 'som' then { bg: 'red', text: 'red' }
-                when 'athena' then { bg: 'purple', text: 'purple' }
-                else { bg: 'gray', text: 'gray' }
-                end
+        # Generic color cycling
+        color_options = [{ bg: 'red', text: 'red' }, { bg: 'purple', text: 'purple' }, { bg: 'blue', text: 'blue' }]
+        colors = color_options[campaign.id % color_options.length]
         
-        emoji = case campaign.slug
-               when 'som' then '🚀'
-               when 'athena' then '🏆'
-               else '📋'
-               end
-        
-        description = case campaign.slug
-                     when 'som' then 'Traditional coding summer program poster'
-                     when 'athena' then 'Design & ship project program poster'
-                     else 'Hack Club program poster'
-                     end
+        emoji = campaign.emoji || '📋'
+        description = campaign.share_text || 'Hack Club program poster'
         
         templates = campaign.poster_templates.active
         has_templates = templates.any?
@@ -188,38 +177,21 @@
 
 <script>
 function selectPosterType(type) {
-  const types = {
-    'som': {
-      name: 'Summer of Making',
-      emoji: '🚀',
-      color: 'red'
-    },
-    'athena': {
-      name: 'Athena Award', 
-      emoji: '🏆',
-      color: 'purple'
-    }
-  };
-  
-  if (type === 'athena') {
-    // Disabled for now
-    return;
-  }
-  
   // Remove selection from all poster type cards
   document.querySelectorAll('[onclick*="selectPosterType"]').forEach(card => {
-    card.classList.remove('ring-4', 'ring-red-300', 'ring-purple-300');
+    card.classList.remove('ring-4', 'ring-red-300', 'ring-purple-300', 'ring-blue-300');
   });
   
-  // Add selection to chosen type
-  event.target.closest('[onclick*="selectPosterType"]').classList.add('ring-4', `ring-${types[type].color}-300`);
+  // Add selection to chosen type (generic approach)
+  const selectedCard = event.target.closest('[onclick*="selectPosterType"]');
+  selectedCard.classList.add('ring-4', 'ring-blue-300');
   
   // Update selection text
   const selectionText = document.getElementById('poster-type-selection');
-  selectionText.innerHTML = `${types[type].emoji} Selected: <strong>${types[type].name}</strong> poster`;
-  selectionText.className = `text-sm text-${types[type].color}-700`;
+  const campaignName = selectedCard.querySelector('h4').textContent;
+  selectionText.innerHTML = `Selected: <strong>${campaignName}</strong> poster`;
+  selectionText.className = 'text-sm text-blue-700';
   
-  // Would enable form submission (backend integration needed)
   console.log('Poster type selected:', type);
 }
 </script>

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Summer of Making Color Palette - Override Default Tailwind Colors */
+/* Hack Club Color Palette - Override Default Tailwind Colors */
 :root {
   /* Primary Colors */
   --color-red-500: #ec3750;     /* Hack Club Red */

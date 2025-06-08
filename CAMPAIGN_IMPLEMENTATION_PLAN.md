@@ -1,7 +1,7 @@
 # Campaign System Implementation Plan
 
 ## Overview
-Transform the current single-purpose referral system into a multi-campaign platform where Hack Club can run different branded referral programs (Athena Award, Summer of Making, etc.).
+Transform the current single-purpose referral system into a multi-campaign platform where Hack Club can run different branded referral programs (e.g., Athena Award, Coding Challenge, etc.).
 
 ## Current System
 - Users create physical posters with QR codes
@@ -11,7 +11,7 @@ Transform the current single-purpose referral system into a multi-campaign platf
 - Admin approval for posters and ticket transactions
 
 ## Target System
-- Multiple active campaigns (Athena Award, Summer of Making, etc.)
+- Multiple active campaigns (e.g., Athena Award, Coding Challenge)
 - Campaign-specific poster templates with admin-configurable QR positioning
 - Campaign-specific ticket earning and prize filtering
 - QR codes redirect to campaign-specific signup URLs
@@ -23,7 +23,7 @@ Transform the current single-purpose referral system into a multi-campaign platf
 
 #### Campaign
 ```ruby
-# Represents a Hack Club program (Athena Award, Summer of Making, etc.)
+# Represents a Hack Club program (e.g., Athena Award, Coding Challenge)
 create_table :campaigns do |t|
   t.string :name, null: false              # "Athena Award"
   t.string :slug, null: false              # "athena" 

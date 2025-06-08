@@ -18,29 +18,13 @@
         <div class="space-y-3 mb-4">
           <% Campaign.all.each do |campaign| %>
             <% 
-              colors = case campaign.slug
-                      when 'som' then { bg: 'red', text: 'red' }
-                      when 'athena' then { bg: 'purple', text: 'purple' }
-                      else { bg: 'gray', text: 'gray' }
-                      end
+              # Generic color cycling
+              color_options = [{ bg: 'red', text: 'red' }, { bg: 'purple', text: 'purple' }, { bg: 'blue', text: 'blue' }]
+              colors = color_options[campaign.id % color_options.length]
               
-              emoji = case campaign.slug
-                     when 'som' then '🚀'
-                     when 'athena' then '🏆'
-                     else '📋'
-                     end
-              
-              description = case campaign.slug
-                           when 'som' then 'Code all summer long'
-                           when 'athena' then 'Design & ship projects'
-                           else 'Hack Club program'
-                           end
-              
-              reward = case campaign.slug
-                      when 'som' then '+3 tickets per signup + coding'
-                      when 'athena' then '+2-3 tickets per project'
-                      else '+1-3 tickets per activity'
-                      end
+              emoji = campaign.emoji || '🎯'
+              description = campaign.share_text || 'Join this campaign'
+              reward = '+1-3 tickets per activity'
             %>
             
             <div class="bg-<%= colors[:bg] %>-50 border border-<%= colors[:bg] %>-200 rounded-lg p-3 <%= 'opacity-75' unless campaign.active? %>">
@@ -88,20 +72,18 @@
         <div class="space-y-3 mb-4">
           <% campaigns_with_posters = Campaign.active.includes(:poster_templates).where.not(poster_templates: { id: nil }) %>
           <% if campaigns_with_posters.any? %>
-            <% campaigns_with_posters.each do |campaign| %>
-              <% 
-                # Campaign-specific styling
-                colors = case campaign.slug
-                when 'som', 'summer-of-making'
-                  { bg: 'red', border: 'red-200', text: 'red', badge: 'red-200', badge_text: 'red-800' }
-                when 'athena', 'athena-award'  
-                  { bg: 'purple', border: 'purple-200', text: 'purple', badge: 'purple-200', badge_text: 'purple-800' }
-                else
-                  { bg: 'blue', border: 'blue-200', text: 'blue', badge: 'blue-200', badge_text: 'blue-800' }
-                end
-                
-                template_count = campaign.poster_templates.active.count
-              %>
+          <% campaigns_with_posters.each do |campaign| %>
+          <% 
+          # Generic color cycling for poster section
+          color_options = [
+            { bg: 'red', border: 'red-200', text: 'red', badge: 'red-200', badge_text: 'red-800' },
+          { bg: 'purple', border: 'purple-200', text: 'purple', badge: 'purple-200', badge_text: 'purple-800' },
+            { bg: 'blue', border: 'blue-200', text: 'blue', badge: 'blue-200', badge_text: 'blue-800' }
+          ]
+          colors = color_options[campaign.id % color_options.length]
+          
+          template_count = campaign.poster_templates.active.count
+          %>
               
               <div class="bg-<%= colors[:bg] %>-50 border border-<%= colors[:border] %> rounded-lg p-3">
                 <div class="flex items-center justify-between mb-2">

@@ -15,14 +15,9 @@
   <div class="space-y-4">
     <% Campaign.active.includes(:poster_templates).each do |campaign| %>
       <% 
-        colors = case campaign.slug
-                when 'som', 'summer-of-making'
-                  { bg: 'red', text: 'red' }
-                when 'athena', 'athena-award'
-                  { bg: 'purple', text: 'purple' }
-                else 
-                  { bg: 'blue', text: 'blue' }
-                end
+        # Generic color cycling
+        color_options = [{ bg: 'red', text: 'red' }, { bg: 'purple', text: 'purple' }, { bg: 'blue', text: 'blue' }]
+        colors = color_options[campaign.id % color_options.length]
         
         emoji = campaign.emoji || '📋'
         

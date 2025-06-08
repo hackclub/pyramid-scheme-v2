@@ -17,14 +17,13 @@
       <% campaigns_with_templates.each do |campaign| %>
         <% 
           # Campaign-specific styling
-          colors = case campaign.slug
-          when 'som', 'summer-of-making'
-            { bg: 'red', border: 'red-200', text: 'red', hover: 'red-400' }
-          when 'athena', 'athena-award'  
-            { bg: 'purple', border: 'purple-200', text: 'purple', hover: 'purple-400' }
-          else
-            { bg: 'blue', border: 'blue-200', text: 'blue', hover: 'blue-400' }
-          end
+          # Generic color cycling for poster selector
+          color_options = [
+          { bg: 'red', border: 'red-200', text: 'red', hover: 'red-400' },
+            { bg: 'purple', border: 'purple-200', text: 'purple', hover: 'purple-400' },
+          { bg: 'blue', border: 'blue-200', text: 'blue', hover: 'blue-400' }
+          ]
+          colors = color_options[campaign.id % color_options.length]
           
           template_count = campaign.poster_templates.active.count
           is_active = campaign.active_and_current?
@@ -69,14 +68,13 @@
     <!-- Dynamic Templates for Each Campaign -->
     <% campaigns_with_templates.each do |campaign| %>
       <% 
-        colors = case campaign.slug
-        when 'som', 'summer-of-making'
-          { bg: 'red', text: 'red', gradient: 'from-red-400 to-orange-400' }
-        when 'athena', 'athena-award'  
-          { bg: 'purple', text: 'purple', gradient: 'from-purple-400 to-pink-400' }
-        else
+        # Generic color cycling for templates
+        color_options = [
+          { bg: 'red', text: 'red', gradient: 'from-red-400 to-orange-400' },
+          { bg: 'purple', text: 'purple', gradient: 'from-purple-400 to-pink-400' },
           { bg: 'blue', text: 'blue', gradient: 'from-blue-400 to-indigo-400' }
-        end
+        ]
+        colors = color_options[campaign.id % color_options.length]
       %>
       
       <div id="templates-<%= campaign.slug %>" class="border-t border-gray-200 pt-6 <%= 'hidden' unless campaign == campaigns_with_templates.first %>">

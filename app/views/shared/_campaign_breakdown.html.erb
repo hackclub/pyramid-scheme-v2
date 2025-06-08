@@ -11,41 +11,52 @@
   </div>
   
   <div class="grid md:grid-cols-2 gap-6">
-    <!-- Summer of Making Performance -->
-    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
-      <div class="flex items-center mb-3">
-        <div class="bg-red-200 p-2 rounded-full mr-3">
-          <span class="text-lg">🚀</span>
+    <!-- Campaign Performance Loop -->
+    <% @user.campaigns_with_activity.each_with_index do |campaign, index| %>
+      <% 
+        color_schemes = [
+          { bg: 'red', border: 'red-200', text: 'red' },
+          { bg: 'purple', border: 'purple-200', text: 'purple' },
+          { bg: 'blue', border: 'blue-200', text: 'blue' }
+        ]
+        colors = color_schemes[index % color_schemes.length]
+      %>
+      <div class="bg-<%= colors[:bg] %>-50 border border-<%= colors[:border] %> rounded-lg p-4">
+        <div class="flex items-center mb-3">
+          <div class="bg-<%= colors[:bg] %>-200 p-2 rounded-full mr-3">
+            <span class="text-lg"><%= campaign.emoji || '🎯' %></span>
+          </div>
+          <div>
+            <h4 class="font-bold text-<%= colors[:text] %>-900"><%= campaign.name %></h4>
+            <p class="text-sm text-<%= colors[:text] %>-700"><%= campaign.share_text || 'Campaign program' %></p>
+          </div>
         </div>
-        <div>
-          <h4 class="font-bold text-red-900">Summer of Making</h4>
-          <p class="text-sm text-red-700">Traditional referral program</p>
+        
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-<%= colors[:text] %>-800">Total Earned</span>
+            <span class="font-bold text-<%= colors[:text] %>-600"><%= format_tickets(@user.campaign_ticket_balance(campaign)) %> 🎫</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-<%= colors[:text] %>-800">Link Visits</span>
+            <span class="font-medium text-<%= colors[:text] %>-600"><%= @user.visits.where(campaign: campaign).where("created_at > ?", 1.week.ago).count %> this week</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-<%= colors[:text] %>-800">Posters Approved</span>
+            <span class="font-medium text-<%= colors[:text] %>-600"><%= @user.posters.where(campaign: campaign).approved.count %> total</span>
+          </div>
+        </div>
+        
+        <div class="mt-3 text-xs text-<%= colors[:text] %>-600">
+          <% campaign_visits_this_week = @user.visits.where(campaign: campaign).where("created_at > ?", 1.week.ago).count %>
+          <% if campaign_visits_this_week > 0 %>
+            🔥 Active this week!
+          <% else %>
+            💡 Share your <%= campaign.name %> link to get started
+          <% end %>
         </div>
       </div>
-      
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-sm text-red-800">Total Earned</span>
-          <span class="font-bold text-red-600"><%= format_tickets(@user.ticket_balance) %> 🎫</span>
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="text-sm text-red-800">Link Visits</span>
-          <span class="font-medium text-red-600"><%= @visit_stats[:visits_this_week] %> this week</span>
-        </div>
-        <div class="flex items-center justify-between">
-          <span class="text-sm text-red-800">Posters Approved</span>
-          <span class="font-medium text-red-600"><%= @user.posters.approved.count %> total</span>
-        </div>
-      </div>
-      
-      <div class="mt-3 text-xs text-red-600">
-        <% if @visit_stats[:visits_this_week] > 0 %>
-          🔥 Active this week!
-        <% else %>
-          💡 Share your link to get started
-        <% end %>
-      </div>
-    </div>
+    <% end %>
 
     <!-- Athena Award Performance (Placeholder) -->
     <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 opacity-75">
@@ -82,29 +93,29 @@
   
   <!-- Quick Campaign Actions -->
   <div class="mt-6 grid md:grid-cols-2 gap-3">
-    <div class="flex items-center justify-between bg-red-50 rounded-lg p-3">
-      <span class="text-sm font-medium text-red-800">🚀 Summer of Making</span>
-      <div class="flex gap-2">
-        <button onclick="copyReferralUrl(event)" 
-                class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded transition-colors">
-          📋 Copy Link
-        </button>
-        <%= link_to user_dashboard_custom_posters_path, 
-              target: "_blank",
-              class: "px-3 py-1 bg-gray-600 hover:bg-gray-700 text-white text-xs font-medium rounded transition-colors" do %>
-          📄 Poster
-        <% end %>
+    <% @user.campaigns_with_activity.each_with_index do |campaign, index| %>
+      <% 
+        color_schemes = [
+          { bg: 'red', text: 'red' },
+          { bg: 'purple', text: 'purple' },
+          { bg: 'blue', text: 'blue' }
+        ]
+        colors = color_schemes[index % color_schemes.length]
+      %>
+      <div class="flex items-center justify-between bg-<%= colors[:bg] %>-50 rounded-lg p-3">
+        <span class="text-sm font-medium text-<%= colors[:text] %>-800"><%= campaign.emoji || '🎯' %> <%= campaign.name %></span>
+        <div class="flex gap-2">
+          <button onclick="copyReferralUrl(event)" 
+                  class="px-3 py-1 bg-<%= colors[:bg] %>-600 hover:bg-<%= colors[:bg] %>-700 text-white text-xs font-medium rounded transition-colors">
+            📋 Copy Link
+          </button>
+          <%= link_to user_dashboard_custom_posters_path, 
+                target: "_blank",
+                class: "px-3 py-1 bg-gray-600 hover:bg-gray-700 text-white text-xs font-medium rounded transition-colors" do %>
+            📄 Poster
+          <% end %>
+        </div>
       </div>
-    </div>
-    
-    <div class="flex items-center justify-between bg-purple-50 rounded-lg p-3 opacity-75">
-      <span class="text-sm font-medium text-purple-800">🏆 Athena Award</span>
-      <div class="flex gap-2">
-        <button disabled
-                class="px-3 py-1 bg-gray-400 text-white text-xs font-medium rounded cursor-not-allowed">
-          📋 Coming Soon
-        </button>
-      </div>
-    </div>
+    <% end %>
   </div>
 </div>

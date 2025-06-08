@@ -49,12 +49,12 @@ puts "Seeded #{Prize.count} prizes"
 # Seed campaigns
 campaign_data = [
   {
-    name: "Summer of Making",
-    slug: "som",
-    redirect_url: "https://hackclub.com/som",
+    name: "Annual Event",
+    slug: "annual-event",
+    redirect_url: "https://hackclub.com/events/annual",
     active: true,
-    start_date: Date.new(2025, 6, 1),
-    end_date: Date.new(2025, 8, 31)
+    start_date: Date.current - 1.month,
+    end_date: Date.current + 2.months
   },
   {
     name: "Athena Award", 

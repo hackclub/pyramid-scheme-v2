@@ -8,14 +8,9 @@
     </button>
     
     <!-- Campaign-Specific Tabs -->
-    <button class="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 font-medium rounded-lg transition-colors" 
-            data-category="summer-of-making">
-      🚀 SoM Exclusive
-    </button>
-    
-    <button class="px-4 py-2 bg-purple-100 hover:bg-purple-200 text-purple-800 font-medium rounded-lg transition-colors opacity-75" 
-            data-category="athena-award" disabled>
-      🏆 Athena Exclusive (Soon)
+    <button class="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-800 font-medium rounded-lg transition-colors" 
+            data-category="campaign-exclusive">
+      🎯 Campaign Exclusive
     </button>
     
     <!-- General Prizes -->
@@ -43,8 +38,7 @@ document.addEventListener('DOMContentLoaded', function() {
   
   const descriptions = {
     'all': 'Showing all available prizes - use any tickets to redeem',
-    'summer-of-making': 'Exclusive prizes for Summer of Making participants',
-    'athena-award': 'Special rewards for Athena Award contributors',
+    'campaign-exclusive': 'Exclusive prizes for campaign participants',
     'general': 'Universal prizes available to all participants'
   };
   
@@ -58,8 +52,7 @@ document.addEventListener('DOMContentLoaded', function() {
       
       // Update description
       const category = this.dataset.category;
-      const color = category === 'summer-of-making' ? 'bg-red-100' : 
-                   category === 'athena-award' ? 'bg-purple-100' :
+      const color = category === 'campaign-exclusive' ? 'bg-blue-100' : 
                    category === 'general' ? 'bg-blue-100' : 'bg-gray-100';
       
       description.innerHTML = `<span class="${color} rounded-lg px-3 py-1">${descriptions[category]}</span>`;
