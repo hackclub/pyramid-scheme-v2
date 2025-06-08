@@ -4,7 +4,6 @@ FactoryBot.define do
     latitude { 40.7128 }
     longitude { -74.0060 }
     location_description { "Test location" }
-    description { "Test poster description" }
     status { "pending" }
     
     after(:build) do |poster|

@@ -16,11 +16,11 @@ RSpec.describe "Home", type: :request do
       end
 
       it "displays the main hero title" do
-        expect(response.body).to include("Earn iPads, Framework Laptops, and More by Inviting High Schoolers to Code This Summer")
+        expect(response.body).to include("Earn iPads, 3D Printers, and More by Inviting High Schoolers to Hack Club")
       end
 
       it "displays the subtitle" do
-        expect(response.body).to include("Get tickets for every friend who joins Hack Club Summer of Making 2025")
+        expect(response.body).to include("Get tickets for every teenager <= 18 who joins Hack Club in 2025")
       end
 
       it "shows the login button for non-authenticated users" do
