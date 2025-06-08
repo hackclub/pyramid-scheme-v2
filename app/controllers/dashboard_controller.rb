@@ -128,12 +128,19 @@ class DashboardController < ApplicationController
     total_tickets = (qr_visits.count * 3) + (link_visits.count * 1)
     tickets_this_week = (qr_visits_week.count * 3) + (link_visits_week.count * 1)
 
+    # Calculate campaign-specific click counts
+    campaign_clicks = visits.joins(:campaign)
+                           .group("campaigns.name")
+                           .count
+
     {
       total_visits: visits.count,
       total_tickets: total_tickets,
       unique_visitors: visits.select(:ip_address, :user_agent).distinct.count,
       qr_visits: qr_visits.count,
       link_visits: link_visits.count,
+      total_link_clicks: visits.count,
+      campaign_clicks: campaign_clicks,
       visits_today: visits.where("created_at > ?", 1.day.ago).count,
       visits_this_week: visits_this_week.count,
       tickets_this_week: tickets_this_week,

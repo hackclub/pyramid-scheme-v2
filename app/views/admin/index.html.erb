@@ -226,6 +226,9 @@
                 </div>
                 <div class="text-sm text-gray-600">
                   <%= visit.location_display %> • <%= visit.qr_code? ? 'QR Scan' : 'Link Click' %>
+                  <% if visit.campaign.present? %>
+                    <br>🎯 Campaign: <span class="font-medium text-purple-600"><%= visit.campaign.name %></span>
+                  <% end %>
                   <% if visit.referring_url.present? %>
                     <br>🔗 From: <%= link_to URI(visit.referring_url).host, visit.referring_url, target: "_blank", class: "text-blue-600 hover:underline" %>
                   <% end %>

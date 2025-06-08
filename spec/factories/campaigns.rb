@@ -6,7 +6,6 @@ FactoryBot.define do
     active { true }
     start_date { 1.week.ago }
     end_date { 1.week.from_now }
-    emoji { "🎯" }
     share_text { "Join me in this awesome campaign!" }
   end
 end
