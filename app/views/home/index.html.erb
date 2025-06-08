@@ -33,11 +33,13 @@
             <h3 class="text-lg font-bold text-green-800">Print Your Custom Poster</h3>
           </div>
           <p class="text-green-700 text-sm mb-4">Each poster you put up and photograph earns you 1 ticket!</p>
-          <%= link_to user_dashboard_poster_path, 
-                target: "_blank",
-                class: "inline-flex items-center px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors shadow-sm mr-3" do %>
-            📄 Download PDF
-          <% end %>
+          
+          <%= render 'shared/poster_quantity_form', 
+                input_class: "w-16 px-2 py-1 border border-gray-300 rounded text-center text-sm font-medium text-gray-900",
+                button_class: "px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition-colors shadow-sm cursor-pointer",
+                button_text: "📄 Download PDF",
+                container_class: "inline-flex items-center gap-2 mb-3",
+                show_help_text: false %>
           <%= link_to new_poster_queue_path, 
                 class: "inline-flex items-center px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm" do %>
             📸 Upload Photo

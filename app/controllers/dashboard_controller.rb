@@ -53,58 +53,31 @@ class DashboardController < ApplicationController
     @next_affordable_prize = @almost_there_prizes.first || @dream_prizes.first
   end
 
-  def poster
-    require "hexapdf"
-    require "rqrcode"
-
-    # QR Code Configuration - Easily customizable
-    qr_size = 120  # Size of QR code in points
-    qr_offset_x = 10  # Distance from left edge (try center-right)
-    qr_offset_y = 10  # Distance from bottom edge (try upper area)
-
-    # Generate QR code with qr=1 parameter for source detection
-    qr_url = "#{current_user.referral_url}?qr=1"
-    qr_code = RQRCode::QRCode.new(qr_url)
-
-    # Load the base PDF template
-    base_pdf_path = Rails.root.join("app", "assets", "pdfs", "base_template.pdf")
-    doc = HexaPDF::Document.open(base_pdf_path)
-
-    # Get the first page
-    page = doc.pages[0]
-
-    # Page dimensions for reference
-    page_width = page.box.width
-    page_height = page.box.height
-
-    # Add QR code using HexaPDF's vector drawing approach
-    qr_x = qr_offset_x
-    qr_y = qr_offset_y
-
-    # Create overlay canvas for adding content on top of existing page
-    canvas = page.canvas(type: :overlay)
-
-    # Draw QR code as vector rectangles
-    qr_modules = qr_code.modules
-    module_size = qr_size.to_f / qr_modules.size
-
-    canvas.fill_color(0, 0, 0)  # Black color for QR modules
-
-    qr_modules.each_with_index do |row, row_index|
-      row.each_with_index do |module_dark, col_index|
-        if module_dark
-          x = qr_x + (col_index * module_size)
-          y = qr_y + ((qr_modules.size - row_index - 1) * module_size)  # Flip Y coordinate
-          canvas.rectangle(x, y, module_size, module_size).fill
-        end
-      end
+  def custom_posters
+    quantity = params[:quantity].to_i
+    
+    unless PosterPdfGenerator.valid_quantity?(quantity)
+      redirect_to user_dashboard_path, alert: PosterPdfGenerator.validation_message
+      return
     end
 
-    # Send PDF
-    send_data doc.write_to_string,
-              filename: "hackclub-summer-2025-#{current_user.username}.pdf",
-              type: "application/pdf",
-              disposition: "inline"
+    Rails.logger.info "=== PDF generation started for quantity: #{quantity} ==="
+    
+    begin
+      generator = PosterPdfGenerator.new(current_user)
+      result = generator.generate(quantity)
+      
+      Rails.logger.info "=== PDF generation completed, sending #{result[:data].length} bytes ==="
+      
+      send_data result[:data],
+                filename: result[:filename],
+                type: "application/pdf",
+                disposition: "inline"
+    rescue => e
+      Rails.logger.error "=== PDF generation failed: #{e.message} ==="
+      Rails.logger.error e.backtrace.join("\n")
+      redirect_to user_dashboard_path, alert: "Failed to generate PDF: #{e.message}"
+    end
   end
 
   private

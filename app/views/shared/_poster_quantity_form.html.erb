@@ -1,0 +1,22 @@
+<%
+  # Default values that can be overridden
+  input_class = local_assigns.fetch(:input_class, "w-20 px-2 py-1 border border-gray-300 rounded text-sm")
+  button_class = local_assigns.fetch(:button_class, "px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded transition-colors flex-1")
+  button_text = local_assigns.fetch(:button_text, "📄 Print custom posters")
+  container_class = local_assigns.fetch(:container_class, "space-y-2")
+  show_help_text = local_assigns.fetch(:show_help_text, true)
+%>
+
+<%= form_with url: user_dashboard_custom_posters_path, method: :get, local: true, target: "_blank", data: { turbo: false }, class: container_class do |form| %>
+  <div class="flex items-center space-x-2">
+    <%= form.number_field :quantity, 
+                          value: 1, 
+                          min: PosterPdfGenerator::MIN_QUANTITY, 
+                          max: PosterPdfGenerator::MAX_QUANTITY, 
+                          class: input_class %>
+    <%= form.submit button_text, class: button_class %>
+  </div>
+  <% if show_help_text %>
+    <p class="text-xs text-gray-500">Each poster gets a unique QR code for tracking</p>
+  <% end %>
+<% end %>
