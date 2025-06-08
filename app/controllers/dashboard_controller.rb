@@ -6,7 +6,7 @@ class DashboardController < ApplicationController
     @user = current_user
     @visits = current_user.visits.includes(:user).recent.limit(20)
     @visit_stats = calculate_visit_stats
-    @next_prize = calculate_next_prize(@visit_stats[:total_tickets])
+    @next_prize = calculate_next_prize(@user.ticket_balance)
     
     # Campaign-specific data
     @campaigns_with_activity = current_user.campaigns_with_activity.includes(:poster_templates)
