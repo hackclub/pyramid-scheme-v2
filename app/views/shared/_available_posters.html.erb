@@ -98,21 +98,25 @@
                     
                     <div>
                       <% if template.pdf.attached? %>
-                        <%= form_with url: user_dashboard_custom_posters_path, method: :get, local: true, target: "_blank", data: { turbo: false }, class: "space-y-2" do |form| %>
-                          <%= form.hidden_field :poster_template_id, value: template.id %>
-                          
-                          <div class="flex items-center gap-2">
-                            <label class="text-sm font-medium text-gray-700">Quantity:</label>
-                            <%= form.number_field :quantity, 
-                                  value: 1, 
-                                  min: PosterPdfGenerator::MIN_QUANTITY, 
-                                  max: PosterPdfGenerator::MAX_QUANTITY, 
-                                  class: "w-16 px-2 py-1 border border-gray-300 rounded text-center text-sm" %>
-                            <span class="text-xs text-gray-500">(max <%= PosterPdfGenerator::MAX_QUANTITY %>)</span>
-                          </div>
-                          
-                          <%= form.submit "📄 Generate PDF", class: "w-full px-4 py-2 bg-#{colors[:bg]}-600 hover:bg-#{colors[:bg]}-700 text-white font-medium rounded transition-colors" %>
-                        <% end %>
+                        <div data-controller="print-poster">
+                          <%= form_with url: user_dashboard_custom_posters_path, method: :get, local: true, data: { turbo: false, "print-poster-target": "form" }, class: "space-y-2" do |form| %>
+                            <%= form.hidden_field :poster_template_id, value: template.id %>
+                            
+                            <div class="flex items-center gap-2">
+                              <label class="text-sm font-medium text-gray-700">Quantity:</label>
+                              <%= form.number_field :quantity, 
+                                    value: 1, 
+                                    min: PosterPdfGenerator::MIN_QUANTITY, 
+                                    max: PosterPdfGenerator::MAX_QUANTITY, 
+                                    class: "w-16 px-2 py-1 border border-gray-300 rounded text-center text-sm" %>
+                              <span class="text-xs text-gray-500">(max <%= PosterPdfGenerator::MAX_QUANTITY %>)</span>
+                            </div>
+                            
+                            <%= form.submit "🖨️ Print Posters", 
+                                  data: { action: "click->print-poster#print" },
+                                  class: "w-full px-4 py-2 bg-#{colors[:bg]}-600 hover:bg-#{colors[:bg]}-700 text-white font-medium rounded transition-colors" %>
+                          <% end %>
+                        </div>
                       <% else %>
                         <button disabled class="w-full px-4 py-2 bg-gray-400 text-white font-medium rounded cursor-not-allowed">
                           No Template Available
