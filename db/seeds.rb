@@ -45,3 +45,31 @@ prize_data.each do |prize_attrs|
 end
 
 puts "Seeded #{Prize.count} prizes"
+
+# Seed campaigns
+campaign_data = [
+  {
+    name: "Summer of Making",
+    slug: "som",
+    redirect_url: "https://hackclub.com/som",
+    active: true,
+    start_date: Date.new(2025, 6, 1),
+    end_date: Date.new(2025, 8, 31)
+  },
+  {
+    name: "Athena Award", 
+    slug: "athena",
+    redirect_url: "https://athena.hackclub.com/signup",
+    active: false,  # Coming soon
+    start_date: Date.new(2025, 7, 1),
+    end_date: Date.new(2025, 12, 31)
+  }
+]
+
+campaign_data.each do |campaign_attrs|
+  Campaign.find_or_create_by!(slug: campaign_attrs[:slug]) do |campaign|
+    campaign.assign_attributes(campaign_attrs)
+  end
+end
+
+puts "Seeded #{Campaign.count} campaigns"

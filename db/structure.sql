@@ -221,7 +221,9 @@ CREATE TABLE public.campaigns (
     start_date date,
     end_date date,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    emoji character varying,
+    share_text text
 );
 
 
@@ -1732,6 +1734,7 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250608192628'),
 ('20250608163815'),
 ('20250608163548'),
 ('20250608160132'),

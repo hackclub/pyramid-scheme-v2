@@ -65,61 +65,16 @@
   </div>
 </div>
 
-<!-- Quick Actions -->
-<div class="grid md:grid-cols-3 gap-6 mb-8">
-  <!-- Share Referral Link -->
-  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500">
-    <div class="flex items-center mb-4">
-      <div class="bg-blue-100 p-3 rounded-full mr-3">
-        <span class="text-2xl">🔗</span>
-      </div>
-      <div>
-        <h3 class="font-bold text-gray-900">Share Your Link</h3>
-        <p class="text-sm text-gray-600">+3 tickets per signup</p>
-      </div>
-    </div>
-    
-    <div class="bg-gray-50 border rounded-lg p-3 mb-3">
-      <code class="text-sm text-gray-800 break-all"><%= @user.referral_url %></code>
-    </div>
-    
-    <div class="grid grid-cols-2 gap-2">
-      <button onclick="copyReferralUrl(event)" 
-              class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded transition-colors">
-        📋 Copy
-      </button>
-      <button onclick="shareReferralUrl()" 
-              class="px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium rounded transition-colors">
-        📤 Share
-      </button>
-    </div>
-  </div>
+<!-- Available Options -->
+<div class="grid md:grid-cols-2 gap-6 mb-8">
+  <!-- Campaign Sharing -->
+  <%= render 'shared/campaign_sharing' %>
 
-  <!-- Download Poster -->
-  <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
-    <div class="flex items-center mb-4">
-      <div class="bg-green-100 p-3 rounded-full mr-3">
-        <span class="text-2xl">📋</span>
-      </div>
-      <div>
-        <h3 class="font-bold text-gray-900">Print Posters</h3>
-        <p class="text-sm text-gray-600">+1 ticket per poster</p>
-      </div>
-    </div>
-    
-    <p class="text-sm text-gray-600 mb-4">Put up posters around your community to earn tickets!</p>
-    
-    <div class="space-y-3">
-      <%= render 'shared/poster_quantity_form' %>
-      
-      <%= link_to new_poster_queue_path, 
-                  class: "block w-full px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded transition-colors text-center" do %>
-        📸 Upload
-      <% end %>
-    </div>
-  </div>
+  <!-- Available Posters -->
+  <%= render 'shared/available_posters' %>
+</div>
 
-  <!-- Prize Shop -->
+<!-- Prize Shop -->
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
     <div class="flex items-center mb-4">
       <div class="bg-purple-100 p-3 rounded-full mr-3">
@@ -455,7 +410,12 @@
 
 <script>
 function copyReferralUrl(event) {
-  const url = "<%= @user.referral_url %>";
+  <% first_campaign = Campaign.active.current.first %>
+  <% if first_campaign %>
+    const url = "<%= first_campaign.referral_url_for_user(@user) %>";
+  <% else %>
+    const url = "No active campaigns";
+  <% end %>
   
   navigator.clipboard.writeText(url).then(function() {
     // Show toast notification
@@ -525,18 +485,35 @@ function showErrorToast() {
 }
 
 function shareReferralUrl() {
-  const url = "<%= @user.referral_url %>";
-  const text = "Join me in the Hack Club Summer of Making 2025! Code this summer and earn awesome prizes like iPads and laptops. Anyone 18 or under can participate: " + url;
-  
-  if (navigator.share) {
-    navigator.share({
-      title: 'Hack Club Summer of Making 2025',
-      text: text,
-      url: url
-    });
-  } else {
-    // Fallback for browsers without Web Share API
-    copyReferralUrl();
-  }
+  <% first_campaign = Campaign.active.current.first %>
+  <% if first_campaign %>
+    const url = "<%= first_campaign.referral_url_for_user(@user) %>";
+    const text = "<%= j (first_campaign.share_text || "Join me in #{first_campaign.name}! Participate and earn awesome prizes.") %> " + url;
+    
+    if (navigator.share) {
+      navigator.share({
+        title: '<%= first_campaign.name %>',
+        text: text,
+        url: url
+      });
+    } else {
+      // Fallback for browsers without Web Share API
+      copyReferralUrl();
+    }
+  <% else %>
+    const url = "No active campaigns";
+    const text = "Join me in this awesome campaign! Participate and earn amazing prizes: " + url;
+    
+    if (navigator.share) {
+      navigator.share({
+        title: 'Hack Club Campaign',
+        text: text,
+        url: url
+      });
+    } else {
+      // Fallback for browsers without Web Share API
+      copyReferralUrl();
+    }
+  <% end %>
 }
 </script>

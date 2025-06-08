@@ -2,8 +2,68 @@
 <div class="bg-gradient-to-r from-green-600 to-blue-600 rounded-xl p-6 mb-6 text-white text-center">
   <h1 class="text-2xl md:text-3xl font-bold mb-2">📸 Upload Poster Photo</h1>
   <p class="text-lg opacity-90">Earn 1 ticket for each poster photo!</p>
-  
+</div>
 
+<!-- Available Poster Types -->
+<div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
+  <div class="flex items-center mb-4">
+    <span class="text-blue-600 text-2xl mr-3">📋</span>
+    <div>
+      <h3 class="font-bold text-blue-800">What Type of Poster Are You Uploading?</h3>
+      <p class="text-blue-700 text-sm">Help us understand which poster you put up</p>
+    </div>
+  </div>
+  
+  <div class="grid md:grid-cols-2 gap-4">
+    <% Campaign.includes(:poster_templates).each do |campaign| %>
+      <% 
+        colors = case campaign.slug
+                when 'som' then { bg: 'red', text: 'red' }
+                when 'athena' then { bg: 'purple', text: 'purple' }
+                else { bg: 'gray', text: 'gray' }
+                end
+        
+        emoji = case campaign.slug
+               when 'som' then '🚀'
+               when 'athena' then '🏆'
+               else '📋'
+               end
+        
+        description = case campaign.slug
+                     when 'som' then 'Traditional coding summer program poster'
+                     when 'athena' then 'Design & ship project program poster'
+                     else 'Hack Club program poster'
+                     end
+        
+        templates = campaign.poster_templates.active
+        has_templates = templates.any?
+        is_active = campaign.active?
+        can_select = is_active && has_templates
+      %>
+      
+      <div class="bg-<%= colors[:bg] %>-100 border-2 border-<%= colors[:bg] %>-300 rounded-lg p-4 <%= can_select ? 'cursor-pointer hover:border-' + colors[:bg] + '-500 transition-colors' : 'opacity-75 cursor-not-allowed' %>" 
+           <%= "onclick=\"selectPosterType('#{campaign.slug}')\"" if can_select %>>
+        <div class="flex items-center mb-2">
+          <span class="text-lg mr-2"><%= emoji %></span>
+          <h4 class="font-bold text-<%= colors[:text] %>-900"><%= campaign.name %></h4>
+        </div>
+        <p class="text-sm text-<%= colors[:text] %>-800"><%= description %></p>
+        <div class="mt-2 text-xs text-<%= colors[:text] %>-600">
+          <%= if can_select
+                "✅ #{templates.count} template#{'s' if templates.count != 1} available"
+              elsif has_templates
+                "🚧 Campaign launching soon"
+              else
+                "🎨 Templates being prepared"
+              end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+  
+  <div class="mt-4 text-center">
+    <span class="text-sm text-blue-700" id="poster-type-selection">Please select your poster type above</span>
+  </div>
 </div>
 
 <!-- QR Code Requirement - Most Important -->
@@ -125,3 +185,41 @@
     ← Back to Dashboard
   <% end %>
 </div>
+
+<script>
+function selectPosterType(type) {
+  const types = {
+    'som': {
+      name: 'Summer of Making',
+      emoji: '🚀',
+      color: 'red'
+    },
+    'athena': {
+      name: 'Athena Award', 
+      emoji: '🏆',
+      color: 'purple'
+    }
+  };
+  
+  if (type === 'athena') {
+    // Disabled for now
+    return;
+  }
+  
+  // Remove selection from all poster type cards
+  document.querySelectorAll('[onclick*="selectPosterType"]').forEach(card => {
+    card.classList.remove('ring-4', 'ring-red-300', 'ring-purple-300');
+  });
+  
+  // Add selection to chosen type
+  event.target.closest('[onclick*="selectPosterType"]').classList.add('ring-4', `ring-${types[type].color}-300`);
+  
+  // Update selection text
+  const selectionText = document.getElementById('poster-type-selection');
+  selectionText.innerHTML = `${types[type].emoji} Selected: <strong>${types[type].name}</strong> poster`;
+  selectionText.className = `text-sm text-${types[type].color}-700`;
+  
+  // Would enable form submission (backend integration needed)
+  console.log('Poster type selected:', type);
+}
+</script>

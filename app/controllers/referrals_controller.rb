@@ -1,8 +1,10 @@
 class ReferralsController < ApplicationController
   include ApplicationHelper
   skip_before_action :require_login_for_authenticated_routes
+
   def show
     @referral_code = params[:referral_code]
+    @campaign_slug = params[:campaign_slug]
     @referrer = User.find_by(referral_code: @referral_code)
     
     if @referrer.nil?
@@ -11,14 +13,21 @@ class ReferralsController < ApplicationController
       return
     end
     
-    # Determine campaign and poster for this referral
+    # Determine campaign from the URL slug
     campaign = determine_campaign
+    
+    if campaign.nil?
+      Rails.logger.warn "Invalid campaign slug accessed: '#{@campaign_slug}' from #{request.remote_ip}"
+      redirect_to root_path, alert: "Invalid campaign."
+      return
+    end
+
     poster = determine_poster
     
     # Log the scan with campaign info
     log_scan(@referral_code, campaign, poster)
     
-    # Redirect to campaign-specific URL or default event URL
+    # Redirect to campaign-specific URL
     redirect_url = determine_redirect_url(campaign)
     redirect_to redirect_url, allow_other_host: true, status: :found
   end
@@ -26,17 +35,8 @@ class ReferralsController < ApplicationController
   private
   
   def determine_campaign
-    # Try to get campaign from URL parameter first
-    campaign_param = params[:c] || params[:campaign]
-    if campaign_param.present?
-      return Campaign.find_by(id: campaign_param) || Campaign.find_by(slug: campaign_param)
-    end
-    
-    # If no campaign parameter, try to determine from poster
-    poster = determine_poster
-    return poster&.campaign if poster&.campaign
-    
-    nil
+    # The campaign is now determined solely by the slug in the URL path.
+    Campaign.find_by(slug: @campaign_slug)
   end
   
   def determine_poster
@@ -53,7 +53,7 @@ class ReferralsController < ApplicationController
     "#{base_url}?ref=#{@referral_code}"
   end
   
-  def log_scan(referral_code, campaign = nil, poster = nil)
+  def log_scan(referral_code, campaign, poster = nil)
     # Detect source: QR code vs link click
     qr_param = params[:qr]
     source = qr_param.present? ? 'qr_code' : 'link'

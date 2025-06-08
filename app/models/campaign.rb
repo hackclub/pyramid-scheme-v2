@@ -1,4 +1,6 @@
 class Campaign < ApplicationRecord
+  include ReferralUrlGenerator
+  
   has_many :poster_templates, dependent: :destroy
   has_many :posters, dependent: :nullify
   has_many :ticket_transactions, dependent: :nullify
@@ -10,7 +12,7 @@ class Campaign < ApplicationRecord
   validates :redirect_url, presence: true, format: { with: URI::DEFAULT_PARSER.make_regexp(%w[http https]) }
   
   scope :active, -> { where(active: true) }
-  scope :current, -> { where('start_date <= ? AND (end_date IS NULL OR end_date >= ?)', Date.current, Date.current) }
+  scope :current, -> { where('(start_date IS NULL OR start_date <= ?) AND (end_date IS NULL OR end_date >= ?)', Date.current, Date.current) }
   
   before_validation :generate_slug, if: -> { slug.blank? && name.present? }
   
@@ -20,6 +22,16 @@ class Campaign < ApplicationRecord
   
   def to_param
     slug
+  end
+  
+  # Generate referral URL to this app for a user
+  def referral_url_for_user(user)
+    referral_url_for(user, self)
+  end
+  
+  # Generate the redirect URL (where the referral actually goes)
+  def redirect_url_for_user(user)
+    campaign_redirect_url_for(user, self)
   end
   
   private

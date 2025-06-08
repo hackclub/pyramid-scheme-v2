@@ -77,21 +77,24 @@ class DashboardController < ApplicationController
       return
     end
 
-    Rails.logger.info "=== PDF generation started for quantity: #{quantity} ==="
+    # Find poster template if specified
+    poster_template = PosterTemplate.active.find_by(id: poster_template_id) if poster_template_id.present?
+    
+    # Determine the campaign. If a template is chosen, use its campaign.
+    # Otherwise, fall back to the first active campaign.
+    campaign = poster_template&.campaign || Campaign.active.current.first
+    
+    unless campaign
+      redirect_to user_dashboard_path, alert: "No active campaign available to generate posters for."
+      return
+    end
+
+    Rails.logger.info "=== PDF generation started for campaign: #{campaign.slug}, quantity: #{quantity} ==="
     
     begin
-      # Find poster template if specified
-      poster_template = nil
-      if poster_template_id.present?
-        poster_template = PosterTemplate.active.find_by(id: poster_template_id)
-        unless poster_template
-          redirect_to user_dashboard_path, alert: "Invalid poster template selected."
-          return
-        end
-      end
-      
       generator = PosterPdfGenerator.new(current_user, poster_template: poster_template)
-      result = generator.generate(quantity)
+      # Pass the campaign to the generate method
+      result = generator.generate(quantity, campaign: campaign)
       
       Rails.logger.info "=== PDF generation completed, sending #{result[:data].length} bytes ==="
       

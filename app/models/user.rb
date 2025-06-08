@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  include ReferralUrlGenerator
+  
   has_many :visits, foreign_key: :referral_code, primary_key: :referral_code, dependent: :destroy
   has_many :posters, dependent: :destroy
   has_many :ticket_transactions, dependent: :destroy
@@ -77,9 +79,13 @@ class User < ApplicationRecord
     admin
   end
   
-  def referral_url
-    base_url = ENV['BASE_REFERRAL_URL'] || 'http://localhost:3000'
-    "#{base_url}/#{referral_code}"
+  def referral_url(campaign)
+    referral_url_for(self, campaign)
+  end
+  
+  def campaign_referral_url(campaign_slug)
+    campaign = Campaign.find_by!(slug: campaign_slug)
+    referral_url_for(self, campaign)
   end
 
   def next_qr_ids(count)

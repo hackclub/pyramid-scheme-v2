@@ -2,10 +2,13 @@ require 'rails_helper'
 
 RSpec.describe DashboardController, type: :controller do
   let(:user) { create(:user) }
+  let!(:campaign) { create(:campaign) }
   
   before do
     allow(controller).to receive(:current_user).and_return(user)
     allow(controller).to receive(:logged_in?).and_return(true)
+    # Ensure campaign exists for poster generation
+    campaign
   end
 
   describe 'GET #custom_posters' do
@@ -24,10 +27,29 @@ RSpec.describe DashboardController, type: :controller do
       end
 
       it 'calls send_data with correct filename' do
+        # Mock HexaPDF to avoid file I/O issues in tests
+        canvas_mock = double('canvas')
+        allow(canvas_mock).to receive(:fill_color)
+        allow(canvas_mock).to receive(:rectangle).and_return(double('rectangle', fill: nil))
+        
+        page_mock = double('page')
+        allow(page_mock).to receive(:canvas).with(type: :overlay).and_return(canvas_mock)
+        
+        doc_mock = double('document')
+        allow(doc_mock).to receive(:pages).and_return([page_mock])
+        allow(doc_mock).to receive(:import).and_return(page_mock)
+        allow(doc_mock).to receive(:write_to_string).and_return('%PDF-1.4 mock content')
+        
+        allow(HexaPDF::Document).to receive(:open).and_return(doc_mock)
+        allow(HexaPDF::Document).to receive(:new).and_return(doc_mock)
+        
+        # Use the same logic as the controller to determine which campaign will be used
+        expected_campaign = Campaign.active.current.first
+        
         expect(controller).to receive(:send_data).with(
           anything,
           hash_including(
-            filename: "hackclub-summer-2025-#{user.username}-custom-2.pdf",
+            filename: "#{expected_campaign.slug}-posters-#{user.username}-custom-2.pdf",
             type: "application/pdf"
           )
         ) do |data, options|

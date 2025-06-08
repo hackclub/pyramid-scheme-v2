@@ -1,0 +1,120 @@
+<!-- Available Posters -->
+<div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
+  <div class="flex items-center mb-4">
+    <div class="bg-green-100 p-3 rounded-full mr-3">
+      <span class="text-2xl">📋</span>
+    </div>
+    <div>
+      <h3 class="font-bold text-gray-900">Available Posters to Print</h3>
+      <p class="text-sm text-gray-600">+1 ticket per poster upload</p>
+    </div>
+  </div>
+  
+  <p class="text-sm text-gray-600 mb-4">Choose from available poster templates and put them up around your community!</p>
+  
+  <div class="space-y-4">
+    <% Campaign.active.includes(:poster_templates).each do |campaign| %>
+      <% 
+        colors = case campaign.slug
+                when 'som', 'summer-of-making'
+                  { bg: 'red', text: 'red' }
+                when 'athena', 'athena-award'
+                  { bg: 'purple', text: 'purple' }
+                else 
+                  { bg: 'blue', text: 'blue' }
+                end
+        
+        emoji = campaign.emoji || '📋'
+        
+        templates = campaign.poster_templates.active
+        has_templates = templates.any?
+        is_active = campaign.active_and_current?
+      %>
+      
+      <div class="bg-<%= colors[:bg] %>-50 border border-<%= colors[:bg] %>-200 rounded-lg p-4 <%= 'opacity-75' unless is_active && has_templates %>">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center">
+            <span class="text-lg mr-2"><%= emoji %></span>
+            <div>
+              <h4 class="font-bold text-<%= colors[:text] %>-900"><%= campaign.name %> Posters</h4>
+              <p class="text-sm text-<%= colors[:text] %>-700">
+                <%= has_templates ? "#{templates.count} template#{'s' if templates.count != 1} available" : "Templates being prepared" %>
+              </p>
+            </div>
+          </div>
+          <span class="text-xs bg-<%= colors[:bg] %>-200 text-<%= colors[:text] %>-800 px-2 py-1 rounded-full">
+            <%= (is_active && has_templates) ? 'Active' : 'Coming Soon' %>
+          </span>
+        </div>
+        
+        <% if is_active && has_templates %>
+          <!-- Show individual templates -->
+          <div class="space-y-2 mb-3">
+            <% templates.each_with_index do |template, index| %>
+              <div class="bg-white border border-<%= colors[:bg] %>-200 rounded-lg p-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center">
+                    <div class="w-8 h-8 bg-<%= colors[:bg] %>-100 rounded mr-3 flex items-center justify-center">
+                      <span class="text-xs font-bold text-<%= colors[:text] %>-600"><%= index + 1 %></span>
+                    </div>
+                    <div>
+                      <h5 class="font-medium text-gray-900">
+                        <%= template.filename.present? ? template.filename.split('.').first : "Template #{index + 1}" %>
+                      </h5>
+                      <p class="text-xs text-gray-600">Generate custom posters with your QR code</p>
+                    </div>
+                  </div>
+                  <% if template.pdf.attached? %>
+                    <%= form_with url: user_dashboard_custom_posters_path, method: :get, local: true, target: "_blank", data: { turbo: false }, class: "flex items-center gap-1" do |form| %>
+                      <%= form.hidden_field :poster_template_id, value: template.id %>
+                      <%= form.number_field :quantity, 
+                            value: 1, 
+                            min: PosterPdfGenerator::MIN_QUANTITY, 
+                            max: PosterPdfGenerator::MAX_QUANTITY, 
+                            class: "w-12 px-1 py-1 border border-gray-300 rounded text-center text-xs" %>
+                      <%= form.submit "📄 Generate", class: "px-3 py-1 bg-#{colors[:bg]}-600 hover:bg-#{colors[:bg]}-700 text-white text-xs font-medium rounded transition-colors" %>
+                    <% end %>
+                  <% else %>
+                    <span class="px-3 py-1 bg-gray-400 text-white text-xs font-medium rounded cursor-not-allowed">
+                      No Template
+                    </span>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+          
+          <div class="text-xs text-<%= colors[:text] %>-600">
+            ✅ Generate custom posters with your QR code • Print and put up for 1 ticket each
+          </div>
+        <% else %>
+          <button disabled class="w-full px-4 py-2 bg-gray-400 text-white font-medium rounded cursor-not-allowed mb-3">
+            📄 <%= has_templates ? 'Campaign Launching Soon' : 'Templates Being Prepared' %>
+          </button>
+          
+          <div class="text-xs text-<%= colors[:text] %>-600">
+            <%= has_templates ? '🚧 Campaign launching soon' : '🎨 Templates being designed' %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    
+    <!-- Upload Action -->
+    <div class="border-t pt-4">
+      <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
+        <div class="flex items-center">
+          <span class="text-blue-600 text-lg mr-2">📸</span>
+          <div>
+            <h5 class="font-medium text-blue-900">Ready to upload a poster photo?</h5>
+            <p class="text-sm text-blue-700">Earn 1 ticket for each poster you put up and photograph</p>
+          </div>
+        </div>
+      </div>
+      
+      <%= link_to new_poster_queue_path, 
+            class: "block w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors text-center" do %>
+        📸 Upload Poster Photo
+      <% end %>
+    </div>
+  </div>
+</div>

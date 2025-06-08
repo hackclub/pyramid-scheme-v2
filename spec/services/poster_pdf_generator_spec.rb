@@ -2,6 +2,7 @@ require 'rails_helper'
 
 RSpec.describe PosterPdfGenerator do
   let(:user) { create(:user) }
+  let(:campaign) { create(:campaign) }
   let(:generator) { described_class.new(user) }
 
   describe '.valid_quantity?' do
@@ -44,21 +45,21 @@ RSpec.describe PosterPdfGenerator do
     end
 
     it 'generates PDF for valid quantity' do
-      result = generator.generate(3)
+      result = generator.generate(3, campaign: campaign)
       
       expect(result[:data]).to eq('%PDF-1.4 mock content')
-      expect(result[:filename]).to eq("hackclub-summer-2025-#{user.username}-custom-3.pdf")
+      expect(result[:filename]).to eq("#{campaign.slug}-posters-#{user.username}-custom-3.pdf")
     end
 
     it 'generates single poster filename for quantity 1' do
-      result = generator.generate(1)
+      result = generator.generate(1, campaign: campaign)
       
-      expect(result[:filename]).to eq("hackclub-summer-2025-#{user.username}.pdf")
+      expect(result[:filename]).to eq("#{campaign.slug}-poster-#{user.username}.pdf")
     end
 
     it 'raises error for invalid quantity' do
-      expect { generator.generate(0) }.to raise_error(ArgumentError, described_class.validation_message)
-      expect { generator.generate(101) }.to raise_error(ArgumentError, described_class.validation_message)
+      expect { generator.generate(0, campaign: campaign) }.to raise_error(ArgumentError, described_class.validation_message)
+      expect { generator.generate(101, campaign: campaign) }.to raise_error(ArgumentError, described_class.validation_message)
     end
   end
 end

@@ -1,0 +1,110 @@
+<!-- Campaign Performance Breakdown -->
+<div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-indigo-500 mb-8">
+  <div class="flex items-center mb-6">
+    <div class="bg-indigo-100 p-3 rounded-full mr-4">
+      <span class="text-2xl">🎯</span>
+    </div>
+    <div>
+      <h3 class="text-xl font-semibold text-gray-900">Campaign Performance</h3>
+      <p class="text-gray-600">Your ticket earnings across different programs</p>
+    </div>
+  </div>
+  
+  <div class="grid md:grid-cols-2 gap-6">
+    <!-- Summer of Making Performance -->
+    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+      <div class="flex items-center mb-3">
+        <div class="bg-red-200 p-2 rounded-full mr-3">
+          <span class="text-lg">🚀</span>
+        </div>
+        <div>
+          <h4 class="font-bold text-red-900">Summer of Making</h4>
+          <p class="text-sm text-red-700">Traditional referral program</p>
+        </div>
+      </div>
+      
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-red-800">Total Earned</span>
+          <span class="font-bold text-red-600"><%= format_tickets(@user.ticket_balance) %> 🎫</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-red-800">Link Visits</span>
+          <span class="font-medium text-red-600"><%= @visit_stats[:visits_this_week] %> this week</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-red-800">Posters Approved</span>
+          <span class="font-medium text-red-600"><%= @user.posters.approved.count %> total</span>
+        </div>
+      </div>
+      
+      <div class="mt-3 text-xs text-red-600">
+        <% if @visit_stats[:visits_this_week] > 0 %>
+          🔥 Active this week!
+        <% else %>
+          💡 Share your link to get started
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Athena Award Performance (Placeholder) -->
+    <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 opacity-75">
+      <div class="flex items-center mb-3">
+        <div class="bg-purple-200 p-2 rounded-full mr-3">
+          <span class="text-lg">🏆</span>
+        </div>
+        <div>
+          <h4 class="font-bold text-purple-900">Athena Award</h4>
+          <p class="text-sm text-purple-700">Design & ship projects</p>
+        </div>
+      </div>
+      
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-purple-800">Total Earned</span>
+          <span class="font-bold text-purple-600">0 🎫</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-purple-800">Projects Shipped</span>
+          <span class="font-medium text-purple-600">0 total</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-purple-800">Posters Approved</span>
+          <span class="font-medium text-purple-600">0 total</span>
+        </div>
+      </div>
+      
+      <div class="mt-3 text-xs text-purple-600">
+        🚧 Coming soon - stay tuned!
+      </div>
+    </div>
+  </div>
+  
+  <!-- Quick Campaign Actions -->
+  <div class="mt-6 grid md:grid-cols-2 gap-3">
+    <div class="flex items-center justify-between bg-red-50 rounded-lg p-3">
+      <span class="text-sm font-medium text-red-800">🚀 Summer of Making</span>
+      <div class="flex gap-2">
+        <button onclick="copyReferralUrl(event)" 
+                class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded transition-colors">
+          📋 Copy Link
+        </button>
+        <%= link_to user_dashboard_custom_posters_path, 
+              target: "_blank",
+              class: "px-3 py-1 bg-gray-600 hover:bg-gray-700 text-white text-xs font-medium rounded transition-colors" do %>
+          📄 Poster
+        <% end %>
+      </div>
+    </div>
+    
+    <div class="flex items-center justify-between bg-purple-50 rounded-lg p-3 opacity-75">
+      <span class="text-sm font-medium text-purple-800">🏆 Athena Award</span>
+      <div class="flex gap-2">
+        <button disabled
+                class="px-3 py-1 bg-gray-400 text-white text-xs font-medium rounded cursor-not-allowed">
+          📋 Coming Soon
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

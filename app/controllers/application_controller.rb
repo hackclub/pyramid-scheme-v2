@@ -38,10 +38,13 @@ class ApplicationController < ActionController::Base
   private
   
   def require_login_for_authenticated_routes
-    # Skip authentication for certain routes
+    # New check for dynamic campaign referral paths
+    is_referral_path = request.path.match?(/^\/[a-z0-9-]+\/[a-z0-9]+$/)
+    
+    # Skip authentication for public and referral routes
     if public_routes.include?(request.path) || 
        request.path.start_with?('/auth/') ||
-       request.path.match?(/^\/[a-z0-9]+$/) # referral codes
+       is_referral_path
       Rails.logger.info "Skipping auth for #{request.path}"
       return
     end

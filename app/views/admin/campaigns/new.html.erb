@@ -64,9 +64,37 @@
         <div>
           <%= form.label :redirect_url, class: "block text-sm font-medium text-gray-700" %>
           <%= form.url_field :redirect_url, 
-                placeholder: "https://athena.hackclub.com/signup",
+                placeholder: "https://example.hackclub.com/signup",
                 class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
-          <p class="mt-2 text-sm text-gray-500">Where referral links should redirect to</p>
+          <p class="mt-2 text-sm text-gray-500">Where referral links should redirect to (ref parameter will be added automatically)</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <%= form.label :emoji, class: "block text-sm font-medium text-gray-700" %>
+            <%= form.text_field :emoji, 
+                  placeholder: "🎯",
+                  class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+            <p class="mt-2 text-sm text-gray-500">Emoji to display with the campaign</p>
+          </div>
+
+          <div>
+            <%= form.label :description, class: "block text-sm font-medium text-gray-700" %>
+            <%= form.text_area :description, 
+                  rows: 2,
+                  placeholder: "Brief description of the campaign",
+                  class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+            <p class="mt-2 text-sm text-gray-500">Brief description shown in UI</p>
+          </div>
+        </div>
+
+        <div>
+          <%= form.label :share_text, class: "block text-sm font-medium text-gray-700" %>
+          <%= form.text_area :share_text, 
+                rows: 2,
+                placeholder: "Join me in this amazing campaign! Participate and earn awesome prizes.",
+                class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+          <p class="mt-2 text-sm text-gray-500">Text used when sharing campaign links on social media</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

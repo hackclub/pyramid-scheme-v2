@@ -1,0 +1,79 @@
+<!-- Prize Categories with Campaign Awareness -->
+<div class="mb-8">
+  <div class="flex flex-wrap gap-4 justify-center mb-6">
+    <!-- All Prizes Tab -->
+    <button class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium rounded-lg transition-colors active-tab" 
+            data-category="all">
+      🏆 All Prizes
+    </button>
+    
+    <!-- Campaign-Specific Tabs -->
+    <button class="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 font-medium rounded-lg transition-colors" 
+            data-category="summer-of-making">
+      🚀 SoM Exclusive
+    </button>
+    
+    <button class="px-4 py-2 bg-purple-100 hover:bg-purple-200 text-purple-800 font-medium rounded-lg transition-colors opacity-75" 
+            data-category="athena-award" disabled>
+      🏆 Athena Exclusive (Soon)
+    </button>
+    
+    <!-- General Prizes -->
+    <button class="px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-800 font-medium rounded-lg transition-colors" 
+            data-category="general">
+      💎 Universal Prizes
+    </button>
+  </div>
+  
+  <!-- Category Descriptions -->
+  <div class="text-center text-sm text-gray-600 mb-6">
+    <div id="category-description">
+      <span class="bg-gray-100 rounded-lg px-3 py-1">
+        Showing all available prizes - use any tickets to redeem
+      </span>
+    </div>
+  </div>
+</div>
+
+<script>
+// Prize category switching functionality
+document.addEventListener('DOMContentLoaded', function() {
+  const categoryButtons = document.querySelectorAll('[data-category]');
+  const description = document.getElementById('category-description');
+  
+  const descriptions = {
+    'all': 'Showing all available prizes - use any tickets to redeem',
+    'summer-of-making': 'Exclusive prizes for Summer of Making participants',
+    'athena-award': 'Special rewards for Athena Award contributors',
+    'general': 'Universal prizes available to all participants'
+  };
+  
+  categoryButtons.forEach(button => {
+    button.addEventListener('click', function() {
+      if (this.disabled) return;
+      
+      // Update active tab
+      categoryButtons.forEach(btn => btn.classList.remove('active-tab', 'bg-gray-300'));
+      this.classList.add('active-tab', 'bg-gray-300');
+      
+      // Update description
+      const category = this.dataset.category;
+      const color = category === 'summer-of-making' ? 'bg-red-100' : 
+                   category === 'athena-award' ? 'bg-purple-100' :
+                   category === 'general' ? 'bg-blue-100' : 'bg-gray-100';
+      
+      description.innerHTML = `<span class="${color} rounded-lg px-3 py-1">${descriptions[category]}</span>`;
+      
+      // Filter prizes (would need backend support)
+      // For now, just visual feedback
+      console.log('Filtering prizes by category:', category);
+    });
+  });
+});
+</script>
+
+<style>
+.active-tab {
+  @apply bg-gray-300 font-bold;
+}
+</style>

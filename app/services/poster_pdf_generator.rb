@@ -13,15 +13,15 @@ class PosterPdfGenerator
     @poster_template = poster_template
   end
   
-  def generate(quantity)
+  def generate(quantity, campaign:)
     validate_quantity!(quantity)
     
     require "hexapdf"
     require "rqrcode"
     
     qr_ids = @user.next_qr_ids(quantity)
-    pdf_data = create_pdf_with_qr_codes(qr_ids)
-    filename = generate_filename(quantity)
+    pdf_data = create_pdf_with_qr_codes(qr_ids, campaign)
+    filename = generate_filename(quantity, campaign)
     
     { data: pdf_data, filename: filename }
   end
@@ -87,11 +87,12 @@ class PosterPdfGenerator
     end
   end
   
-  def create_pdf_with_qr_codes(qr_ids)
+  def create_pdf_with_qr_codes(qr_ids, campaign)
     final_doc = HexaPDF::Document.new
     
     qr_ids.each do |qr_id|
-      qr_url = "#{@user.referral_url}?qr=#{qr_id}"
+      base_url = @user.referral_url(campaign) # This now returns the full path e.g. /som/refcode
+      qr_url = "#{base_url}?qr=#{qr_id}" # Add qr_id as a query param
       add_page_with_qr_code(final_doc, qr_url)
     end
     
@@ -200,11 +201,12 @@ class PosterPdfGenerator
     end
   end
   
-  def generate_filename(quantity)
+  def generate_filename(quantity, campaign)
+    filename_campaign = campaign.slug || 'poster'
     if quantity == 1
-      "hackclub-summer-2025-#{@user.username}.pdf"
+      "#{filename_campaign}-poster-#{@user.username}.pdf"
     else
-      "hackclub-summer-2025-#{@user.username}-custom-#{quantity}.pdf"
+      "#{filename_campaign}-posters-#{@user.username}-custom-#{quantity}.pdf"
     end
   end
 end
