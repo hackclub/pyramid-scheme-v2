@@ -43,37 +43,83 @@
         </div>
         
         <% if is_active && has_templates %>
-          <!-- Show individual templates -->
-          <div class="space-y-2 mb-3">
+          <!-- Show individual templates with previews -->
+          <div class="space-y-4 mb-3">
             <% templates.each_with_index do |template, index| %>
-              <div class="bg-white border border-<%= colors[:bg] %>-200 rounded-lg p-3">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center">
-                    <div class="w-8 h-8 bg-<%= colors[:bg] %>-100 rounded mr-3 flex items-center justify-center">
-                      <span class="text-xs font-bold text-<%= colors[:text] %>-600"><%= index + 1 %></span>
-                    </div>
+              <div class="bg-white border border-<%= colors[:bg] %>-200 rounded-lg p-4">
+                <div class="grid md:grid-cols-2 gap-4">
+                  <!-- Poster Preview -->
+                  <div class="flex justify-center">
+                    <% if template.pdf.attached? %>
+                      <div class="w-48 h-64 border border-gray-300 rounded-lg overflow-hidden bg-gray-50 flex items-center justify-center">
+                        <% begin %>
+                          <%= image_tag template.pdf.representation(resize_to_limit: [400, 520]), 
+                                class: "w-full h-full object-contain",
+                                alt: "Preview of #{template.filename.present? ? template.filename.split('.').first : 'Template ' + (index + 1).to_s}",
+                                loading: "lazy" %>
+                        <% rescue => e %>
+                          <div class="text-center text-gray-500">
+                            <div class="text-4xl mb-2">📄</div>
+                            <div class="text-sm">Preview unavailable</div>
+                            <div class="text-xs">PDF template</div>
+                          </div>
+                        <% end %>
+                      </div>
+                    <% else %>
+                      <div class="w-48 h-64 border border-gray-300 rounded-lg bg-gray-100 flex items-center justify-center">
+                        <div class="text-center text-gray-500">
+                          <div class="text-4xl mb-2">📄</div>
+                          <div class="text-sm">No template</div>
+                        </div>
+                      </div>
+                    <% end %>
+                  </div>
+                  
+                  <!-- Template Info and Actions -->
+                  <div class="flex flex-col justify-between">
                     <div>
-                      <h5 class="font-medium text-gray-900">
-                        <%= template.filename.present? ? template.filename.split('.').first : "Template #{index + 1}" %>
-                      </h5>
-                      <p class="text-xs text-gray-600">Generate custom posters with your QR code</p>
+                      <div class="flex items-center mb-3">
+                        <div class="w-8 h-8 bg-<%= colors[:bg] %>-100 rounded mr-3 flex items-center justify-center">
+                          <span class="text-xs font-bold text-<%= colors[:text] %>-600"><%= index + 1 %></span>
+                        </div>
+                        <div>
+                          <h5 class="font-medium text-gray-900">
+                            <%= template.filename.present? ? template.filename.split('.').first : "Template #{index + 1}" %>
+                          </h5>
+                          <p class="text-xs text-gray-600">Generate custom posters with your QR code</p>
+                        </div>
+                      </div>
+                      
+                      <div class="text-sm text-gray-600 mb-4">
+                        <p>🎯 Each poster you put up and photograph earns <strong>1 ticket</strong></p>
+                        <p>📱 Includes your personalized QR code for tracking</p>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <% if template.pdf.attached? %>
+                        <%= form_with url: user_dashboard_custom_posters_path, method: :get, local: true, target: "_blank", data: { turbo: false }, class: "space-y-2" do |form| %>
+                          <%= form.hidden_field :poster_template_id, value: template.id %>
+                          
+                          <div class="flex items-center gap-2">
+                            <label class="text-sm font-medium text-gray-700">Quantity:</label>
+                            <%= form.number_field :quantity, 
+                                  value: 1, 
+                                  min: PosterPdfGenerator::MIN_QUANTITY, 
+                                  max: PosterPdfGenerator::MAX_QUANTITY, 
+                                  class: "w-16 px-2 py-1 border border-gray-300 rounded text-center text-sm" %>
+                            <span class="text-xs text-gray-500">(max <%= PosterPdfGenerator::MAX_QUANTITY %>)</span>
+                          </div>
+                          
+                          <%= form.submit "📄 Generate PDF", class: "w-full px-4 py-2 bg-#{colors[:bg]}-600 hover:bg-#{colors[:bg]}-700 text-white font-medium rounded transition-colors" %>
+                        <% end %>
+                      <% else %>
+                        <button disabled class="w-full px-4 py-2 bg-gray-400 text-white font-medium rounded cursor-not-allowed">
+                          No Template Available
+                        </button>
+                      <% end %>
                     </div>
                   </div>
-                  <% if template.pdf.attached? %>
-                    <%= form_with url: user_dashboard_custom_posters_path, method: :get, local: true, target: "_blank", data: { turbo: false }, class: "flex items-center gap-1" do |form| %>
-                      <%= form.hidden_field :poster_template_id, value: template.id %>
-                      <%= form.number_field :quantity, 
-                            value: 1, 
-                            min: PosterPdfGenerator::MIN_QUANTITY, 
-                            max: PosterPdfGenerator::MAX_QUANTITY, 
-                            class: "w-12 px-1 py-1 border border-gray-300 rounded text-center text-xs" %>
-                      <%= form.submit "📄 Generate", class: "px-3 py-1 bg-#{colors[:bg]}-600 hover:bg-#{colors[:bg]}-700 text-white text-xs font-medium rounded transition-colors" %>
-                    <% end %>
-                  <% else %>
-                    <span class="px-3 py-1 bg-gray-400 text-white text-xs font-medium rounded cursor-not-allowed">
-                      No Template
-                    </span>
-                  <% end %>
                 </div>
               </div>
             <% end %>
