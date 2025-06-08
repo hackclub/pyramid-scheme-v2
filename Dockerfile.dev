@@ -11,7 +11,16 @@ RUN apt-get update -qq && apt-get install -y \
   nodejs \
   npm \
   postgresql-client \
+  imagemagick \
+  libmagickwand-dev \
+  zbar-tools \
+  ghostscript \
   && rm -rf /var/lib/apt/lists/*
+
+# Configure ImageMagick to allow PDF processing for tests
+RUN sed -i 's/rights="none" pattern="PDF"/rights="read|write" pattern="PDF"/' /etc/ImageMagick-6/policy.xml || \
+    sed -i 's/<policy domain="coder" rights="none" pattern="PDF"/<policy domain="coder" rights="read|write" pattern="PDF"/' /etc/ImageMagick-6/policy.xml || \
+    echo '<policy domain="coder" rights="read|write" pattern="PDF" />' >> /etc/ImageMagick-6/policy.xml
 
 # Install gems
 COPY Gemfile Gemfile.lock ./
