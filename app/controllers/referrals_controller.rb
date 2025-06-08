@@ -23,7 +23,14 @@ class ReferralsController < ApplicationController
   
   def log_scan(referral_code)
     # Detect source: QR code vs link click
-    source = params[:qr] == '1' ? 'qr_code' : 'link'
+    qr_param = params[:qr]
+    source = qr_param.present? ? 'qr_code' : 'link'
+    
+    # Extract poster ID from QR parameter if it's not just '1'
+    poster_id = nil
+    if qr_param.present? && qr_param != '1'
+      poster_id = qr_param
+    end
     
     # Get referring URL from the request
     referring_url = request.referer
@@ -34,7 +41,8 @@ class ReferralsController < ApplicationController
       request.remote_ip,
       request.user_agent,
       source,
-      referring_url
+      referring_url,
+      poster_id
     )
   rescue => e
     # Log error but don't fail the redirect

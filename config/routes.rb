@@ -19,7 +19,8 @@ Rails.application.routes.draw do
   # Dashboard routes
   get '/dashboard', to: 'dashboard#show', as: :user_dashboard
   get '/dashboard/visit_data', to: 'dashboard#visit_data', as: :user_dashboard_visit_data
-  get '/dashboard/poster', to: 'dashboard#poster', as: :user_dashboard_poster
+  get '/dashboard/custom_posters', to: 'dashboard#custom_posters', as: :user_dashboard_custom_posters
+  get '/dashboard/poster', to: 'dashboard#custom_posters', as: :user_dashboard_poster  # Redirect old route to new one
   get '/dashboard/prizes', to: 'dashboard#prizes', as: :user_dashboard_prizes
   
   # Admin routes

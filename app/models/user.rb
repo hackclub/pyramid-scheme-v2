@@ -81,12 +81,101 @@ class User < ApplicationRecord
     base_url = ENV['BASE_REFERRAL_URL'] || 'http://localhost:3000'
     "#{base_url}/#{referral_code}"
   end
+
+  def next_qr_ids(count)
+    # Start from where we left off, or start from 'a' if this is the first time
+    if last_generated_qr_id.present?
+      current_id = last_generated_qr_id
+    else
+      current_id = nil # Will start with 'a' on first iteration
+    end
+    
+    ids = []
+    count.times do
+      if current_id.nil?
+        current_id = 'a'
+      else
+        current_id = next_sequential_id(current_id)
+      end
+      ids << current_id
+    end
+    
+    # Update the last generated ID
+    update!(last_generated_qr_id: ids.last)
+    
+    ids
+  end
   
   def ticket_balance
     ticket_transactions.approved.sum(:amount) || 0
   end
   
   private
+
+  def next_sequential_id(current_id)
+    # Handle single character progression: a-z, 0-9
+    if current_id.length == 1
+      if current_id == 'z'
+        return '0'
+      elsif current_id == '9'
+        return 'aa'
+      elsif current_id.match?(/[a-y]/)
+        return (current_id.ord + 1).chr
+      else # current_id.match?(/[0-8]/)
+        return (current_id.ord + 1).chr
+      end
+    end
+    
+    # Handle multi-character progression
+    chars = current_id.chars
+    carry = true
+    (chars.length - 1).downto(0) do |i|
+      if carry
+        chars[i] = next_char(chars[i])
+        carry = (chars[i] == 'a') # We wrapped around
+      end
+    end
+    
+    if carry
+      # We need to add a new character at the beginning
+      'a' + chars.join
+    else
+      chars.join
+    end
+  end
+
+  def next_char(char)
+    if char == 'z'
+      'a'
+    elsif char.match?(/[a-y]/)
+      (char.ord + 1).chr
+    elsif char == '9'
+      'a'
+    else # char.match?(/[0-8]/)
+      (char.ord + 1).chr
+    end
+  end
+
+  def next_id_from_number(num)
+    # Base-36 using a-z, 0-9 (lowercase)
+    chars = ('a'..'z').to_a + ('0'..'9').to_a
+    
+    if num < 0
+      return 'a'
+    end
+    
+    result = ""
+    if num == 0
+      return 'a'
+    end
+    
+    while num > 0
+      result = chars[num % 36] + result
+      num = num / 36
+    end
+    
+    result
+  end
   
   def realistic_birth_year
     return unless birthday

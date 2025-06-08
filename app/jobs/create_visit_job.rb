@@ -1,7 +1,7 @@
 class CreateVisitJob < ApplicationJob
   queue_as :default
 
-  def perform(referral_code, ip_address, user_agent, source = 'link', referring_url = nil)
+  def perform(referral_code, ip_address, user_agent, source = 'link', referring_url = nil, poster_id = nil)
     # Skip if this looks like a duplicate (debouncing)
     recent_visit = Visit.where(ip_address: ip_address)
                         .where('created_at > ?', 1.second.ago)
@@ -17,6 +17,21 @@ class CreateVisitJob < ApplicationJob
       source: source,
       referring_url: referring_url
     }
+
+    # Link to poster if poster_id is provided
+    if poster_id.present?
+      poster = Poster.joins(:user)
+                    .where(users: { referral_code: referral_code })
+                    .where(poster_id: poster_id)
+                    .first
+      
+      if poster
+        visit_attributes[:poster_id] = poster.id
+        Rails.logger.info "Linked visit to poster #{poster.id} (poster_id: #{poster_id})"
+      else
+        Rails.logger.warn "No poster found for referral_code: #{referral_code}, poster_id: #{poster_id}"
+      end
+    end
 
     # Add geocoding data for public IPs
     unless private_ip?(ip_address)

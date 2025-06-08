@@ -1,6 +1,7 @@
 class Poster < ApplicationRecord
   belongs_to :user
   has_one_attached :image
+  has_many :visits, dependent: :nullify
   
   validates :latitude, :longitude, presence: true, numericality: true
   validates :status, inclusion: { in: %w[pending approved rejected] }
