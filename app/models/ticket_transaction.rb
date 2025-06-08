@@ -1,6 +1,7 @@
 class TicketTransaction < ApplicationRecord
   belongs_to :user
   belongs_to :approved_by, class_name: 'User', optional: true
+  belongs_to :campaign, optional: true
   
   enum :status, { 
     pending: 'pending', 

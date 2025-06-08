@@ -1,5 +1,7 @@
 class Poster < ApplicationRecord
   belongs_to :user
+  belongs_to :campaign, optional: true
+  belongs_to :poster_template, optional: true
   has_one_attached :image
   has_many :visits, dependent: :nullify
   

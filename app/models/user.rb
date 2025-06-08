@@ -106,8 +106,20 @@ class User < ApplicationRecord
     ids
   end
   
-  def ticket_balance
-    ticket_transactions.approved.sum(:amount) || 0
+  def ticket_balance(campaign = nil)
+    scope = ticket_transactions.approved
+    scope = scope.where(campaign: campaign) if campaign
+    scope.sum(:amount) || 0
+  end
+  
+  def campaign_ticket_balance(campaign)
+    ticket_balance(campaign)
+  end
+  
+  def campaigns_with_activity
+    Campaign.joins(:ticket_transactions)
+           .where(ticket_transactions: { user: self, status: 'approved' })
+           .distinct
   end
   
   private

@@ -1,0 +1,192 @@
+<%= render 'admin/navbar' %>
+
+<!-- Header -->
+<div class="flex justify-between items-center mb-6">
+  <div>
+    <div class="flex items-center mb-2">
+      <%= link_to admin_campaigns_path, 
+            class: "inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700 mr-4" do %>
+        ← Back to Campaigns
+      <% end %>
+      <% if @campaign %>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+          <%= @campaign.name %>
+        </span>
+      <% end %>
+    </div>
+    <h1 class="text-3xl font-bold text-gray-900">
+      <% if @campaign %>
+        <%= @campaign.name %> Poster Templates
+      <% else %>
+        All Poster Templates
+      <% end %>
+    </h1>
+    <p class="text-gray-600 mt-2">Manage uploadable poster templates with QR code positioning</p>
+  </div>
+  <% if @campaign %>
+    <%= link_to new_admin_campaign_poster_template_path(@campaign), 
+          class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+      <span class="mr-2">➕</span>New Template
+    <% end %>
+  <% end %>
+</div>
+
+<!-- Templates List -->
+<div class="bg-white shadow-sm rounded-lg border">
+  <div class="px-6 py-4 border-b border-gray-200">
+    <h3 class="text-lg font-medium text-gray-900">
+      <% if @campaign %>
+        Templates for <%= @campaign.name %>
+      <% else %>
+        All Templates by Campaign
+      <% end %>
+    </h3>
+  </div>
+  
+  <% if @poster_templates.present? %>
+    <div class="divide-y divide-gray-200">
+      <% @poster_templates.each do |template| %>
+        <div class="px-6 py-4 hover:bg-gray-50">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+              <!-- Template PDF Preview -->
+              <div class="flex-shrink-0">
+                <% if template.pdf.attached? %>
+                  <%= link_to admin_campaign_poster_template_path(@campaign, template), 
+                        target: "_blank",
+                        class: "block" do %>
+                    <%= image_tag thumbnail_admin_campaign_poster_template_path(@campaign, template), 
+                          class: "h-20 w-16 object-cover rounded border shadow-sm hover:shadow-md transition-shadow",
+                          alt: "Template preview",
+                          onerror: "this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iMTAwIiB2aWV3Qm94PSIwIDAgODAgMTAwIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSI4MCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiNGM0Y0RjYiLz48dGV4dCB4PSI0MCIgeT0iNDUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIyNCIgZmlsbD0iIzlDQTNBRiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+8J+ThDwvdGV4dD48dGV4dCB4PSI0MCIgeT0iNjUiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIxMCIgZmlsbD0iIzlDQTNBRiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+RmlsZTwvdGV4dD48L3N2Zz4='" %>
+                  <% end %>
+                <% else %>
+                  <div class="h-20 w-16 bg-gray-100 rounded border flex items-center justify-center">
+                    <span class="text-gray-400 text-xs">No File</span>
+                  </div>
+                <% end %>
+              </div>
+              
+              <!-- Template Details -->
+              <div class="flex-1">
+                <h4 class="text-lg font-medium text-gray-900">
+                  <% if template.pdf.attached? %>
+                    <%= template.pdf.filename.to_s.truncate(30) %>
+                  <% else %>
+                    Untitled Template
+                  <% end %>
+                  <% unless template.active? %>
+                    <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 ml-2">
+                      Inactive
+                    </span>
+                  <% end %>
+                </h4>
+                <% unless @campaign %>
+                  <p class="text-sm font-medium text-purple-600"><%= template.campaign.name %></p>
+                <% end %>
+                <div class="flex items-center space-x-4 mt-2 text-sm text-gray-500">
+                  <span>QR Position: <%= template.qr_x %>, <%= template.qr_y %></span>
+                  <span>QR Size: <%= template.qr_width %>px</span>
+                  <span><%= Poster.where(poster_template: template).count %> posters</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="flex items-center space-x-2 ml-4">
+              <%= link_to edit_admin_campaign_poster_template_path(@campaign, template),
+                    class: "inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+                <span class="mr-1">✏️</span>Edit
+              <% end %>
+              
+              <%= link_to toggle_admin_campaign_poster_template_path(@campaign, template),
+                    method: :patch,
+                    data: { 
+                      confirm: "Are you sure you want to #{template.active? ? 'deactivate' : 'activate'} this template?",
+                      turbo_method: :patch
+                    },
+                    class: "inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+                <span class="mr-1"><%= template.active? ? '⏸️' : '▶️' %></span>
+                <%= template.active? ? 'Deactivate' : 'Activate' %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="px-6 py-12 text-center">
+      <div class="text-4xl mb-4">📋</div>
+      <h3 class="text-lg font-medium text-gray-900 mb-2">
+        <% if @campaign %>
+          No templates for this campaign yet
+        <% else %>
+          No templates found
+        <% end %>
+      </h3>
+      <p class="text-gray-600 mb-4">
+        <% if @campaign %>
+          Create poster templates that users can customize with their referral codes.
+        <% else %>
+          Create campaigns first, then add poster templates to them.
+        <% end %>
+      </p>
+      <% if @campaign %>
+        <%= link_to new_admin_campaign_poster_template_path(@campaign),
+              class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+          <span class="mr-2">➕</span>Create Template
+        <% end %>
+      <% else %>
+        <%= link_to admin_campaigns_path,
+              class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+          <span class="mr-2">🚀</span>Manage Campaigns
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<!-- Quick Stats -->
+<% if @poster_templates.present? %>
+  <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="bg-white rounded-lg shadow-sm border p-6">
+      <div class="flex items-center">
+        <div class="flex-shrink-0">
+          <span class="text-2xl">📋</span>
+        </div>
+        <div class="ml-4">
+          <p class="text-sm font-medium text-gray-500">
+            <% if @campaign %>Templates in Campaign<% else %>Total Templates<% end %>
+          </p>
+          <p class="text-2xl font-semibold text-gray-900"><%= @poster_templates.count %></p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-sm border p-6">
+      <div class="flex items-center">
+        <div class="flex-shrink-0">
+          <span class="text-2xl">📱</span>
+        </div>
+        <div class="ml-4">
+          <p class="text-sm font-medium text-gray-500">Posters Created</p>
+          <p class="text-2xl font-semibold text-gray-900">
+            <%= Poster.joins(:poster_template).where(poster_templates: { id: @poster_templates.map(&:id) }).count %>
+          </p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-sm border p-6">
+      <div class="flex items-center">
+        <div class="flex-shrink-0">
+          <span class="text-2xl">✅</span>
+        </div>
+        <div class="ml-4">
+          <p class="text-sm font-medium text-gray-500">Active Templates</p>
+          <p class="text-2xl font-semibold text-gray-900"><%= @poster_templates.where(active: true).count %></p>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

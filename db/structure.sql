@@ -209,6 +209,77 @@ CREATE TABLE public.ar_internal_metadata (
 
 
 --
+-- Name: campaigns; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.campaigns (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    slug character varying NOT NULL,
+    redirect_url character varying NOT NULL,
+    active boolean DEFAULT true,
+    start_date date,
+    end_date date,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: campaigns_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.campaigns_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: campaigns_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.campaigns_id_seq OWNED BY public.campaigns.id;
+
+
+--
+-- Name: poster_templates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.poster_templates (
+    id bigint NOT NULL,
+    campaign_id bigint NOT NULL,
+    active boolean DEFAULT true,
+    qr_x integer NOT NULL,
+    qr_y integer NOT NULL,
+    qr_width integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: poster_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.poster_templates_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: poster_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.poster_templates_id_seq OWNED BY public.poster_templates.id;
+
+
+--
 -- Name: posters; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -219,7 +290,6 @@ CREATE TABLE public.posters (
     longitude numeric(10,6),
     location_description text,
     status character varying DEFAULT 'pending'::character varying,
-    description text,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     indoor_outdoor character varying,
@@ -233,7 +303,9 @@ CREATE TABLE public.posters (
     state character varying,
     country character varying,
     location public.geometry(Point,4326),
-    poster_id character varying
+    poster_id character varying,
+    campaign_id bigint,
+    poster_template_id bigint
 );
 
 
@@ -270,7 +342,9 @@ CREATE TABLE public.prizes (
     active boolean DEFAULT true NOT NULL,
     "position" integer NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    campaign_id bigint,
+    campaign_exclusive boolean DEFAULT false
 );
 
 
@@ -685,7 +759,8 @@ CREATE TABLE public.ticket_transactions (
     approved_by_id bigint,
     approved_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    campaign_id bigint
 );
 
 
@@ -771,7 +846,8 @@ CREATE TABLE public.visits (
     geocoded_at timestamp(6) without time zone,
     source character varying DEFAULT 'link'::character varying NOT NULL,
     referring_url text,
-    poster_id bigint
+    poster_id bigint,
+    campaign_id bigint
 );
 
 
@@ -794,6 +870,20 @@ ALTER TABLE ONLY public.active_storage_blobs ALTER COLUMN id SET DEFAULT nextval
 --
 
 ALTER TABLE ONLY public.active_storage_variant_records ALTER COLUMN id SET DEFAULT nextval('public.active_storage_variant_records_id_seq'::regclass);
+
+
+--
+-- Name: campaigns id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.campaigns ALTER COLUMN id SET DEFAULT nextval('public.campaigns_id_seq'::regclass);
+
+
+--
+-- Name: poster_templates id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.poster_templates ALTER COLUMN id SET DEFAULT nextval('public.poster_templates_id_seq'::regclass);
 
 
 --
@@ -934,11 +1024,27 @@ ALTER TABLE ONLY public.ar_internal_metadata
 
 
 --
+-- Name: campaigns campaigns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.campaigns
+    ADD CONSTRAINT campaigns_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: visits new_scans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.visits
     ADD CONSTRAINT new_scans_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: poster_templates poster_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.poster_templates
+    ADD CONSTRAINT poster_templates_pkey PRIMARY KEY (id);
 
 
 --
@@ -1098,10 +1204,52 @@ CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.ac
 
 
 --
+-- Name: index_campaigns_on_active; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_campaigns_on_active ON public.campaigns USING btree (active);
+
+
+--
+-- Name: index_campaigns_on_slug; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_campaigns_on_slug ON public.campaigns USING btree (slug);
+
+
+--
+-- Name: index_poster_templates_on_campaign_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_poster_templates_on_campaign_id ON public.poster_templates USING btree (campaign_id);
+
+
+--
+-- Name: index_poster_templates_on_campaign_id_and_active; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_poster_templates_on_campaign_id_and_active ON public.poster_templates USING btree (campaign_id, active);
+
+
+--
+-- Name: index_posters_on_campaign_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_posters_on_campaign_id ON public.posters USING btree (campaign_id);
+
+
+--
 -- Name: index_posters_on_location; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX index_posters_on_location ON public.posters USING gist (location);
+
+
+--
+-- Name: index_posters_on_poster_template_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_posters_on_poster_template_id ON public.posters USING btree (poster_template_id);
 
 
 --
@@ -1116,6 +1264,13 @@ CREATE INDEX index_posters_on_user_id ON public.posters USING btree (user_id);
 --
 
 CREATE INDEX index_prizes_on_active ON public.prizes USING btree (active);
+
+
+--
+-- Name: index_prizes_on_campaign_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_prizes_on_campaign_id ON public.prizes USING btree (campaign_id);
 
 
 --
@@ -1329,6 +1484,13 @@ CREATE INDEX index_ticket_transactions_on_approved_by_id ON public.ticket_transa
 
 
 --
+-- Name: index_ticket_transactions_on_campaign_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_ticket_transactions_on_campaign_id ON public.ticket_transactions USING btree (campaign_id);
+
+
+--
 -- Name: index_ticket_transactions_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1354,6 +1516,13 @@ CREATE UNIQUE INDEX index_users_on_referral_code ON public.users USING btree (re
 --
 
 CREATE UNIQUE INDEX index_users_on_username ON public.users USING btree (username);
+
+
+--
+-- Name: index_visits_on_campaign_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_visits_on_campaign_id ON public.visits USING btree (campaign_id);
 
 
 --
@@ -1413,6 +1582,14 @@ CREATE INDEX index_visits_on_source ON public.visits USING btree (source);
 
 
 --
+-- Name: posters fk_rails_0bb8ed7bdc; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.posters
+    ADD CONSTRAINT fk_rails_0bb8ed7bdc FOREIGN KEY (poster_template_id) REFERENCES public.poster_templates(id);
+
+
+--
 -- Name: solid_queue_recurring_executions fk_rails_318a5533ed; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1442,6 +1619,14 @@ ALTER TABLE ONLY public.solid_queue_blocked_executions
 
 ALTER TABLE ONLY public.visits
     ADD CONSTRAINT fk_rails_6d03e25969 FOREIGN KEY (poster_id) REFERENCES public.posters(id);
+
+
+--
+-- Name: poster_templates fk_rails_7ec00cdd8c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.poster_templates
+    ADD CONSTRAINT fk_rails_7ec00cdd8c FOREIGN KEY (campaign_id) REFERENCES public.campaigns(id);
 
 
 --
@@ -1477,6 +1662,30 @@ ALTER TABLE ONLY public.solid_queue_claimed_executions
 
 
 --
+-- Name: visits fk_rails_9de77d63d6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.visits
+    ADD CONSTRAINT fk_rails_9de77d63d6 FOREIGN KEY (campaign_id) REFERENCES public.campaigns(id);
+
+
+--
+-- Name: prizes fk_rails_a8f91877d2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.prizes
+    ADD CONSTRAINT fk_rails_a8f91877d2 FOREIGN KEY (campaign_id) REFERENCES public.campaigns(id);
+
+
+--
+-- Name: posters fk_rails_a94fb4be34; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.posters
+    ADD CONSTRAINT fk_rails_a94fb4be34 FOREIGN KEY (campaign_id) REFERENCES public.campaigns(id);
+
+
+--
 -- Name: active_storage_attachments fk_rails_c3b3935057; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1501,6 +1710,14 @@ ALTER TABLE ONLY public.ticket_transactions
 
 
 --
+-- Name: ticket_transactions fk_rails_ddff1b5306; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ticket_transactions
+    ADD CONSTRAINT fk_rails_ddff1b5306 FOREIGN KEY (campaign_id) REFERENCES public.campaigns(id);
+
+
+--
 -- Name: posters fk_rails_f1941d801b; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1515,6 +1732,15 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250608163815'),
+('20250608163548'),
+('20250608160132'),
+('20250608154015'),
+('20250608154006'),
+('20250608153956'),
+('20250608153938'),
+('20250608153902'),
+('20250608153829'),
 ('20250607153020'),
 ('20250607152733'),
 ('20250607152729'),

@@ -1,6 +1,7 @@
 require_relative 'admin_constraint'
 
 Rails.application.routes.draw do
+
   # Poster routes
   get '/posters/queue', to: 'posters#new_queue', as: :new_poster_queue
   resources :posters, only: [:index, :new, :create, :show]
@@ -41,6 +42,25 @@ Rails.application.routes.draw do
   post '/admin/suggest_emoji', to: 'admin#suggest_emoji', as: :admin_suggest_emoji
   get '/admin/users', to: 'admin#users', as: :admin_users
   get '/admin/analytics', to: 'admin#analytics', as: :admin_analytics
+  
+  # Campaign Management
+  namespace :admin do
+    resources :campaigns do
+      member do
+        patch :toggle
+      end
+      resources :poster_templates, path: 'templates' do
+        member do
+          patch :toggle
+          get :thumbnail
+          patch :update_filename
+        end
+        collection do
+          post :preview
+        end
+      end
+    end
+  end
   
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

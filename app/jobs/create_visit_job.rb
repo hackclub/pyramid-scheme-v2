@@ -1,7 +1,7 @@
 class CreateVisitJob < ApplicationJob
   queue_as :default
 
-  def perform(referral_code, ip_address, user_agent, source = 'link', referring_url = nil, poster_id = nil)
+  def perform(referral_code, ip_address, user_agent, source = 'link', referring_url = nil, poster_id = nil, campaign_id = nil)
     # Skip if this looks like a duplicate (debouncing)
     recent_visit = Visit.where(ip_address: ip_address)
                         .where('created_at > ?', 1.second.ago)
@@ -15,7 +15,8 @@ class CreateVisitJob < ApplicationJob
       ip_address: ip_address,
       user_agent: user_agent,
       source: source,
-      referring_url: referring_url
+      referring_url: referring_url,
+      campaign_id: campaign_id
     }
 
     # Link to poster if poster_id is provided

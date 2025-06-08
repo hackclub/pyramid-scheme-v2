@@ -1,0 +1,30 @@
+class Campaign < ApplicationRecord
+  has_many :poster_templates, dependent: :destroy
+  has_many :posters, dependent: :nullify
+  has_many :ticket_transactions, dependent: :nullify
+  has_many :prizes, dependent: :nullify
+  has_many :visits, dependent: :nullify
+  
+  validates :name, presence: true
+  validates :slug, presence: true, uniqueness: true, format: { with: /\A[a-z0-9-]+\z/ }
+  validates :redirect_url, presence: true, format: { with: URI::DEFAULT_PARSER.make_regexp(%w[http https]) }
+  
+  scope :active, -> { where(active: true) }
+  scope :current, -> { where('start_date <= ? AND (end_date IS NULL OR end_date >= ?)', Date.current, Date.current) }
+  
+  before_validation :generate_slug, if: -> { slug.blank? && name.present? }
+  
+  def active_and_current?
+    active? && (start_date.nil? || start_date <= Date.current) && (end_date.nil? || end_date >= Date.current)
+  end
+  
+  def to_param
+    slug
+  end
+  
+  private
+  
+  def generate_slug
+    self.slug = name.downcase.gsub(/[^a-z0-9]+/, '-').gsub(/^-|-$/, '')
+  end
+end

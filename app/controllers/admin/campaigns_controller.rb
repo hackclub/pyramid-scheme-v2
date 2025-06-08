@@ -1,0 +1,61 @@
+class Admin::CampaignsController < ApplicationController
+  before_action :require_admin
+  before_action :set_campaign, only: [:edit, :update, :toggle, :destroy]
+  
+  def index
+    @campaigns = Campaign.order(:name)
+  end
+  
+  def new
+    @campaign = Campaign.new
+  end
+  
+  def create
+    @campaign = Campaign.new(campaign_params)
+    
+    if @campaign.save
+      redirect_to admin_campaigns_path, notice: 'Campaign created successfully!'
+    else
+      render :new
+    end
+  end
+  
+  def edit
+  end
+  
+  def update
+    if @campaign.update(campaign_params)
+      redirect_to admin_campaigns_path, notice: 'Campaign updated successfully!'
+    else
+      render :edit
+    end
+  end
+  
+  def toggle
+    @campaign.update!(active: !@campaign.active)
+    
+    status = @campaign.active? ? 'activated' : 'deactivated'
+    redirect_to admin_campaigns_path, notice: "Campaign #{status} successfully!"
+  end
+  
+  def destroy
+    @campaign.destroy!
+    redirect_to admin_campaigns_path, notice: "Campaign deleted successfully!"
+  end
+  
+  private
+  
+  def require_admin
+    unless admin_user?
+      redirect_to root_path, alert: "Access denied. Admin privileges required."
+    end
+  end
+  
+  def set_campaign
+    @campaign = Campaign.find_by!(slug: params[:id])
+  end
+  
+  def campaign_params
+    params.require(:campaign).permit(:name, :slug, :redirect_url, :active, :start_date, :end_date)
+  end
+end

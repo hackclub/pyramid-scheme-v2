@@ -42,6 +42,7 @@ class AdminController < ApplicationController
     # Award tickets for approved poster
     TicketTransaction.create!(
       user: @poster.user,
+      campaign: @poster.campaign,
       amount: 1,
       description: "Poster approved: #{@poster.id}",
       transaction_type: 'poster',
@@ -258,6 +259,16 @@ class AdminController < ApplicationController
     alerts
   end
   
+
+  
+
+
+  private
+
+
+  
+
+
   def prize_params
     params.require(:prize).permit(:name, :description, :cost, :emoji, :country_restrictions, :active, :position, :image)
   end

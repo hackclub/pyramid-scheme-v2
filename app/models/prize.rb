@@ -1,5 +1,6 @@
 class Prize < ApplicationRecord
   has_one_attached :image
+  belongs_to :campaign, optional: true
   
   validates :name, presence: true
   validates :cost, presence: true, numericality: { greater_than: 0 }

@@ -11,17 +11,49 @@ class ReferralsController < ApplicationController
       return
     end
     
-    # Log the scan
-    log_scan(@referral_code)
+    # Determine campaign and poster for this referral
+    campaign = determine_campaign
+    poster = determine_poster
     
-    # Redirect to event URL with ref parameter
-    event_redirect_url = "#{event_url}?ref=#{@referral_code}"
-    redirect_to event_redirect_url, allow_other_host: true, status: :found
+    # Log the scan with campaign info
+    log_scan(@referral_code, campaign, poster)
+    
+    # Redirect to campaign-specific URL or default event URL
+    redirect_url = determine_redirect_url(campaign)
+    redirect_to redirect_url, allow_other_host: true, status: :found
   end
   
   private
   
-  def log_scan(referral_code)
+  def determine_campaign
+    # Try to get campaign from URL parameter first
+    campaign_param = params[:c] || params[:campaign]
+    if campaign_param.present?
+      return Campaign.find_by(id: campaign_param) || Campaign.find_by(slug: campaign_param)
+    end
+    
+    # If no campaign parameter, try to determine from poster
+    poster = determine_poster
+    return poster&.campaign if poster&.campaign
+    
+    nil
+  end
+  
+  def determine_poster
+    # Extract poster ID from QR parameter
+    qr_param = params[:qr]
+    return nil unless qr_param.present? && qr_param != '1'
+    
+    # Find poster by QR ID
+    Poster.find_by(qr_id: qr_param)
+  end
+  
+  def determine_redirect_url(campaign)
+    base_url = campaign&.redirect_url || event_url
+    "#{base_url}?ref=#{@referral_code}"
+  end
+  
+  def log_scan(referral_code, campaign = nil, poster = nil)
     # Detect source: QR code vs link click
     qr_param = params[:qr]
     source = qr_param.present? ? 'qr_code' : 'link'
@@ -42,7 +74,8 @@ class ReferralsController < ApplicationController
       request.user_agent,
       source,
       referring_url,
-      poster_id
+      poster_id,
+      campaign&.id
     )
   rescue => e
     # Log error but don't fail the redirect

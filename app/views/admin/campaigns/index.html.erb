@@ -1,0 +1,163 @@
+<%= render 'admin/navbar' %>
+
+<!-- Campaigns Header -->
+<div class="flex justify-between items-center mb-6">
+  <div>
+    <h1 class="text-3xl font-bold text-gray-900">Campaign Management</h1>
+    <p class="text-gray-600 mt-2">Manage referral campaigns and poster templates</p>
+  </div>
+  <%= link_to new_admin_campaign_path, 
+        class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+    <span class="mr-2">➕</span>New Campaign
+  <% end %>
+</div>
+
+<!-- Campaigns List -->
+<div class="bg-white shadow-sm rounded-lg border">
+  <div class="px-6 py-4 border-b border-gray-200">
+    <h3 class="text-lg font-medium text-gray-900">Active Campaigns</h3>
+  </div>
+  
+  <% if @campaigns&.present? %>
+    <div class="divide-y divide-gray-200">
+      <% @campaigns.each do |campaign| %>
+        <div class="px-6 py-4 hover:bg-gray-50">
+          <div class="flex items-center justify-between">
+            <div class="flex-1">
+              <div class="flex items-center">
+                <div class="flex-1">
+                  <h4 class="text-lg font-medium text-gray-900">
+                    <%= campaign.name %>
+                    <% unless campaign.active? %>
+                      <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800 ml-2">
+                        Inactive
+                      </span>
+                    <% end %>
+                  </h4>
+                  <p class="text-sm text-gray-600 mt-1">
+                    <strong>Slug:</strong> <%= campaign.slug %> • 
+                    <strong>Redirect:</strong> <%= campaign.redirect_url %>
+                  </p>
+                  <div class="flex items-center space-x-4 mt-2 text-sm text-gray-500">
+                    <% if campaign.start_date %>
+                      <span>Start: <%= campaign.start_date.strftime("%b %d, %Y") %></span>
+                    <% end %>
+                    <% if campaign.end_date %>
+                      <span>End: <%= campaign.end_date.strftime("%b %d, %Y") %></span>
+                    <% end %>
+                    <span><%= campaign.poster_templates.count %> templates</span>
+                    </div>
+                      
+                   <!-- Poster Templates Preview -->
+                   <% if campaign.poster_templates.any? %>
+                     <div class="mt-4">
+                       <p class="text-xs font-medium text-gray-500 mb-2">Template Previews:</p>
+                       <div class="flex flex-wrap gap-2">
+                         <% campaign.poster_templates.active.limit(6).each do |template| %>
+                           <% if template.pdf.attached? %>
+                             <div class="relative group">
+                               <%= link_to rails_blob_path(template.pdf, disposition: "inline"), 
+                                     target: "_blank", 
+                                     class: "block" do %>
+                                 <%= image_tag template.pdf.representation(resize_to_fill: [80, 100]),
+                                       class: "w-20 h-24 object-cover rounded border shadow-sm hover:shadow-md transition-shadow cursor-pointer",
+                                       loading: "lazy",
+                                       alt: template.filename %>
+                               <% end %>
+                               <!-- Tooltip on hover -->
+                               <div class="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-full bg-black text-white text-xs rounded py-1 px-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 whitespace-nowrap pointer-events-none">
+                                 <%= template.filename %> - Click to view PDF
+                               </div>
+                             </div>
+                           <% end %>
+                         <% end %>
+                         
+                         <% if campaign.poster_templates.active.count > 6 %>
+                           <div class="w-20 h-24 bg-gray-100 rounded border flex items-center justify-center text-xs text-gray-500 font-medium">
+                             +<%= campaign.poster_templates.active.count - 6 %> more
+                           </div>
+                         <% end %>
+                       </div>
+                     </div>
+                   <% end %>
+                 </div>
+              </div>
+            </div>
+            
+            <div class="flex items-center space-x-2 ml-4">
+              <%= link_to admin_campaign_poster_templates_path(campaign),
+                    class: "inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+                <span class="mr-1">📋</span>Templates
+              <% end %>
+              
+              <%= link_to edit_admin_campaign_path(campaign),
+                    class: "inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+                <span class="mr-1">✏️</span>Edit
+              <% end %>
+              
+              <%= link_to toggle_admin_campaign_path(campaign),
+                    method: :patch,
+                    data: { 
+                      confirm: "Are you sure you want to #{campaign.active? ? 'deactivate' : 'activate'} this campaign?",
+                      turbo_method: :patch
+                    },
+                    class: "inline-flex items-center px-3 py-1 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+                <span class="mr-1"><%= campaign.active? ? '⏸️' : '▶️' %></span>
+                <%= campaign.active? ? 'Deactivate' : 'Activate' %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="px-6 py-12 text-center">
+      <div class="text-4xl mb-4">🚀</div>
+      <h3 class="text-lg font-medium text-gray-900 mb-2">No campaigns yet</h3>
+      <p class="text-gray-600 mb-4">Create your first campaign to start organizing referral programs.</p>
+      <%= link_to new_admin_campaign_path,
+            class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+        <span class="mr-2">➕</span>Create Campaign
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<!-- Quick Stats -->
+<div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+  <div class="bg-white rounded-lg shadow-sm border p-6">
+    <div class="flex items-center">
+      <div class="flex-shrink-0">
+        <span class="text-2xl">🚀</span>
+      </div>
+      <div class="ml-4">
+        <p class="text-sm font-medium text-gray-500">Total Campaigns</p>
+        <p class="text-2xl font-semibold text-gray-900"><%= @campaigns&.count || 0 %></p>
+      </div>
+    </div>
+  </div>
+  
+  <div class="bg-white rounded-lg shadow-sm border p-6">
+    <div class="flex items-center">
+      <div class="flex-shrink-0">
+        <span class="text-2xl">📋</span>
+      </div>
+      <div class="ml-4">
+        <p class="text-sm font-medium text-gray-500">Total Templates</p>
+        <p class="text-2xl font-semibold text-gray-900"><%= PosterTemplate.count %></p>
+      </div>
+    </div>
+  </div>
+  
+  <div class="bg-white rounded-lg shadow-sm border p-6">
+    <div class="flex items-center">
+      <div class="flex-shrink-0">
+        <span class="text-2xl">✅</span>
+      </div>
+      <div class="ml-4">
+        <p class="text-sm font-medium text-gray-500">Active Campaigns</p>
+        <p class="text-2xl font-semibold text-gray-900"><%= @campaigns&.select(&:active?)&.count || 0 %></p>
+      </div>
+    </div>
+  </div>
+</div>

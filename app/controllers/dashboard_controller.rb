@@ -7,6 +7,11 @@ class DashboardController < ApplicationController
     @visits = current_user.visits.includes(:user).recent.limit(20)
     @visit_stats = calculate_visit_stats
     @next_prize = calculate_next_prize(@visit_stats[:total_tickets])
+    
+    # Campaign-specific data
+    @campaigns_with_activity = current_user.campaigns_with_activity.includes(:poster_templates)
+    @campaign_stats = calculate_campaign_stats
+    
     @all_prizes = Rails.cache.fetch("active_prizes_display", expires_in: 1.hour) do
       Prize.active.ordered_by_cost.includes(image_attachment: :blob).to_a
     end
@@ -36,16 +41,26 @@ class DashboardController < ApplicationController
     @user = current_user
     @visit_stats = calculate_visit_stats
     @total_tickets = @user.ticket_balance
+    @campaigns_with_activity = current_user.campaigns_with_activity
+    @campaign_stats = calculate_campaign_stats
     
-    # Get all active prizes
-    @all_prizes = Rails.cache.fetch("active_prizes_display", expires_in: 1.hour) do
-      Prize.active.ordered_by_cost.includes(image_attachment: :blob).to_a
-    end
+    # Get available prizes (global + user's campaign-specific)
+    user_campaigns = current_user.campaigns_with_activity
+    @all_prizes = Prize.active
+                       .where(campaign: [nil] + user_campaigns.pluck(:id))
+                       .ordered_by_cost
+                       .includes(:campaign, image_attachment: :blob)
+                       .to_a
     
-    # Organize prizes by affordability
-    @affordable_prizes = @all_prizes.select { |prize| prize.cost <= @total_tickets }
-    @almost_there_prizes = @all_prizes.select { |prize| prize.cost > @total_tickets && prize.cost <= @total_tickets + 10 }
-    @dream_prizes = @all_prizes.select { |prize| prize.cost > @total_tickets + 10 }
+    # Group prizes by campaign
+    @global_prizes = @all_prizes.select { |prize| prize.campaign_id.nil? }
+    @campaign_prizes = @all_prizes.select { |prize| prize.campaign_id.present? }
+                                  .group_by(&:campaign)
+    
+    # Organize global prizes by affordability
+    @affordable_prizes = @global_prizes.select { |prize| prize.cost <= @total_tickets }
+    @almost_there_prizes = @global_prizes.select { |prize| prize.cost > @total_tickets && prize.cost <= @total_tickets + 10 }
+    @dream_prizes = @global_prizes.select { |prize| prize.cost > @total_tickets + 10 }
     
     # Calculate summary stats
     @affordable_count = @affordable_prizes.count
@@ -55,6 +70,7 @@ class DashboardController < ApplicationController
 
   def custom_posters
     quantity = params[:quantity].to_i
+    poster_template_id = params[:poster_template_id]
     
     unless PosterPdfGenerator.valid_quantity?(quantity)
       redirect_to user_dashboard_path, alert: PosterPdfGenerator.validation_message
@@ -64,7 +80,17 @@ class DashboardController < ApplicationController
     Rails.logger.info "=== PDF generation started for quantity: #{quantity} ==="
     
     begin
-      generator = PosterPdfGenerator.new(current_user)
+      # Find poster template if specified
+      poster_template = nil
+      if poster_template_id.present?
+        poster_template = PosterTemplate.active.find_by(id: poster_template_id)
+        unless poster_template
+          redirect_to user_dashboard_path, alert: "Invalid poster template selected."
+          return
+        end
+      end
+      
+      generator = PosterPdfGenerator.new(current_user, poster_template: poster_template)
       result = generator.generate(quantity)
       
       Rails.logger.info "=== PDF generation completed, sending #{result[:data].length} bytes ==="
@@ -117,6 +143,26 @@ class DashboardController < ApplicationController
                           .reverse
                           .first(5)
     }
+  end
+
+  def calculate_campaign_stats
+    stats = {}
+    
+    current_user.campaigns_with_activity.each do |campaign|
+      campaign_visits = current_user.visits.where(campaign: campaign)
+      campaign_tickets = current_user.ticket_balance(campaign)
+      campaign_posters = current_user.posters.where(campaign: campaign)
+      
+      stats[campaign.id] = {
+        campaign: campaign,
+        tickets_earned: campaign_tickets,
+        visits_generated: campaign_visits.count,
+        posters_created: campaign_posters.count,
+        recent_activity: campaign_visits.where("created_at > ?", 1.week.ago).count
+      }
+    end
+    
+    stats
   end
 
   def calculate_next_prize(total_tickets)

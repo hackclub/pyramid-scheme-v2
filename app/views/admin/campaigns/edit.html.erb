@@ -1,0 +1,136 @@
+<%= render 'admin/navbar' %>
+
+<div class="max-w-2xl mx-auto">
+  <!-- Header -->
+  <div class="mb-6">
+    <div class="flex items-center mb-4">
+      <%= link_to admin_campaigns_path, 
+            class: "inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700" do %>
+        ← Back to Campaigns
+      <% end %>
+    </div>
+    <h1 class="text-3xl font-bold text-gray-900">Edit Campaign</h1>
+    <p class="text-gray-600 mt-2">Update campaign settings and configuration</p>
+  </div>
+
+  <!-- Form -->
+  <div class="bg-white shadow-sm rounded-lg border">
+    <div class="px-6 py-4 border-b border-gray-200">
+      <h3 class="text-lg font-medium text-gray-900">Campaign Details</h3>
+    </div>
+    
+    <div class="px-6 py-6">
+      <%= form_with model: [:admin, @campaign], local: true, class: "space-y-6" do |form| %>
+        <% if @campaign.errors.any? %>
+          <div class="rounded-md bg-red-50 p-4">
+            <div class="flex">
+              <div class="flex-shrink-0">
+                <span class="text-red-400">⚠️</span>
+              </div>
+              <div class="ml-3">
+                <h3 class="text-sm font-medium text-red-800">
+                  <%= pluralize(@campaign.errors.count, "error") %> prohibited this campaign from being saved:
+                </h3>
+                <div class="mt-2 text-sm text-red-700">
+                  <ul class="list-disc pl-5 space-y-1">
+                    <% @campaign.errors.full_messages.each do |message| %>
+                      <li><%= message %></li>
+                    <% end %>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+
+        <div>
+          <%= form.label :name, class: "block text-sm font-medium text-gray-700" %>
+          <%= form.text_field :name, 
+                class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+          <p class="mt-2 text-sm text-gray-500">A descriptive name for this campaign</p>
+        </div>
+
+        <div>
+          <%= form.label :slug, class: "block text-sm font-medium text-gray-700" %>
+          <%= form.text_field :slug, 
+                class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+          <p class="mt-2 text-sm text-gray-500">URL-friendly identifier</p>
+        </div>
+
+
+
+        <div>
+          <%= form.label :redirect_url, class: "block text-sm font-medium text-gray-700" %>
+          <%= form.url_field :redirect_url, 
+                class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+          <p class="mt-2 text-sm text-gray-500">Where referral links should redirect to</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <%= form.label :start_date, class: "block text-sm font-medium text-gray-700" %>
+            <%= form.date_field :start_date,
+                  class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+            <p class="mt-2 text-sm text-gray-500">Campaign start date (optional)</p>
+          </div>
+
+          <div>
+            <%= form.label :end_date, class: "block text-sm font-medium text-gray-700" %>
+            <%= form.date_field :end_date,
+                  class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+            <p class="mt-2 text-sm text-gray-500">Campaign end date (optional)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center">
+          <%= form.check_box :active, 
+                class: "h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded" %>
+          <%= form.label :active, "Campaign is active", class: "ml-2 block text-sm text-gray-900" %>
+          <p class="ml-6 text-sm text-gray-500">Users can create posters for this campaign</p>
+        </div>
+
+        <div class="flex items-center justify-between pt-6 border-t border-gray-200">
+          <div>
+            <%= link_to admin_campaign_path(@campaign),
+                  method: :delete,
+                  data: { 
+                    confirm: "⚠️ PERMANENT DELETION WARNING ⚠️\n\nThis will permanently delete the campaign '#{@campaign.name}' and ALL associated data including:\n• Poster templates\n• User tickets\n• Visit history\n• Campaign statistics\n\nThis action CANNOT BE UNDONE.\n\nAre you absolutely sure you want to proceed?",
+                    turbo_method: :delete
+                  },
+                  onclick: "return confirmCampaignDeletion('#{@campaign.name}')",
+                  class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500" do %>
+              <span class="mr-2">🗑️</span>Delete Campaign
+            <% end %>
+          </div>
+          
+          <div class="flex items-center space-x-4">
+            <%= link_to admin_campaigns_path,
+                  class: "inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" do %>
+              Cancel
+            <% end %>
+            <%= form.submit "Update Campaign",
+                  class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-purple-600 hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmCampaignDeletion(campaignName) {
+  const userInput = prompt(`⚠️ PERMANENT DELETION WARNING ⚠️
+
+This will permanently delete the campaign '${campaignName}' and ALL associated data including:
+• Poster templates
+• User tickets  
+• Visit history
+• Campaign statistics
+
+This action CANNOT BE UNDONE.
+
+To confirm deletion, type the campaign name exactly: ${campaignName}`);
+  
+  return userInput === campaignName;
+}
+</script>

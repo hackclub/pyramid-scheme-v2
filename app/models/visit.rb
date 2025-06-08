@@ -5,6 +5,7 @@ class Visit < ApplicationRecord
   
   belongs_to :user, foreign_key: :referral_code, primary_key: :referral_code, optional: true
   belongs_to :poster, optional: true
+  belongs_to :campaign, optional: true
   
   enum :source, { 
     qr_code: 'qr_code', 

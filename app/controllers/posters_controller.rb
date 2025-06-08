@@ -8,6 +8,8 @@ class PostersController < ApplicationController
   
   def new
     @poster = current_user.posters.build
+    @campaigns = Campaign.active.includes(:poster_templates)
+    @poster_templates = PosterTemplate.joins(:campaign).where(campaigns: { active: true }).active.includes(:campaign)
   end
 
   def new_queue
@@ -48,12 +50,24 @@ class PostersController < ApplicationController
   def create
     @poster = current_user.posters.build(poster_params)
     
+    # Set campaign if poster template is selected
+    if @poster.poster_template
+      @poster.campaign = @poster.poster_template.campaign
+    end
+    
     if @poster.save
+      # Generate QR code and assign unique ID
+      assign_qr_id(@poster)
+      
       # Queue background job for processing
       ProcessPosterJob.perform_later(@poster.id)
       
       redirect_to @poster, notice: 'Poster uploaded successfully! It will be reviewed shortly.'
     else
+      # Reload templates for re-render
+      @campaigns = Campaign.active.includes(:poster_templates)
+      @poster_templates = PosterTemplate.joins(:campaign).where(campaigns: { active: true }).active.includes(:campaign)
+      
       # Check for nearby posters to show in error message
       @nearby_approved = @poster.nearby_approved_posters if @poster.latitude.present? && @poster.longitude.present?
       render :new, status: :unprocessable_entity
@@ -71,6 +85,12 @@ class PostersController < ApplicationController
   end
   
   def poster_params
-    params.require(:poster).permit(:image, :latitude, :longitude)
+    params.require(:poster).permit(:image, :latitude, :longitude, :poster_template_id)
+  end
+  
+  def assign_qr_id(poster)
+    # Generate unique QR ID for this poster
+    qr_ids = current_user.next_qr_ids(1)
+    poster.update!(qr_id: qr_ids.first)
   end
 end

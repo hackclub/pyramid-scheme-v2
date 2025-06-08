@@ -4,12 +4,13 @@ class PosterPdfGenerator
   # Configuration constants
   MIN_QUANTITY = 1
   MAX_QUANTITY = 100
-  QR_SIZE = 120
-  QR_OFFSET_X = 10
-  QR_OFFSET_Y = 10
+  DEFAULT_QR_SIZE = 120
+  DEFAULT_QR_OFFSET_X = 10
+  DEFAULT_QR_OFFSET_Y = 10
   
-  def initialize(user)
+  def initialize(user, poster_template: nil)
     @user = user
+    @poster_template = poster_template
   end
   
   def generate(quantity)
@@ -23,6 +24,51 @@ class PosterPdfGenerator
     filename = generate_filename(quantity)
     
     { data: pdf_data, filename: filename }
+  end
+  
+  # Generate a preview poster with specified parameters (no QR ID assignment)
+  def generate_preview(qr_x:, qr_y:, qr_width:, sample_qr_url: nil)
+    require "hexapdf"
+    require "rqrcode"
+    
+    sample_url = sample_qr_url || "https://referrals.hackclub.com/preview123"
+    pdf_data = create_preview_pdf(sample_url, qr_x, qr_y, qr_width)
+    filename = "#{@poster_template&.campaign&.slug || 'preview'}-template-preview.pdf"
+    
+    { data: pdf_data, filename: filename }
+  end
+  
+  # Generate a preview poster from a direct file path (for admin preview)
+  def generate_preview_from_file(file_path:, content_type:, qr_x:, qr_y:, qr_width:, sample_qr_url: nil)
+    require "hexapdf"
+    require "rqrcode"
+    
+    sample_url = sample_qr_url || "https://referrals.hackclub.com/preview123"
+    pdf_data = create_preview_pdf_from_file(file_path, content_type, sample_url, qr_x, qr_y, qr_width)
+    filename = "template-preview.pdf"
+    
+    { data: pdf_data, filename: filename }
+  end
+
+  # Generate a preview poster from an existing template (for admin edit preview)
+  def generate_preview_from_template(template:, qr_x:, qr_y:, qr_width:, sample_qr_url: nil)
+    require "hexapdf"
+    require "rqrcode"
+    
+    # Temporarily set the template for this preview
+    original_template = @poster_template
+    @poster_template = template
+    
+    begin
+      sample_url = sample_qr_url || "https://referrals.hackclub.com/preview123"
+      pdf_data = create_preview_pdf(sample_url, qr_x, qr_y, qr_width)
+      filename = "#{template.filename || 'template'}-preview.pdf"
+      
+      { data: pdf_data, filename: filename }
+    ensure
+      # Restore original template
+      @poster_template = original_template
+    end
   end
   
   def self.validation_message
@@ -43,39 +89,111 @@ class PosterPdfGenerator
   
   def create_pdf_with_qr_codes(qr_ids)
     final_doc = HexaPDF::Document.new
-    base_pdf_path = Rails.root.join("app", "assets", "pdfs", "base_template.pdf")
     
     qr_ids.each do |qr_id|
-      add_page_with_qr_code(final_doc, base_pdf_path, qr_id)
+      qr_url = "#{@user.referral_url}?qr=#{qr_id}"
+      add_page_with_qr_code(final_doc, qr_url)
     end
     
     final_doc.write_to_string
   end
   
-  def add_page_with_qr_code(final_doc, base_pdf_path, qr_id)
-    # Open template fresh to avoid canvas contamination
-    template_doc = HexaPDF::Document.open(base_pdf_path)
-    page = final_doc.import(template_doc.pages[0])
-    final_doc.pages << page
-    
-    draw_qr_code_on_page(page, qr_id)
+  def create_preview_pdf(qr_url, qr_x, qr_y, qr_width)
+    final_doc = HexaPDF::Document.new
+    add_page_with_qr_code(final_doc, qr_url, qr_x, qr_y, qr_width)
+    final_doc.write_to_string
   end
   
-  def draw_qr_code_on_page(page, qr_id)
-    qr_url = "#{@user.referral_url}?qr=#{qr_id}"
+  def create_preview_pdf_from_file(file_path, content_type, qr_url, qr_x, qr_y, qr_width)
+    final_doc = HexaPDF::Document.new
+    
+    if content_type == 'application/pdf'
+      # Import from PDF file
+      template_doc = HexaPDF::Document.open(file_path)
+      page = final_doc.import(template_doc.pages[0])
+    else
+      # Create page from image file
+      page = create_page_from_image_file(final_doc, file_path)
+    end
+    
+    final_doc.pages << page
+    draw_qr_code_on_page(page, qr_url, qr_x, qr_y, qr_width)
+    final_doc.write_to_string
+  end
+  
+  def add_page_with_qr_code(final_doc, qr_url, qr_x = nil, qr_y = nil, qr_width = nil)
+    # Use poster template if available, otherwise fall back to default template
+    if @poster_template&.pdf&.attached?
+      page = import_template_page(final_doc, @poster_template.pdf)
+      qr_x ||= @poster_template.qr_x
+      qr_y ||= @poster_template.qr_y  
+      qr_width ||= @poster_template.qr_width
+    else
+      # Fall back to default template
+      base_pdf_path = Rails.root.join("app", "assets", "pdfs", "base_template.pdf")
+      template_doc = HexaPDF::Document.open(base_pdf_path)
+      page = final_doc.import(template_doc.pages[0])
+      qr_x ||= DEFAULT_QR_OFFSET_X
+      qr_y ||= DEFAULT_QR_OFFSET_Y
+      qr_width ||= DEFAULT_QR_SIZE
+    end
+    
+    final_doc.pages << page
+    draw_qr_code_on_page(page, qr_url, qr_x, qr_y, qr_width)
+  end
+  
+  def import_template_page(final_doc, image_attachment)
+    # Create a temporary file from the ActiveStorage attachment
+    image_attachment.blob.open do |tempfile|
+      if image_attachment.content_type == 'application/pdf'
+        # Import from PDF template
+        template_doc = HexaPDF::Document.open(tempfile.path)
+        final_doc.import(template_doc.pages[0])
+      else
+        # For image files, create a PDF page with the image
+        create_page_from_image(final_doc, tempfile.path)
+      end
+    end
+  end
+  
+  def create_page_from_image(final_doc, image_path)
+    # Create a new page and place the image
+    page = final_doc.pages.add([612, 792]) # US Letter size
+    canvas = page.canvas
+    
+    # Load and place the image to fill the page
+    image = final_doc.images.add(image_path)
+    canvas.image(image, at: [0, 0], width: 612, height: 792)
+    
+    page
+  end
+  
+  def create_page_from_image_file(final_doc, image_path)
+    # Create a new page and place the image
+    page = final_doc.pages.add([612, 792]) # US Letter size
+    canvas = page.canvas
+    
+    # Load and place the image to fill the page
+    image = final_doc.images.add(image_path)
+    canvas.image(image, at: [0, 0], width: 612, height: 792)
+    
+    page
+  end
+  
+  def draw_qr_code_on_page(page, qr_url, qr_x, qr_y, qr_width)
     qr_code = RQRCode::QRCode.new(qr_url)
     
     canvas = page.canvas(type: :overlay)
     qr_modules = qr_code.modules
-    module_size = QR_SIZE.to_f / qr_modules.size
+    module_size = qr_width.to_f / qr_modules.size
     
     canvas.fill_color(0, 0, 0)
     
     qr_modules.each_with_index do |row, row_index|
       row.each_with_index do |module_dark, col_index|
         if module_dark
-          x = QR_OFFSET_X + (col_index * module_size)
-          y = QR_OFFSET_Y + ((qr_modules.size - row_index - 1) * module_size)
+          x = qr_x + (col_index * module_size)
+          y = qr_y + ((qr_modules.size - row_index - 1) * module_size)
           canvas.rectangle(x, y, module_size, module_size).fill
         end
       end

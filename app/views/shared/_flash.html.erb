@@ -1,0 +1,28 @@
+<% if defined?(notice) && notice %>
+  <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+    <div class="rounded-md bg-green-50 p-4 mb-4">
+      <div class="flex">
+        <div class="flex-shrink-0">
+          <span class="text-green-400">✓</span>
+        </div>
+        <div class="ml-3">
+          <p class="text-sm font-medium text-green-800"><%= notice %></p>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>
+<% if defined?(alert) && alert %>
+  <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+    <div class="rounded-md bg-red-50 p-4 mb-4">
+      <div class="flex">
+        <div class="flex-shrink-0">
+          <span class="text-red-400">⚠️</span>
+        </div>
+        <div class="ml-3">
+          <p class="text-sm font-medium text-red-800"><%= alert %></p>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>
