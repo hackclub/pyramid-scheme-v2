@@ -116,6 +116,8 @@ RSpec.describe Admin::CampaignsController, type: :controller do
 
           expect(response).to have_http_status(:unprocessable_entity)
         end
+
+
       end
 
       context 'does not permit description or emoji' do

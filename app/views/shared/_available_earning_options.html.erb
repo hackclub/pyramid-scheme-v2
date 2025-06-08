@@ -22,7 +22,7 @@
               color_options = [{ bg: 'red', text: 'red' }, { bg: 'purple', text: 'purple' }, { bg: 'blue', text: 'blue' }]
               colors = color_options[campaign.id % color_options.length]
               
-              emoji = campaign.emoji || '🎯'
+              emoji = '🎯'
               description = campaign.share_text || 'Join this campaign'
               reward = '+1-3 tickets per activity'
             %>
@@ -88,7 +88,7 @@
               <div class="bg-<%= colors[:bg] %>-50 border border-<%= colors[:border] %> rounded-lg p-3">
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center">
-                    <span class="text-lg mr-2"><%= campaign.emoji || '🎯' %></span>
+                    <span class="text-lg mr-2">🎯</span>
                     <div>
                       <h4 class="font-bold text-<%= colors[:text] %>-900 text-sm"><%= campaign.name %></h4>
                       <p class="text-xs text-<%= colors[:text] %>-700">

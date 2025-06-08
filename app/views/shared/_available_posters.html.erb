@@ -19,7 +19,7 @@
         color_options = [{ bg: 'red', text: 'red' }, { bg: 'purple', text: 'purple' }, { bg: 'blue', text: 'blue' }]
         colors = color_options[campaign.id % color_options.length]
         
-        emoji = campaign.emoji || '📋'
+        emoji = '📋'
         
         templates = campaign.poster_templates.active
         has_templates = templates.any?

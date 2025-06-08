@@ -24,7 +24,7 @@
       <div class="bg-<%= colors[:bg] %>-50 border border-<%= colors[:border] %> rounded-lg p-4">
         <div class="flex items-center mb-3">
           <div class="bg-<%= colors[:bg] %>-200 p-2 rounded-full mr-3">
-            <span class="text-lg"><%= campaign.emoji || '🎯' %></span>
+            <span class="text-lg">🎯</span>
           </div>
           <div>
             <h4 class="font-bold text-<%= colors[:text] %>-900"><%= campaign.name %></h4>
@@ -103,7 +103,7 @@
         colors = color_schemes[index % color_schemes.length]
       %>
       <div class="flex items-center justify-between bg-<%= colors[:bg] %>-50 rounded-lg p-3">
-        <span class="text-sm font-medium text-<%= colors[:text] %>-800"><%= campaign.emoji || '🎯' %> <%= campaign.name %></span>
+        <span class="text-sm font-medium text-<%= colors[:text] %>-800">🎯 <%= campaign.name %></span>
         <div class="flex gap-2">
           <button onclick="copyReferralUrl(event)" 
                   class="px-3 py-1 bg-<%= colors[:bg] %>-600 hover:bg-<%= colors[:bg] %>-700 text-white text-xs font-medium rounded transition-colors">

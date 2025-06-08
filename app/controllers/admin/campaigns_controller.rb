@@ -16,7 +16,7 @@ class Admin::CampaignsController < ApplicationController
     if @campaign.save
       redirect_to admin_campaigns_path, notice: 'Campaign created successfully!'
     else
-      render :new
+      render :new, status: :unprocessable_entity
     end
   end
   
@@ -27,7 +27,7 @@ class Admin::CampaignsController < ApplicationController
     if @campaign.update(campaign_params)
       redirect_to admin_campaigns_path, notice: 'Campaign updated successfully!'
     else
-      render :edit
+      render :edit, status: :unprocessable_entity
     end
   end
   

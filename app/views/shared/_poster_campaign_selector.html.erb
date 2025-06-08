@@ -33,7 +33,7 @@
              data-campaign="<%= campaign.slug %>">
           <div class="flex items-center mb-3">
             <div class="bg-<%= colors[:bg] %>-200 p-2 rounded-full mr-3">
-              <span class="text-lg"><%= campaign.emoji || '🎯' %></span>
+              <span class="text-lg">🎯</span>
             </div>
             <div>
               <h4 class="font-bold text-<%= colors[:text] %>-900"><%= campaign.name %></h4>
@@ -79,7 +79,7 @@
       
       <div id="templates-<%= campaign.slug %>" class="border-t border-gray-200 pt-6 <%= 'hidden' unless campaign == campaigns_with_templates.first %>">
         <h4 class="font-semibold text-gray-900 mb-4">
-          <%= campaign.emoji || '🎯' %> <%= campaign.name %> Templates
+          🎯 <%= campaign.name %> Templates
         </h4>
         
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
