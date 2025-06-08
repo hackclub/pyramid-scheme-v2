@@ -35,7 +35,7 @@
         <% end %>
         
         <div class="font-bold text-lg text-gray-900"><%= @next_prize[:name] %></div>
-        <div class="text-sm text-gray-600"><%= @next_prize[:cost] %> tickets</div>
+        <div class="text-sm text-gray-600"><%= format_tickets(@next_prize[:cost]) %> tickets</div>
         
         <!-- Prize Description -->
         <% if @next_prize[:description].present? %>
@@ -52,7 +52,7 @@
       </div>
       
       <div class="text-sm text-gray-900">
-        <span class="font-medium text-gray-900"><%= @next_prize[:tickets_needed] %> more tickets</span>
+        <span class="font-medium text-gray-900"><%= format_tickets(@next_prize[:tickets_needed]) %> more tickets</span>
         <span class="text-gray-600">to go!</span>
       </div>
       
@@ -339,53 +339,7 @@
   <% end %>
 </div>
 
-<!-- Link Clicks by Campaign -->
-<div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-blue-500 mb-8">
-  <div class="flex items-center mb-6">
-    <div class="bg-blue-100 p-3 rounded-full mr-4">
-      <span class="text-2xl">🔗</span>
-    </div>
-    <div>
-      <h3 class="text-xl font-semibold text-gray-900">Link Clicks by Campaign</h3>
-      <p class="text-gray-600">See which campaigns are driving the most engagement</p>
-    </div>
-  </div>
-  
-  <% if @visit_stats[:campaign_clicks].any? %>
-    <div class="space-y-3">
-      <% @visit_stats[:campaign_clicks].each do |campaign_name, click_count| %>
-        <div class="flex items-center justify-between bg-blue-50 rounded-lg p-4">
-          <div class="flex items-center">
-            <div class="bg-blue-200 p-2 rounded-full mr-3">
-              <span class="text-lg">🎯</span>
-            </div>
-            <div>
-              <div class="font-medium text-gray-900"><%= campaign_name %></div>
-              <div class="text-sm text-gray-600">Campaign clicks</div>
-            </div>
-          </div>
-          <div class="text-right">
-            <div class="text-2xl font-bold text-blue-600"><%= click_count %></div>
-            <div class="text-xs text-gray-500">clicks</div>
-          </div>
-        </div>
-      <% end %>
-      
-      <div class="mt-4 pt-4 border-t border-gray-200">
-        <div class="flex items-center justify-between">
-          <span class="font-medium text-gray-900">Total Link Clicks</span>
-          <span class="text-xl font-bold text-blue-600"><%= @visit_stats[:total_link_clicks] %></span>
-        </div>
-      </div>
-    </div>
-  <% else %>
-    <div class="text-center py-8">
-      <div class="text-4xl mb-2">📊</div>
-      <p class="text-gray-500 mb-2">No link clicks yet</p>
-      <p class="text-sm text-gray-400">Share your referral links to start tracking clicks!</p>
-    </div>
-  <% end %>
-</div>
+
 
 <!-- Impact Visualization -->
 <div class="grid lg:grid-cols-2 gap-8">

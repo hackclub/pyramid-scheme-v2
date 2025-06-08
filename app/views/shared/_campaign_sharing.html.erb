@@ -34,9 +34,16 @@
                 <p class="text-sm text-<%= colors[:text] %>-700"><%= campaign.share_text || 'Join this campaign to earn tickets!' %></p>
               </div>
             </div>
-            <span class="text-xs bg-<%= colors[:badge] %> text-<%= colors[:badge_text] %> px-2 py-1 rounded-full">
-              <%= campaign.active_and_current? ? 'Active' : 'Inactive' %>
-            </span>
+            <div class="flex items-center space-x-2">
+              <% if defined?(@visit_stats) && @visit_stats[:campaign_clicks][campaign.name] %>
+                <span class="text-sm bg-gray-100 text-gray-800 px-2 py-1 rounded-full font-medium">
+                  <%= @visit_stats[:campaign_clicks][campaign.name] %> clicks
+                </span>
+              <% end %>
+              <span class="text-xs bg-<%= colors[:badge] %> text-<%= colors[:badge_text] %> px-2 py-1 rounded-full">
+                <%= campaign.active_and_current? ? 'Active' : 'Inactive' %>
+              </span>
+            </div>
           </div>
           
           <div class="bg-white border rounded-lg p-3 mb-3">
