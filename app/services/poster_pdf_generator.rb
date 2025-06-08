@@ -90,10 +90,44 @@ class PosterPdfGenerator
   def create_pdf_with_qr_codes(qr_ids, campaign)
     final_doc = HexaPDF::Document.new
     
-    qr_ids.each do |qr_id|
-      base_url = @user.referral_url(campaign) # This now returns the full path e.g. /som/refcode
-      qr_url = "#{base_url}?qr=#{qr_id}" # Add qr_id as a query param
-      add_page_with_qr_code(final_doc, qr_url)
+    # Cache the template blob data to avoid multiple Active Storage requests
+    cached_template_blob = nil
+    cached_template_path = nil
+    cached_content_type = nil
+    qr_x = nil
+    qr_y = nil 
+    qr_width = nil
+    
+    # Load template once if available
+    if @poster_template&.pdf&.attached?
+      # Cache the blob path by opening it once and keeping it alive for the duration
+      @poster_template.pdf.blob.open do |tempfile|
+        cached_template_path = tempfile.path
+        cached_content_type = @poster_template.pdf.content_type
+        qr_x = @poster_template.qr_x
+        qr_y = @poster_template.qr_y  
+        qr_width = @poster_template.qr_width
+        
+        qr_ids.each do |qr_id|
+          base_url = @user.referral_url(campaign) # This now returns the full path e.g. /som/refcode
+          qr_url = "#{base_url}?qr=#{qr_id}" # Add qr_id as a query param
+          add_page_with_qr_code_from_cached_template(final_doc, qr_url, cached_template_path, cached_content_type, qr_x, qr_y, qr_width)
+        end
+      end
+    else
+      # Fall back to default template
+      base_pdf_path = Rails.root.join("app", "assets", "pdfs", "base_template.pdf")
+      cached_template_path = base_pdf_path.to_s
+      cached_content_type = 'application/pdf'
+      qr_x = DEFAULT_QR_OFFSET_X
+      qr_y = DEFAULT_QR_OFFSET_Y
+      qr_width = DEFAULT_QR_SIZE
+      
+      qr_ids.each do |qr_id|
+        base_url = @user.referral_url(campaign) # This now returns the full path e.g. /som/refcode
+        qr_url = "#{base_url}?qr=#{qr_id}" # Add qr_id as a query param
+        add_page_with_qr_code_from_cached_template(final_doc, qr_url, cached_template_path, cached_content_type, qr_x, qr_y, qr_width)
+      end
     end
     
     final_doc.write_to_string
@@ -155,6 +189,22 @@ class PosterPdfGenerator
         create_page_from_image(final_doc, tempfile.path)
       end
     end
+  end
+
+
+
+  def add_page_with_qr_code_from_cached_template(final_doc, qr_url, template_path, content_type, qr_x, qr_y, qr_width)
+    # Import from the cached template file
+    if content_type == 'application/pdf'
+      template_doc = HexaPDF::Document.open(template_path)
+      page = final_doc.import(template_doc.pages[0])
+    else
+      # For image files, create a PDF page with the image
+      page = create_page_from_image(final_doc, template_path)
+    end
+    
+    final_doc.pages << page
+    draw_qr_code_on_page(page, qr_url, qr_x, qr_y, qr_width)
   end
   
   def create_page_from_image(final_doc, image_path)
