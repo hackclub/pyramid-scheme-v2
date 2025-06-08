@@ -2,6 +2,7 @@ require 'rails_helper'
 
 RSpec.describe Campaign, type: :model do
   let(:campaign) { build(:campaign) }
+  subject { build(:campaign) }
 
   describe 'associations' do
     it { should have_many(:poster_templates) }
@@ -13,9 +14,14 @@ RSpec.describe Campaign, type: :model do
 
   describe 'validations' do
     it { should validate_presence_of(:name) }
-    it { should validate_presence_of(:slug) }
     it { should validate_uniqueness_of(:slug) }
     it { should validate_presence_of(:redirect_url) }
+    
+    it 'validates presence of slug when name is blank' do
+      campaign = build(:campaign, name: nil, slug: nil)
+      expect(campaign).not_to be_valid
+      expect(campaign.errors[:slug]).to include("can't be blank")
+    end
 
     it 'validates slug format' do
       campaign.slug = 'invalid_slug'
