@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["fileInput", "latitude", "longitude", "submitButton"]
+  static targets = ["fileInput", "latitude", "longitude", "takePhotoButton"]
 
   connect() {
     this.locationCaptured = false
@@ -19,8 +19,8 @@ export default class extends Controller {
 
   captureLocation() {
     if (navigator.geolocation) {
-      this.submitButtonTarget.disabled = true
-      this.submitButtonTarget.value = 'Getting location...'
+      this.takePhotoButtonTarget.disabled = true
+      this.takePhotoButtonTarget.innerHTML = '<span class="text-2xl mr-3">📍</span>Getting location...'
       
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -29,14 +29,17 @@ export default class extends Controller {
           this.longitudeTarget.value = parseFloat(position.coords.longitude).toString()
           this.locationCaptured = true
           
-          this.submitButtonTarget.disabled = false
-          this.submitButtonTarget.value = 'Upload Poster'
+          // Update button to show uploading state
+          this.takePhotoButtonTarget.innerHTML = '<span class="text-2xl mr-3">📤</span>Uploading...'
+          
+          // Auto-submit the form
+          this.element.querySelector('form').submit()
         },
         (error) => {
           alert('Location access is required to upload posters. Please allow location access and try again.')
           this.fileInputTarget.value = '' // Clear the selected file
-          this.submitButtonTarget.disabled = false
-          this.submitButtonTarget.value = 'Upload Poster'
+          this.takePhotoButtonTarget.disabled = false
+          this.takePhotoButtonTarget.innerHTML = '<span class="text-2xl mr-3">📸</span>Take a Photo'
         },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
       )
@@ -46,6 +49,7 @@ export default class extends Controller {
   }
 
   submitForm(event) {
+    // This method is no longer needed since we auto-submit, but keeping it as a safety check
     if (!this.locationCaptured || !this.latitudeTarget.value || !this.longitudeTarget.value) {
       event.preventDefault()
       alert('Please select a photo first so we can capture your location.')
