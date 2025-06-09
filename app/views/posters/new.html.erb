@@ -1,197 +1,80 @@
-<!-- Simple Upload Header -->
-<div class="bg-gradient-to-r from-green-600 to-blue-600 rounded-xl p-6 mb-6 text-white text-center">
-  <h1 class="text-2xl md:text-3xl font-bold mb-2">📸 Upload Poster Photo</h1>
-  <p class="text-lg opacity-90">Earn 1 ticket for each poster photo!</p>
-</div>
+<%# app/views/posters/new.html.erb %>
+<div class="max-w-md mx-auto p-4 font-sans" data-controller="poster-form">
 
-<!-- Available Poster Types -->
-<div class="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
-  <div class="flex items-center mb-4">
-    <span class="text-blue-600 text-2xl mr-3">📋</span>
-    <div>
-      <h3 class="font-bold text-blue-800">What Type of Poster Are You Uploading?</h3>
-      <p class="text-blue-700 text-sm">Help us understand which poster you put up</p>
+  <!-- Header -->
+  <div class="text-center mb-6">
+    <h1 class="text-3xl font-bold text-gray-900 mb-2">📸 Poster Uploader</h1>
+    <p class="text-gray-600">Upload a photo of a poster to earn tickets</p>
+  </div>
+
+  <!-- Flash Messages -->
+  <% if flash[:alert] %>
+    <div class="bg-red-50 border border-red-200 rounded-lg p-3 text-red-800 text-sm flex items-center mb-6">
+      <span class="mr-2">⚠️</span>
+      <strong><%= flash[:alert] %></strong>
     </div>
-  </div>
-  
-  <div class="grid md:grid-cols-2 gap-4">
-    <% Campaign.includes(:poster_templates).each do |campaign| %>
-      <% 
-        # Generic color cycling
-        color_options = [{ bg: 'red', text: 'red' }, { bg: 'purple', text: 'purple' }, { bg: 'blue', text: 'blue' }]
-        colors = color_options[campaign.id % color_options.length]
-        
-        emoji = '📋'
-        description = campaign.share_text || 'Hack Club program poster'
-        
-        templates = campaign.poster_templates.active
-        has_templates = templates.any?
-        is_active = campaign.active?
-        can_select = is_active && has_templates
-      %>
-      
-      <div class="bg-<%= colors[:bg] %>-100 border-2 border-<%= colors[:bg] %>-300 rounded-lg p-4 <%= can_select ? 'cursor-pointer hover:border-' + colors[:bg] + '-500 transition-colors' : 'opacity-75 cursor-not-allowed' %>" 
-           <%= "onclick=\"selectPosterType('#{campaign.slug}')\"" if can_select %>>
-        <div class="flex items-center mb-2">
-          <span class="text-lg mr-2"><%= emoji %></span>
-          <h4 class="font-bold text-<%= colors[:text] %>-900"><%= campaign.name %></h4>
-        </div>
-        <p class="text-sm text-<%= colors[:text] %>-800"><%= description %></p>
-        <div class="mt-2 text-xs text-<%= colors[:text] %>-600">
-          <%= if can_select
-                "✅ #{templates.count} template#{'s' if templates.count != 1} available"
-              elsif has_templates
-                "🚧 Campaign launching soon"
-              else
-                "🎨 Templates being prepared"
-              end %>
-        </div>
-      </div>
-    <% end %>
-  </div>
-  
-  <div class="mt-4 text-center">
-    <span class="text-sm text-blue-700" id="poster-type-selection">Please select your poster type above</span>
-  </div>
-</div>
+  <% end %>
 
-<!-- QR Code Requirement - Most Important -->
-<div class="bg-red-50 border-2 border-red-300 rounded-lg p-5 mb-4">
-  <div class="flex items-start">
-    <span class="text-red-600 text-2xl mr-3">📱</span>
-    <div>
-      <h3 class="font-bold text-red-800 mb-2 text-lg">QR CODE MUST BE VISIBLE!</h3>
-      <p class="text-red-800 font-medium">Your poster's QR code must be clearly visible and scannable in the photo. Photos without QR codes will be rejected automatically.</p>
-    </div>
-  </div>
-</div>
-
-<!-- Other Requirements -->
-<div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
-  <div class="flex items-start">
-    <span class="text-yellow-600 text-xl mr-3">⚠️</span>
-    <div>
-      <h3 class="font-semibold text-yellow-800 mb-2">Other Requirements:</h3>
-      <ul class="text-yellow-800 text-sm space-y-1">
-        <li>• Photo must show your poster <strong>indoors</strong></li>
-        <li>• Poster must be clearly visible in the photo</li>
-        <li>• Location access required for verification</li>
-      </ul>
-    </div>
-  </div>
-</div>
-
-<!-- Upload Form -->
-<div class="max-w-lg mx-auto">
-  <%= form_with model: @poster, html: { 
-        class: "space-y-6", 
-        id: "poster-upload-form",
-        data: { 
-          controller: "poster-upload-simple"
-        }
-      } do |form| %>
+  <!-- Upload Form -->
+  <%= form_with model: @poster, local: true, html: { 
+    multipart: true, 
+    class: "space-y-6",
+    data: { action: "submit->poster-form#submitForm" }
+  } do |form| %>
     
-    <!-- Location Status (Hidden but Required) -->
-    <div id="location-status" class="hidden">
-      <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <div class="flex items-center">
-          <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 mr-3"></div>
-          <span class="text-blue-800">Getting location...</span>
-        </div>
-      </div>
+    <!-- File Input -->
+    <div>
+      <%= form.label :image, "Poster Photo", class: "block text-sm font-medium text-gray-700 mb-2" %>
+      <%= form.file_field :image, 
+          accept: "image/*", 
+          capture: "environment",
+          required: true,
+          class: "w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
+          data: { 
+            poster_form_target: "fileInput",
+            action: "change->poster-form#fileSelected"
+          } %>
+      <p class="text-sm text-gray-500 mt-1">Take a photo or select from your gallery</p>
     </div>
-    
-    <!-- Hidden location fields -->
-    <%= form.hidden_field :latitude, data: { poster_upload_simple_target: "latitude" } %>
-    <%= form.hidden_field :longitude, data: { poster_upload_simple_target: "longitude" } %>
 
-    <!-- Photo Section -->
-    <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500">
-      <div class="text-center mb-6">
-        <div class="text-4xl mb-3">📸</div>
-        <h3 class="text-xl font-semibold text-gray-900 mb-2">Take or Choose Photo</h3>
-        <p class="text-gray-600">Show your poster placed indoors</p>
-      </div>
-      
-      <!-- Camera Button (Primary Action) -->
-      <button type="button" 
-              id="camera-button"
-              class="w-full mb-4 py-4 bg-green-600 hover:bg-green-700 text-white font-bold text-lg rounded-lg transition-colors flex items-center justify-center">
-        <span class="text-2xl mr-3">📷</span>
-        Take Photo
-      </button>
-      
-      <!-- File Upload (Secondary) -->
-      <div class="relative mb-4">
-        <%= form.file_field :image, 
-              accept: "image/*",
-              capture: "environment",
-              class: "absolute inset-0 w-full h-full opacity-0 cursor-pointer",
-              data: { poster_upload_simple_target: "fileInput" } %>
-        <div class="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-center text-gray-600 hover:border-blue-500 hover:text-blue-600 transition-colors">
-          <span class="text-sm">Or choose existing photo</span>
-        </div>
-      </div>
-      
-      <!-- Image Preview -->
-      <div id="image-preview" 
-           class="hidden mt-4"
-           data-poster-upload-simple-target="preview">
-        <img id="preview-image" 
-             class="w-full h-auto rounded-lg shadow-md mb-3" 
-             alt="Preview">
-        <div class="text-center">
-          <span class="inline-flex items-center px-3 py-1 bg-green-100 text-green-800 text-sm font-medium rounded-full">
-            ✓ Photo processed and ready
-          </span>
-        </div>
-        
-        <!-- QR Code Status -->
-        <div id="qr-status"></div>
-      </div>
-    </div>
+    <!-- Location Fields (Hidden, populated by JavaScript) -->
+    <%= form.hidden_field :latitude, data: { poster_form_target: "latitude" } %>
+    <%= form.hidden_field :longitude, data: { poster_form_target: "longitude" } %>
 
     <!-- Submit Button -->
-    <div class="text-center">
-      <%= form.submit "Upload & Earn Ticket! 🎫", 
-            class: "w-full py-4 bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white font-bold text-lg rounded-lg transition-all duration-300 transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed",
-            data: { poster_upload_simple_target: "submitButton" },
-            disabled: true %>
-      
-      <p class="text-sm text-gray-500 mt-3" id="status-text">
-        📍 Getting location, 📸 waiting for photo, and 📱 QR code...
-      </p>
-      
-
+    <div>
+      <%= form.submit "Upload Poster", 
+          class: "w-full py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold text-lg rounded-lg shadow-md transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-purple-300 disabled:opacity-60 disabled:cursor-not-allowed",
+          data: { 
+            disable_with: "Uploading...",
+            poster_form_target: "submitButton"
+          } %>
     </div>
-  <% end %>
-</div>
 
-<!-- Back Link -->
-<div class="text-center mt-8">
-  <%= link_to user_dashboard_path, 
-        class: "inline-flex items-center text-blue-600 hover:text-blue-700 font-medium" do %>
-    ← Back to Dashboard
   <% end %>
-</div>
 
-<script>
-function selectPosterType(type) {
-  // Remove selection from all poster type cards
-  document.querySelectorAll('[onclick*="selectPosterType"]').forEach(card => {
-    card.classList.remove('ring-4', 'ring-red-300', 'ring-purple-300', 'ring-blue-300');
-  });
-  
-  // Add selection to chosen type (generic approach)
-  const selectedCard = event.target.closest('[onclick*="selectPosterType"]');
-  selectedCard.classList.add('ring-4', 'ring-blue-300');
-  
-  // Update selection text
-  const selectionText = document.getElementById('poster-type-selection');
-  const campaignName = selectedCard.querySelector('h4').textContent;
-  selectionText.innerHTML = `Selected: <strong>${campaignName}</strong> poster`;
-  selectionText.className = 'text-sm text-blue-700';
-  
-  console.log('Poster type selected:', type);
-}
-</script>
+  <!-- Instructions -->
+  <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-6 space-y-3">
+    <div class="flex items-start">
+      <span class="text-xl mr-3">📱</span>
+      <div>
+        <h3 class="font-semibold text-gray-800">Photo Tips</h3>
+        <p class="text-sm text-gray-600">Make sure the poster is clearly visible and well-lit for best results.</p>
+      </div>
+    </div>
+    <div class="flex items-start">
+      <span class="text-xl mr-3">📍</span>
+      <div>
+        <h3 class="font-semibold text-gray-800">Location Required</h3>
+        <p class="text-sm text-gray-600">We'll automatically capture your location when you submit the form.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Back to Dashboard Link -->
+  <div class="text-center mt-8">
+    <%= link_to user_dashboard_path, class: "text-sm text-blue-600 hover:underline" do %>
+      &larr; Back to Dashboard
+    <% end %>
+  </div>
+</div>

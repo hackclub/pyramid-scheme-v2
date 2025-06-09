@@ -33,6 +33,7 @@ class AdminController < ApplicationController
     @pending_posters = Poster.pending.includes(:user).order(created_at: :asc)
     @approved_posters = Poster.approved.includes(:user).order(updated_at: :desc).limit(20)
     @rejected_posters = Poster.rejected.includes(:user).order(updated_at: :desc).limit(20)
+    @approved_posters_count = Poster.approved.count
   end
   
   def approve_poster

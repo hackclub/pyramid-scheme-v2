@@ -2,8 +2,7 @@ require_relative 'admin_constraint'
 
 Rails.application.routes.draw do
 
-  # Poster routes
-  get '/posters/queue', to: 'posters#new_queue', as: :new_poster_queue
+  # Poster routes for the new uploader
   resources :posters, only: [:index, :new, :create, :show]
   get "home/index"
   get "home/visit_data", to: "home#visit_data"

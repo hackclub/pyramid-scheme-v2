@@ -1730,9 +1730,11 @@ ALTER TABLE ONLY public.posters
 -- PostgreSQL database dump complete
 --
 
-SET search_path TO "$user", public;
+SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250609020813'),
+('20250608224959'),
 ('20250608203755'),
 ('20250608203631'),
 ('20250608192628'),

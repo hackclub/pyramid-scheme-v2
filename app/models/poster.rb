@@ -8,7 +8,7 @@ class Poster < ApplicationRecord
   validates :latitude, :longitude, presence: true, numericality: true
   validates :status, inclusion: { in: %w[pending approved rejected] }
   validates :image, presence: true
-  validate :not_too_close_to_approved_posters
+  validate :not_too_close_to_other_posters
   
   scope :pending, -> { where(status: 'pending') }
   scope :approved, -> { where(status: 'approved') }
@@ -54,48 +54,13 @@ class Poster < ApplicationRecord
   # Update PostGIS location column when lat/lng changes
   before_save :update_location_point
   
-  # Calculate distance between this poster and another poster in feet using PostGIS
-  def distance_to(other_poster)
-    return 0 if self == other_poster || location.nil? || other_poster.location.nil?
-    
-    # Use PostGIS ST_Distance to get distance in meters, convert to feet
-    sql = sanitize_sql_for_conditions([
-      "SELECT ST_Distance(posters1.location, posters2.location) FROM posters posters1, posters posters2 WHERE posters1.id = ? AND posters2.id = ?",
-      id, other_poster.id
-    ])
-    
-    meters = self.class.connection.select_value(sql)
-    
-    return 0 if meters.nil?
-    
-    # Convert meters to feet (1 meter = 3.28084 feet)
-    meters.to_f * 3.28084
-  end
-  
-  # Find all posters within a certain distance (in feet) using PostGIS
+  # Find all posters (approved or pending) within a certain distance
   def nearby_posters(distance_feet = 25)
     return Poster.none if location.nil?
-    
-    # Convert feet to meters for PostGIS (1 foot = 0.3048 meters)
     distance_meters = distance_feet * 0.3048
-    
     Poster.where.not(id: id)
-          .where("ST_DWithin(location, ?, ?)", location, distance_meters)
-  end
-  
-  # Find approved posters within 25 feet
-  def nearby_approved_posters(distance_feet = 25)
-    nearby_posters(distance_feet).approved
-  end
-  
-  # Find pending posters within 25 feet
-  def nearby_pending_posters(distance_feet = 25)
-    nearby_posters(distance_feet).pending
-  end
-  
-  # Check if this poster is too close to any approved posters
-  def too_close_to_approved_posters?
-    nearby_approved_posters.exists?
+          .where(status: ['approved', 'pending'])
+          .where("ST_DWithin(location::geography, ?::geography, ?)", location, distance_meters)
   end
   
   private
@@ -107,25 +72,31 @@ class Poster < ApplicationRecord
     end
   end
   
-  def not_too_close_to_approved_posters
-    return unless latitude.present? && longitude.present?
+  def not_too_close_to_other_posters
+    return unless latitude.present? && longitude.present? && pending?
+  
+    # This check is crucial for the API, as `self.location` might not be set yet on a new record
+    temp_location_for_check = "SRID=4326;POINT(#{longitude} #{latitude})"
     
-    # Only validate proximity for pending posters
-    return unless pending?
-    
-    # Temporarily set location for validation
-    temp_location = "SRID=4326;POINT(#{longitude} #{latitude})"
-    original_location = location
-    self.location = temp_location
-    
-    # Check for approved posters within 25 feet
-    if too_close_to_approved_posters?
-      nearest = nearby_approved_posters.first
-      distance = distance_to(nearest).round(1)
-      errors.add(:base, "Cannot place poster within 25 feet of an existing approved poster. There is an approved poster #{distance} feet away.")
+    distance_meters = 25 * 0.3048 # 25 feet
+  
+    # Find the closest poster using a single, efficient query
+    closest_poster = Poster.where.not(id: id)
+                           .where(status: ['approved', 'pending'])
+                           .order(Arel.sql("location <-> ST_GeomFromText('#{temp_location_for_check}', 4326)"))
+                           .limit(1)
+                           .first
+  
+    return unless closest_poster
+  
+    # Calculate distance to the closest poster
+    distance_in_meters = ActiveRecord::Base.connection.select_value(
+      "SELECT ST_Distance(ST_GeomFromText('#{temp_location_for_check}', 4326)::geography, '#{closest_poster.location}'::geography)"
+    )
+  
+    if distance_in_meters && distance_in_meters < distance_meters
+      distance_feet = (distance_in_meters * 3.28084).round(1)
+      errors.add(:base, "Poster is too close to another. It's #{distance_feet} feet away, but must be at least 25 feet.", type: :location_too_close)
     end
-    
-    # Restore original location
-    self.location = original_location
   end
 end
