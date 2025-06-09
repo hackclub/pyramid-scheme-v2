@@ -66,6 +66,29 @@ class Poster < ApplicationRecord
           .where("ST_DWithin(location::geography, ?::geography, ?)", location, distance_meters)
   end
   
+  # Calculate distance to nearest approved poster in feet
+  def distance_to_nearest_approved_poster
+    return nil if location.nil?
+    
+    nearest_approved = Poster.approved
+                             .where.not(id: id)
+                             .order(Arel.sql("location <-> '#{location}'"))
+                             .limit(1)
+                             .first
+    
+    return nil unless nearest_approved
+    
+    # Calculate distance using PostGIS
+    distance_in_meters = ActiveRecord::Base.connection.select_value(
+      "SELECT ST_Distance('#{location}'::geography, '#{nearest_approved.location}'::geography)"
+    )
+    
+    return nil unless distance_in_meters
+    
+    # Convert meters to feet
+    (distance_in_meters * 3.28084).round(1)
+  end
+  
   private
   
   # Update the PostGIS location point when latitude/longitude changes
