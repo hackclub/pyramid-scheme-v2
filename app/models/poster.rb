@@ -61,30 +61,30 @@ class Poster < ApplicationRecord
   def nearby_posters(distance_feet = MINIMUM_DISTANCE_FEET)
     return Poster.none if location.nil?
     distance_meters = distance_feet * 0.3048
-    normalize_srid = ->(geom) { "CASE WHEN ST_SRID(#{geom}) = 0 THEN ST_SetSRID(#{geom}, 4326) ELSE ST_Transform(#{geom}, 4326) END" }
     Poster.where.not(id: id)
           .where(status: ['approved', 'pending'])
-          .where("ST_DWithin(#{normalize_srid.call('location')}::geography, #{normalize_srid.call('?::geometry')}::geography, ?)", location, distance_meters)
+          .where("ST_DWithin(ST_Transform(ST_SetSRID(location, COALESCE(NULLIF(ST_SRID(location), 0), 4326)), 4326)::geography, ST_Transform(ST_SetSRID(?::geometry, COALESCE(NULLIF(ST_SRID(?::geometry), 0), 4326)), 4326)::geography, ?)", location, location, distance_meters)
   end
   
   # Calculate distance to nearest approved poster in feet
   def distance_to_nearest_approved_poster
     return nil if location.nil?
     
-    # Helper function to ensure geometry has proper SRID
-    normalize_srid = ->(geom) { "CASE WHEN ST_SRID(#{geom}) = 0 THEN ST_SetSRID(#{geom}, 4326) ELSE ST_Transform(#{geom}, 4326) END" }
+    # Ensure we're working with 4326 SRID
+    source_geom = "ST_Transform(ST_SetSRID('#{location}'::geometry, COALESCE(NULLIF(ST_SRID('#{location}'::geometry), 0), 4326)), 4326)"
     
     nearest_approved = Poster.approved
                              .where.not(id: id)
-                             .order(Arel.sql("ST_Distance(#{normalize_srid.call('location')}, #{normalize_srid.call("'#{location}'")})"))
+                             .order(Arel.sql("ST_Distance(ST_Transform(ST_SetSRID(location, COALESCE(NULLIF(ST_SRID(location), 0), 4326)), 4326), #{source_geom})"))
                              .limit(1)
                              .first
     
     return nil unless nearest_approved
     
-    # Calculate distance using PostGIS with SRID normalization
+    # Calculate distance using PostGIS geography
+    target_geom = "ST_Transform(ST_SetSRID('#{nearest_approved.location}'::geometry, COALESCE(NULLIF(ST_SRID('#{nearest_approved.location}'::geometry), 0), 4326)), 4326)"
     distance_in_meters = ActiveRecord::Base.connection.select_value(
-      "SELECT ST_Distance(#{normalize_srid.call("'#{location}'")}::geography, #{normalize_srid.call("'#{nearest_approved.location}'")}::geography)"
+      "SELECT ST_Distance(#{source_geom}::geography, #{target_geom}::geography)"
     )
     
     return nil unless distance_in_meters
@@ -109,20 +109,20 @@ class Poster < ApplicationRecord
     temp_location_for_check = "SRID=4326;POINT(#{longitude} #{latitude})"
     
     distance_meters = MINIMUM_DISTANCE_FEET * 0.3048
-    normalize_srid = ->(geom) { "CASE WHEN ST_SRID(#{geom}) = 0 THEN ST_SetSRID(#{geom}, 4326) ELSE ST_Transform(#{geom}, 4326) END" }
   
     # Find the closest poster using a single, efficient query
     closest_poster = Poster.where.not(id: id)
                            .where(status: ['approved', 'pending'])
-                           .order(Arel.sql("ST_Distance(#{normalize_srid.call('location')}, ST_GeomFromText('#{temp_location_for_check}', 4326))"))
+                           .order(Arel.sql("ST_Distance(ST_Transform(ST_SetSRID(location, COALESCE(NULLIF(ST_SRID(location), 0), 4326)), 4326), ST_GeomFromText('#{temp_location_for_check}', 4326))"))
                            .limit(1)
                            .first
   
     return unless closest_poster
   
     # Calculate distance to the closest poster
+    target_geom = "ST_Transform(ST_SetSRID('#{closest_poster.location}'::geometry, COALESCE(NULLIF(ST_SRID('#{closest_poster.location}'::geometry), 0), 4326)), 4326)"
     distance_in_meters = ActiveRecord::Base.connection.select_value(
-      "SELECT ST_Distance(ST_GeomFromText('#{temp_location_for_check}', 4326)::geography, #{normalize_srid.call("'#{closest_poster.location}'")}::geography)"
+      "SELECT ST_Distance(ST_GeomFromText('#{temp_location_for_check}', 4326)::geography, #{target_geom}::geography)"
     )
   
     if distance_in_meters && distance_in_meters < distance_meters
