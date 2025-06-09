@@ -63,7 +63,7 @@ class Poster < ApplicationRecord
     distance_meters = distance_feet * 0.3048
     Poster.where.not(id: id)
           .where(status: ['approved', 'pending'])
-          .where("ST_DWithin(location::geography, ?::geography, ?)", location, distance_meters)
+          .where("ST_DWithin(ST_Transform(location, 4326)::geography, ST_Transform(?::geometry, 4326)::geography, ?)", location, distance_meters)
   end
   
   # Calculate distance to nearest approved poster in feet
@@ -72,15 +72,15 @@ class Poster < ApplicationRecord
     
     nearest_approved = Poster.approved
                              .where.not(id: id)
-                             .order(Arel.sql("location <-> '#{location}'"))
+                             .order(Arel.sql("ST_Distance(ST_Transform(location, 4326), ST_Transform('#{location}', 4326))"))
                              .limit(1)
                              .first
     
     return nil unless nearest_approved
     
-    # Calculate distance using PostGIS
+    # Calculate distance using PostGIS with explicit SRID transformation
     distance_in_meters = ActiveRecord::Base.connection.select_value(
-      "SELECT ST_Distance('#{location}'::geography, '#{nearest_approved.location}'::geography)"
+      "SELECT ST_Distance(ST_Transform('#{location}', 4326)::geography, ST_Transform('#{nearest_approved.location}', 4326)::geography)"
     )
     
     return nil unless distance_in_meters
@@ -109,7 +109,7 @@ class Poster < ApplicationRecord
     # Find the closest poster using a single, efficient query
     closest_poster = Poster.where.not(id: id)
                            .where(status: ['approved', 'pending'])
-                           .order(Arel.sql("location <-> ST_GeomFromText('#{temp_location_for_check}', 4326)"))
+                           .order(Arel.sql("ST_Distance(ST_Transform(location, 4326), ST_GeomFromText('#{temp_location_for_check}', 4326))"))
                            .limit(1)
                            .first
   
@@ -117,7 +117,7 @@ class Poster < ApplicationRecord
   
     # Calculate distance to the closest poster
     distance_in_meters = ActiveRecord::Base.connection.select_value(
-      "SELECT ST_Distance(ST_GeomFromText('#{temp_location_for_check}', 4326)::geography, '#{closest_poster.location}'::geography)"
+      "SELECT ST_Distance(ST_GeomFromText('#{temp_location_for_check}', 4326)::geography, ST_Transform('#{closest_poster.location}', 4326)::geography)"
     )
   
     if distance_in_meters && distance_in_meters < distance_meters
