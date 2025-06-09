@@ -7,6 +7,10 @@ export default class extends Controller {
     this.locationCaptured = false
   }
 
+  takePhoto() {
+    this.fileInputTarget.click()
+  }
+
   fileSelected() {
     if (this.fileInputTarget.files.length > 0) {
       this.captureLocation()
