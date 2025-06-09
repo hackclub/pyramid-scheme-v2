@@ -1,4 +1,7 @@
 class Poster < ApplicationRecord
+  # Minimum distance required between posters (in feet)
+  MINIMUM_DISTANCE_FEET = 5
+  
   belongs_to :user
   belongs_to :campaign, optional: true
   belongs_to :poster_template, optional: true
@@ -55,7 +58,7 @@ class Poster < ApplicationRecord
   before_save :update_location_point
   
   # Find all posters (approved or pending) within a certain distance
-  def nearby_posters(distance_feet = 25)
+  def nearby_posters(distance_feet = MINIMUM_DISTANCE_FEET)
     return Poster.none if location.nil?
     distance_meters = distance_feet * 0.3048
     Poster.where.not(id: id)
@@ -78,7 +81,7 @@ class Poster < ApplicationRecord
     # This check is crucial for the API, as `self.location` might not be set yet on a new record
     temp_location_for_check = "SRID=4326;POINT(#{longitude} #{latitude})"
     
-    distance_meters = 25 * 0.3048 # 25 feet
+    distance_meters = MINIMUM_DISTANCE_FEET * 0.3048
   
     # Find the closest poster using a single, efficient query
     closest_poster = Poster.where.not(id: id)
@@ -96,7 +99,7 @@ class Poster < ApplicationRecord
   
     if distance_in_meters && distance_in_meters < distance_meters
       distance_feet = (distance_in_meters * 3.28084).round(1)
-      errors.add(:base, "Poster is too close to another. It's #{distance_feet} feet away, but must be at least 25 feet.", type: :location_too_close)
+      errors.add(:base, "Poster is too close to another. It's #{distance_feet} feet away, but must be at least #{MINIMUM_DISTANCE_FEET} feet.", type: :location_too_close)
     end
   end
 end
