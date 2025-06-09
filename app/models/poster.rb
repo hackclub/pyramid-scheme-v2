@@ -61,26 +61,30 @@ class Poster < ApplicationRecord
   def nearby_posters(distance_feet = MINIMUM_DISTANCE_FEET)
     return Poster.none if location.nil?
     distance_meters = distance_feet * 0.3048
+    normalize_srid = ->(geom) { "CASE WHEN ST_SRID(#{geom}) = 0 THEN ST_SetSRID(#{geom}, 4326) ELSE ST_Transform(#{geom}, 4326) END" }
     Poster.where.not(id: id)
           .where(status: ['approved', 'pending'])
-          .where("ST_DWithin(ST_Transform(location, 4326)::geography, ST_Transform(?::geometry, 4326)::geography, ?)", location, distance_meters)
+          .where("ST_DWithin(#{normalize_srid.call('location')}::geography, #{normalize_srid.call('?::geometry')}::geography, ?)", location, distance_meters)
   end
   
   # Calculate distance to nearest approved poster in feet
   def distance_to_nearest_approved_poster
     return nil if location.nil?
     
+    # Helper function to ensure geometry has proper SRID
+    normalize_srid = ->(geom) { "CASE WHEN ST_SRID(#{geom}) = 0 THEN ST_SetSRID(#{geom}, 4326) ELSE ST_Transform(#{geom}, 4326) END" }
+    
     nearest_approved = Poster.approved
                              .where.not(id: id)
-                             .order(Arel.sql("ST_Distance(ST_Transform(location, 4326), ST_Transform('#{location}', 4326))"))
+                             .order(Arel.sql("ST_Distance(#{normalize_srid.call('location')}, #{normalize_srid.call("'#{location}'")})"))
                              .limit(1)
                              .first
     
     return nil unless nearest_approved
     
-    # Calculate distance using PostGIS with explicit SRID transformation
+    # Calculate distance using PostGIS with SRID normalization
     distance_in_meters = ActiveRecord::Base.connection.select_value(
-      "SELECT ST_Distance(ST_Transform('#{location}', 4326)::geography, ST_Transform('#{nearest_approved.location}', 4326)::geography)"
+      "SELECT ST_Distance(#{normalize_srid.call("'#{location}'")}::geography, #{normalize_srid.call("'#{nearest_approved.location}'")}::geography)"
     )
     
     return nil unless distance_in_meters
@@ -105,11 +109,12 @@ class Poster < ApplicationRecord
     temp_location_for_check = "SRID=4326;POINT(#{longitude} #{latitude})"
     
     distance_meters = MINIMUM_DISTANCE_FEET * 0.3048
+    normalize_srid = ->(geom) { "CASE WHEN ST_SRID(#{geom}) = 0 THEN ST_SetSRID(#{geom}, 4326) ELSE ST_Transform(#{geom}, 4326) END" }
   
     # Find the closest poster using a single, efficient query
     closest_poster = Poster.where.not(id: id)
                            .where(status: ['approved', 'pending'])
-                           .order(Arel.sql("ST_Distance(ST_Transform(location, 4326), ST_GeomFromText('#{temp_location_for_check}', 4326))"))
+                           .order(Arel.sql("ST_Distance(#{normalize_srid.call('location')}, ST_GeomFromText('#{temp_location_for_check}', 4326))"))
                            .limit(1)
                            .first
   
@@ -117,7 +122,7 @@ class Poster < ApplicationRecord
   
     # Calculate distance to the closest poster
     distance_in_meters = ActiveRecord::Base.connection.select_value(
-      "SELECT ST_Distance(ST_GeomFromText('#{temp_location_for_check}', 4326)::geography, ST_Transform('#{closest_poster.location}', 4326)::geography)"
+      "SELECT ST_Distance(ST_GeomFromText('#{temp_location_for_check}', 4326)::geography, #{normalize_srid.call("'#{closest_poster.location}'")}::geography)"
     )
   
     if distance_in_meters && distance_in_meters < distance_meters
