@@ -90,47 +90,65 @@ class PosterPdfGenerator
   def create_pdf_with_qr_codes(qr_ids, campaign)
     final_doc = HexaPDF::Document.new
     
-    # Cache the template blob data to avoid multiple Active Storage requests
-    cached_template_blob = nil
-    cached_template_path = nil
-    cached_content_type = nil
+    # Variables for template configuration
+    template_xobject = nil
+    page_width = nil
+    page_height = nil
     qr_x = nil
     qr_y = nil 
     qr_width = nil
     
-    # Load template once if available
+    # Load template once and convert to Form XObject for efficient reuse
     if @poster_template&.pdf&.attached?
       # Cache the blob path by opening it once and keeping it alive for the duration
       @poster_template.pdf.blob.open do |tempfile|
-        cached_template_path = tempfile.path
-        cached_content_type = @poster_template.pdf.content_type
+        if @poster_template.pdf.content_type == 'application/pdf'
+          # Import template and convert to Form XObject
+          template_doc = HexaPDF::Document.open(tempfile.path)
+          template_page = template_doc.pages[0]
+          
+          # Get the exact media box dimensions for proper scaling
+          media_box = template_page.box(:media)
+          page_width = media_box.width
+          page_height = media_box.height
+          
+          # Create Form XObject and ensure it uses the full page dimensions
+          form_xobject = template_page.to_form_xobject
+          # Set the BBox to match the media box exactly to prevent margins
+          form_xobject[:BBox] = [media_box.left, media_box.bottom, media_box.right, media_box.top]
+          template_xobject = final_doc.import(form_xobject)
+        else
+          # For images, create Form XObject with image
+          page_width = 612  # US Letter width
+          page_height = 792 # US Letter height
+          template_xobject = create_image_form_xobject(final_doc, tempfile.path, page_width, page_height)
+        end
+        
         qr_x = @poster_template.qr_x
         qr_y = @poster_template.qr_y  
         qr_width = @poster_template.qr_width
-        
-        qr_ids.each do |qr_id|
-          base_url = @user.referral_url(campaign) # This now returns the full path e.g. /som/refcode
-          qr_url = "#{base_url}?qr=#{qr_id}" # Add qr_id as a query param
-          add_page_with_qr_code_from_cached_template(final_doc, qr_url, cached_template_path, cached_content_type, qr_x, qr_y, qr_width)
-        end
       end
     else
       # Fall back to default template
       base_pdf_path = Rails.root.join("app", "assets", "pdfs", "base_template.pdf")
-      cached_template_path = base_pdf_path.to_s
-      cached_content_type = 'application/pdf'
+      template_doc = HexaPDF::Document.open(base_pdf_path)
+      template_page = template_doc.pages[0]
+      template_xobject = final_doc.import(template_page.to_form_xobject)
+      page_width = template_page.box(:media).width
+      page_height = template_page.box(:media).height
       qr_x = DEFAULT_QR_OFFSET_X
       qr_y = DEFAULT_QR_OFFSET_Y
       qr_width = DEFAULT_QR_SIZE
-      
-      qr_ids.each do |qr_id|
-        base_url = @user.referral_url(campaign) # This now returns the full path e.g. /som/refcode
-        qr_url = "#{base_url}?qr=#{qr_id}" # Add qr_id as a query param
-        add_page_with_qr_code_from_cached_template(final_doc, qr_url, cached_template_path, cached_content_type, qr_x, qr_y, qr_width)
-      end
     end
     
-    final_doc.write_to_string
+    # Generate pages using the Form XObject
+    qr_ids.each do |qr_id|
+      base_url = @user.referral_url(campaign)
+      qr_url = "#{base_url}?qr=#{qr_id}"
+      add_page_with_form_xobject(final_doc, template_xobject, page_width, page_height, qr_url, qr_x, qr_y, qr_width)
+    end
+    
+    final_doc.write_to_string(optimize: true)
   end
   
   def create_preview_pdf(qr_url, qr_x, qr_y, qr_width)
@@ -193,18 +211,47 @@ class PosterPdfGenerator
 
 
 
-  def add_page_with_qr_code_from_cached_template(final_doc, qr_url, template_path, content_type, qr_x, qr_y, qr_width)
-    # Import from the cached template file
-    if content_type == 'application/pdf'
-      template_doc = HexaPDF::Document.open(template_path)
-      page = final_doc.import(template_doc.pages[0])
-    else
-      # For image files, create a PDF page with the image
-      page = create_page_from_image(final_doc, template_path)
-    end
+  def add_page_with_form_xobject(final_doc, template_xobject, page_width, page_height, qr_url, qr_x, qr_y, qr_width)
+    # Create a new page with the same dimensions as the template
+    page = final_doc.pages.add([0, 0, page_width, page_height])
+    canvas = page.canvas
     
-    final_doc.pages << page
-    draw_qr_code_on_page(page, qr_url, qr_x, qr_y, qr_width)
+    # Draw the template content using Form XObject, ensuring it fills the entire page
+    # Scale and position the XObject to match the page dimensions exactly
+    canvas.xobject(template_xobject, at: [0, 0], width: page_width, height: page_height)
+    
+    # Draw QR code on top
+    draw_qr_code_on_canvas(canvas, qr_url, qr_x, qr_y, qr_width)
+  end
+
+  def create_image_form_xobject(final_doc, image_path, page_width = 612, page_height = 792)
+    # Create a Form XObject that contains the image with the correct bounding box
+    form = final_doc.add({Type: :XObject, Subtype: :Form, BBox: [0, 0, page_width, page_height]})
+    form_canvas = form.canvas
+    
+    # Add the image to the Form XObject, filling the entire bounding box
+    image = final_doc.images.add(image_path)
+    form_canvas.image(image, at: [0, 0], width: page_width, height: page_height)
+    
+    form
+  end
+
+  def draw_qr_code_on_canvas(canvas, qr_url, qr_x, qr_y, qr_width)
+    qr_code = RQRCode::QRCode.new(qr_url)
+    qr_modules = qr_code.modules
+    module_size = qr_width.to_f / qr_modules.size
+    
+    canvas.fill_color(0, 0, 0) # Black for QR code
+    
+    qr_modules.each_with_index do |row, row_index|
+      row.each_with_index do |module_dark, col_index|
+        if module_dark
+          x = qr_x + (col_index * module_size)
+          y = qr_y + ((qr_modules.size - row_index - 1) * module_size)
+          canvas.rectangle(x, y, module_size, module_size).fill
+        end
+      end
+    end
   end
   
   def create_page_from_image(final_doc, image_path)
