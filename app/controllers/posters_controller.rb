@@ -12,23 +12,26 @@ class PostersController < ApplicationController
 
   def create
     @poster = current_user.posters.build(poster_params)
-    
-    # Simple campaign assignment for now. Could be enhanced later.
     @poster.campaign ||= Campaign.active.current.first
 
     if @poster.save
-      # Enqueue background jobs for analysis
       ProcessPosterJob.perform_later(@poster.id)
-      
-      redirect_to user_dashboard_path, notice: 'Poster uploaded successfully and is now pending review.'
+      respond_to do |format|
+        format.html { redirect_to user_dashboard_path,
+                       notice: "Poster uploaded successfully and is now pending review." }
+        format.json { render json: {
+                        id:          @poster.id,
+                        status:      @poster.status,
+                        redirect_url: user_dashboard_path
+                      }, status: :created }
+      end
     else
-      flash.now[:alert] = @poster.errors.full_messages.join('; ')
-      render :new, status: :unprocessable_entity
+      handle_errors(@poster.errors.full_messages.join("; "), :unprocessable_entity)
     end
   rescue => e
     Rails.logger.error "Poster creation exception: #{e.message}\n#{e.backtrace.join("\n")}"
-    flash.now[:alert] = "An unexpected server error occurred: #{e.message}"
-    render :new, status: :internal_server_error
+    handle_errors("An unexpected server error occurred: #{e.message}",
+                  :internal_server_error)
   end
 
   def show
@@ -38,8 +41,16 @@ class PostersController < ApplicationController
   private
 
   def poster_params
-    params.require(:poster).permit(
-      :image, :latitude, :longitude
-    )
+    params.require(:poster).permit(:image, :latitude, :longitude)
+  end
+
+  def handle_errors(message, status)
+    respond_to do |format|
+      format.html do
+        flash.now[:alert] = message
+        render :new, status: status
+      end
+      format.json { render json: { error: message }, status: status }
+    end
   end
 end

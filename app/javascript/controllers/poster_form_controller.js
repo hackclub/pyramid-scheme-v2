@@ -1,59 +1,212 @@
+// app/javascript/controllers/poster_form_controller.js
 import { Controller } from "@hotwired/stimulus"
+import { openDB }   from "idb"
+
+const DB_NAME   = "posterUploader"
+const STORE     = "queue"
+const VERSION   = 1       // bump if schema changes
 
 export default class extends Controller {
-  static targets = ["fileInput", "latitude", "longitude", "takePhotoButton"]
+  static targets = [
+    "fileInput",
+    "latitude",
+    "longitude",
+    "takePhotoButton",
+    "queue"
+  ]
 
-  connect() {
-    this.locationCaptured = false
+  /* ───────── CONNECT ───────── */
+  async connect() {
+    this.csrfToken = document.querySelector("meta[name='csrf-token']").content
+    this.db        = await openDB(DB_NAME, VERSION, {
+      upgrade(db) { db.createObjectStore(STORE, { keyPath: "id" }) }
+    })
+
+    this.processing = false
+    await this.renderQueue()      // draw existing items
+    this.processQueue()           // start background uploads
+
+    window.addEventListener("online", () => this.processQueue())
   }
 
-  takePhoto() {
-    this.fileInputTarget.click()
-  }
+  /* ───────── UI EVENTS ───────── */
+  takePhoto() { this.fileInputTarget.click() }
 
-  fileSelected() {
-    if (this.fileInputTarget.files.length > 0) {
-      this.captureLocation()
+  async fileSelected() {
+    if (this.fileInputTarget.files.length === 0) return
+    try {
+      await this.captureLocation()
+      await this.enqueue()        // save to IndexedDB first
+      await this.renderQueue()
+      this.processQueue()
+    } finally {
+      // always reset camera button UI
+      this.resetUI()
     }
   }
 
+  /* ───────── OFFLINE QUEUE ───────── */
+  async enqueue() {
+    const record = {
+      id:        crypto.randomUUID(),
+      file:      this.fileInputTarget.files[0],
+      latitude:  this.latitudeTarget.value,
+      longitude: this.longitudeTarget.value,
+      state:     "queued",        // queued ▸ uploading ▸ success | failed
+      progress:  0,
+      error:     null,
+      createdAt: Date.now()
+    }
+    await this.db.put(STORE, record)
+  }
+
+  async processQueue() {
+    if (this.processing) return
+    this.processing = true
+
+    const tx   = this.db.transaction(STORE, "readwrite")
+    const store= tx.objectStore(STORE)
+    const all  = await store.getAll()        // newest first later in UI
+
+    for (const record of all) {
+      if (record.state !== "queued" && record.state !== "failed") continue
+      record.state    = "uploading"
+      record.progress = 0
+      await store.put(record)
+      this.renderQueue()
+
+      await this.uploadItem(record).catch(() => {/* handled below */})
+    }
+    await tx.done
+    this.processing = false
+  }
+
+  async uploadItem(record) {
+    const formData = new FormData()
+    formData.append("poster[image]",     record.file)
+    formData.append("poster[latitude]",  record.latitude)
+    formData.append("poster[longitude]", record.longitude)
+
+    // Use XHR so we can track progress
+    const xhr = new XMLHttpRequest()
+    xhr.open("POST", "/posters")
+    xhr.responseType = "json"
+    xhr.setRequestHeader("X-CSRF-Token", this.csrfToken)
+
+    // progress callback
+    xhr.upload.onprogress = evt => {
+      if (evt.lengthComputable) {
+        record.progress = Math.round((evt.loaded / evt.total) * 100)
+        this.db.put(STORE, record)
+        this.renderQueue()
+      }
+    }
+
+    const result = await new Promise((resolve, reject) => {
+      xhr.onload  = () => resolve(xhr)
+      xhr.onerror = () => reject(new Error("Network error"))
+      xhr.send(formData)
+    })
+
+    // Update record based on server response
+    record.state  = result.status >= 200 && result.status < 300 ? "success" : "failed"
+    record.error  = record.state === "failed"
+                  ? (result.response?.error || result.statusText || "Unknown error")
+                  : null
+    record.progress = 100
+    await this.db.put(STORE, record)
+    this.renderQueue()
+  }
+
+  /* ───────── QUEUE ITEM ACTIONS ───────── */
+  async retry(event) {
+    const id     = event.params.id
+    const record = await this.db.get(STORE, id)
+    if (!record) return
+    record.state = "queued"
+    record.error = null
+    await this.db.put(STORE, record)
+    this.renderQueue()
+    this.processQueue()
+  }
+
+  async delete(event) {
+    const id = event.params.id
+    await this.db.delete(STORE, id)
+    this.renderQueue()
+  }
+
+  /* ───────── RENDER QUEUE PANEL ───────── */
+  async renderQueue() {
+    const items = (await this.db.getAll(STORE))
+                  .sort((a, b) => b.createdAt - a.createdAt)
+
+    const html  = items.map(item => {
+      const blobURL = URL.createObjectURL(item.file)
+      const bar     = item.state === "uploading"
+                    ? `<div class="h-1 bg-gray-200">
+                         <div class="h-1 bg-blue-500" style="width:${item.progress}%"></div>
+                       </div>`
+                    : ""
+      const badge   = {
+        queued:    "Queued",
+        uploading: `${item.progress}%`,
+        success:   "✅ Uploaded",
+        failed:    "❌ Failed"
+      }[item.state]
+
+      const actions =
+        item.state === "failed"
+          ? `<button data-action="poster-form#retry"
+                     data-poster-form-params='{"id":"${item.id}"}'
+                     class="text-blue-600 underline text-xs mr-2">Retry</button>`
+          : ""
+
+      return `
+      <div class="border border-gray-200 rounded-lg p-2 flex space-x-3 relative">
+        <img src="${blobURL}" alt="" class="w-16 h-16 object-cover rounded">
+        <div class="flex-1">
+          <p class="text-sm font-medium">${badge}</p>
+          ${item.error ? `<p class="text-xs text-red-600">${item.error}</p>` : ""}
+          ${bar}
+        </div>
+        ${actions}
+        <button data-action="poster-form#delete"
+                data-poster-form-params='{"id":"${item.id}"}'
+                class="absolute top-1 right-1 text-gray-400 hover:text-red-600 text-sm">✕</button>
+      </div>`
+    }).join("")
+
+    this.queueTarget.innerHTML = items.length ? html :
+      '<p class="text-sm text-gray-500 text-center">No queued uploads.</p>'
+  }
+
+  /* ───────── LOCATION & UI HELPERS ───────── */
   captureLocation() {
-    if (navigator.geolocation) {
-      this.takePhotoButtonTarget.disabled = true
-      this.takePhotoButtonTarget.innerHTML = '<span class="text-2xl mr-3">📍</span>Getting location...'
-      
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(alert("Geolocation unsupported"))
+      this.lockUI("📍 Getting location…")
       navigator.geolocation.getCurrentPosition(
-        (position) => {
-          // Make sure we set numeric values
-          this.latitudeTarget.value = parseFloat(position.coords.latitude).toString()
-          this.longitudeTarget.value = parseFloat(position.coords.longitude).toString()
-          this.locationCaptured = true
-          
-          // Update button to show uploading state
-          this.takePhotoButtonTarget.innerHTML = '<span class="text-2xl mr-3">📤</span>Uploading...'
-          
-          // Auto-submit the form
-          this.element.querySelector('form').submit()
+        pos => {
+          this.latitudeTarget.value  = String(pos.coords.latitude)
+          this.longitudeTarget.value = String(pos.coords.longitude)
+          resolve()
         },
-        (error) => {
-          alert('Location access is required to upload posters. Please allow location access and try again.')
-          this.fileInputTarget.value = '' // Clear the selected file
-          this.takePhotoButtonTarget.disabled = false
-          this.takePhotoButtonTarget.innerHTML = '<span class="text-2xl mr-3">📸</span>Take a Photo'
-        },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+        ()  => { reject(alert("Location permission denied.")) },
+        { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 }
       )
-    } else {
-      alert('Geolocation is not supported by this browser.')
-    }
+    })
   }
 
-  submitForm(event) {
-    // This method is no longer needed since we auto-submit, but keeping it as a safety check
-    if (!this.locationCaptured || !this.latitudeTarget.value || !this.longitudeTarget.value) {
-      event.preventDefault()
-      alert('Please select a photo first so we can capture your location.')
-      return false
-    }
+  lockUI(text) {
+    this.takePhotoButtonTarget.disabled = true
+    this.takePhotoButtonTarget.innerHTML = `<span class="text-2xl mr-3"></span>${text}`
+  }
+
+  resetUI() {
+    this.fileInputTarget.value          = ""
+    this.takePhotoButtonTarget.disabled = false
+    this.takePhotoButtonTarget.innerHTML =
+      '<span class="text-2xl mr-3">📸</span>Take a Photo'
   }
 }
