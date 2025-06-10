@@ -191,21 +191,6 @@
         </div>
       <% end %>
     </div>
-    
-    <div class="text-center mt-8">
-      <p class="text-gray-600 mb-4">Want to see your poster featured here?</p>
-      <% if logged_in? %>
-        <%= link_to new_poster_path, 
-              class: "inline-flex items-center px-6 py-3 bg-blue-500 text-white font-medium rounded-lg hover:bg-blue-600 transition-colors" do %>
-          📋 Upload Your Poster
-        <% end %>
-      <% else %>
-        <%= link_to "/login", 
-              class: "inline-flex items-center px-6 py-3 bg-blue-500 text-white font-medium rounded-lg hover:bg-blue-600 transition-colors" do %>
-          📋 Sign Up to Post Posters
-        <% end %>
-      <% end %>
-    </div>
   </div>
 <% end %>
 
