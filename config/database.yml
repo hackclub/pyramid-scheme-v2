@@ -22,11 +22,15 @@ default: &default
 
 development:
   primary:
+    <% if ENV["DEVELOPMENT_DB_URL"] %>
+    url: <%= ENV["DEVELOPMENT_DB_URL"] %>
+    <% else %>
     <<: *default
     database: pyramid_scheme_v2_development
     host: db
     username: postgres
     password: password
+    <% end %>
   queue:
     <<: *default
     database: pyramid_scheme_v2_development_queue
