@@ -135,6 +135,80 @@
   <% end %>
 </div>
 
+<!-- Recently Posted Posters Section -->
+<% if @recent_posters.any? %>
+  <div class="mb-12">
+    <h2 class="text-3xl md:text-4xl font-bold text-center text-gray-900 mb-12">Recently Posted Posters</h2>
+    
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <% @recent_posters.each do |poster| %>
+    <div class="bg-white rounded-lg shadow-md overflow-hidden poster-item">
+    <!-- Split Layout: Image Left, Map Right -->
+    <div class="h-48 flex">
+    <!-- Poster Thumbnail - Left Half -->
+    <div class="w-1/2 bg-gradient-to-br from-blue-100 to-purple-100 flex items-center justify-center">
+    <% if poster.image.attached? %>
+        <%= image_tag poster.image, 
+            class: "w-full h-full object-cover" %>
+      <% else %>
+        <span class="text-4xl text-gray-400">📋</span>
+      <% end %>
+    </div>
+    
+    <!-- Mini Map - Right Half -->
+    <div class="w-1/2 relative">
+    <div class="poster-mini-map w-full h-full" 
+    data-controller="poster-mini-map"
+         data-poster-mini-map-lat-value="<%= poster.latitude %>" 
+           data-poster-mini-map-lng-value="<%= poster.longitude %>"
+             data-poster-mini-map-location-value="<%= poster.full_address %>">
+              </div>
+            </div>
+          </div>
+    
+    <!-- Poster Info -->
+    <div class="p-4">
+    <div class="flex items-start justify-between mb-2">
+    <div class="flex items-start space-x-2">
+    <span class="text-gray-500 mt-0.5">📍</span>
+    <div>
+        <div class="text-gray-700 font-medium"><%= poster.address %></div>
+        <% if poster.city.present? || poster.state.present? %>
+        <div class="text-sm text-gray-600">
+            <%= [poster.city, poster.state].compact.join(', ') %>
+            </div>
+            <% end %>
+                <% if poster.country.present? %>
+                  <div class="text-sm text-gray-600"><%= poster.country %></div>
+                <% end %>
+              </div>
+            </div>
+            <div class="text-xs text-gray-500">
+              <%= time_ago_in_words(poster.created_at) %> ago
+            </div>
+          </div>
+        </div>
+        </div>
+      <% end %>
+    </div>
+    
+    <div class="text-center mt-8">
+      <p class="text-gray-600 mb-4">Want to see your poster featured here?</p>
+      <% if logged_in? %>
+        <%= link_to new_poster_path, 
+              class: "inline-flex items-center px-6 py-3 bg-blue-500 text-white font-medium rounded-lg hover:bg-blue-600 transition-colors" do %>
+          📋 Upload Your Poster
+        <% end %>
+      <% else %>
+        <%= link_to "/login", 
+              class: "inline-flex items-center px-6 py-3 bg-blue-500 text-white font-medium rounded-lg hover:bg-blue-600 transition-colors" do %>
+          📋 Sign Up to Post Posters
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
 <!-- Social Proof Section -->
 <div class="bg-white rounded-lg shadow-md p-6 mb-12 border-l-4 border-purple-500">
   <div class="flex items-center mb-6">
@@ -188,7 +262,7 @@
                     <strong><%= visit.user&.username || "Someone" %></strong> just got a referral visit!
                   </div>
                   <div class="text-sm text-gray-600">
-                    📍 <%= visit.location_display %> • 📱 <%= visit.device_info %> • <%= visit.qr_code? ? 'QR Scan' : 'Link Click' %>
+                  📍 Clicker location: <%= visit.location_display %> • 📱 <%= visit.device_info %> • <%= visit.qr_code? ? 'QR Scan' : 'Link Click' %>
                     <% if visit.campaign.present? %>
                       <br>🎯 Campaign: <span class="font-medium text-purple-600"><%= visit.campaign.name %></span>
                     <% end %>

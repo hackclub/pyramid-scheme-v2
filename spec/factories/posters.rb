@@ -3,7 +3,9 @@ FactoryBot.define do
     user
     latitude { 40.7128 }
     longitude { -74.0060 }
-    location_description { "Test location" }
+    city { "New York" }
+    state { "NY" }
+    address { "123 Test St" }
     status { "pending" }
     
     after(:build) do |poster|

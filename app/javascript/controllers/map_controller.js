@@ -22,11 +22,13 @@ export default class extends Controller {
     const lng = this.centerLngValue || -98.5795
     const zoom = this.zoomValue || 4
 
-    this.map = L.map(this.element).setView([lat, lng], zoom)
+    this.map = L.map(this.element, {
+      attributionControl: false
+    }).setView([lat, lng], zoom)
     
     // Use CartoDB Positron for clean light theme
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '© OpenStreetMap contributors © CARTO',
+      attribution: '',
       subdomains: 'abcd',
       maxZoom: 19,
       detectRetina: true
@@ -120,23 +122,23 @@ export default class extends Controller {
         const popupContent = isUserDashboard ? `
           <div class="min-w-48 p-3 bg-white rounded-lg shadow-lg">
             <h4 class="text-lg font-semibold text-purple-600 mb-2 flex items-center">
-              🔗 <span class="ml-1">Referral Visit</span>
+              🔗 <span class="ml-1">Someone clicked your link!</span>
             </h4>
             <div class="space-y-1 text-sm text-gray-700">
-              <p><strong>📍 Location:</strong> ${scan.location}</p>
-              <p><strong>📱 Device:</strong> ${scan.device}</p>
-              <p><strong>🕒 Time:</strong> ${scan.time_ago} ago</p>
+              <p><strong>Clicker location:</strong> ${scan.location}</p>
+              <p><strong>Device:</strong> ${scan.device}</p>
+              <p><strong>Time:</strong> ${scan.time_ago} ago</p>
             </div>
           </div>
         ` : `
           <div class="min-w-48 p-3 bg-white rounded-lg shadow-lg">
             <h4 class="text-lg font-semibold text-purple-600 mb-2 flex items-center">
-              👤 <span class="ml-1">${scan.username}</span>
+              🔗 <span class="ml-1">Someone clicked ${scan.username}'s link!</span>
             </h4>
             <div class="space-y-1 text-sm text-gray-700">
-              <p><strong>📍 Location:</strong> ${scan.location}</p>
-              <p><strong>📱 Device:</strong> ${scan.device}</p>
-              <p><strong>🕒 Time:</strong> ${scan.time_ago} ago</p>
+              <p><strong>Clicker location:</strong> ${scan.location}</p>
+              <p><strong>Device:</strong> ${scan.device}</p>
+              <p><strong>Time:</strong> ${scan.time_ago} ago</p>
             </div>
           </div>
         `

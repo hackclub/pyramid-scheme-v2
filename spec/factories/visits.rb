@@ -11,7 +11,6 @@ FactoryBot.define do
     country_name { "United States" }
     country_code { "US" }
     geocoded_at { Time.current }
-    location { "New York, NY, United States" }
     
     trait :qr_code do
       source { :qr_code }
@@ -25,7 +24,6 @@ FactoryBot.define do
       country_name { nil }
       country_code { nil }
       geocoded_at { nil }
-      location { nil }
     end
   end
 end
