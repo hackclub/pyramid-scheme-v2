@@ -18,10 +18,12 @@ class Prize < ApplicationRecord
   after_destroy :clear_prize_caches
   
   def image_variants
+    return {} unless image.attached?
+    
     {
-      thumbnail: image.variant(resize_to_fill: [150, 150]),
-      card: image.variant(resize_to_fill: [400, 300]),
-      large: image.variant(resize_to_fill: [800, 600])
+      thumbnail: image.variant(resize_to_fill: [150, 150], format: :webp),
+      card: image.variant(resize_to_fill: [400, 300], format: :webp),
+      large: image.variant(resize_to_fill: [1200, 900], format: :webp)
     }
   end
   
