@@ -54,6 +54,18 @@ class Poster < ApplicationRecord
     status == 'rejected'
   end
   
+  # Image variants for different display contexts
+  def image_variants
+    return {} unless image.attached?
+    
+    {
+      thumbnail: image.variant(resize_to_fill: [150, 150], format: :webp),
+      small: image.variant(resize_to_fill: [300, 200], format: :webp),
+      medium: image.variant(resize_to_limit: [400, 400], format: :webp),
+      large: image.variant(resize_to_limit: [1200, 900], format: :webp)
+    }
+  end
+  
   # Update PostGIS location column when lat/lng changes
   before_save :update_location_point
   

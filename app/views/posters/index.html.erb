@@ -29,7 +29,7 @@
         <!-- Image -->
         <% if poster.image.attached? %>
           <div class="h-48 bg-gray-200 flex items-center justify-center overflow-hidden">
-            <%= image_tag poster.image, class: "w-full h-full object-cover" %>
+            <%= image_tag poster.image_variants[:small], class: "w-full h-full object-cover" %>
           </div>
         <% else %>
           <div class="h-48 bg-gray-200 flex items-center justify-center">

@@ -33,7 +33,7 @@
   <div class="bg-white rounded-lg shadow-md overflow-hidden">
     <% if @poster.image.attached? %>
       <div class="aspect-w-16 aspect-h-12">
-        <%= image_tag @poster.image, class: "w-full h-full object-cover" %>
+        <%= image_tag @poster.image_variants[:large], class: "w-full h-full object-cover" %>
       </div>
     <% else %>
       <div class="h-64 bg-gray-200 flex items-center justify-center">

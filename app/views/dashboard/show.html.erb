@@ -288,7 +288,7 @@
                           class: "inline-flex items-center px-3 py-2 bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-medium rounded-lg transition-colors",
                           target: "_blank" do %>
                       <% if poster.image.attached? %>
-                        <%= image_tag poster.image, class: "w-8 h-8 rounded object-cover mr-2 border border-blue-200" %>
+                        <%= image_tag poster.image_variants[:thumbnail], class: "w-8 h-8 rounded object-cover mr-2 border border-blue-200" %>
                       <% else %>
                         <span class="mr-2">📋</span>
                       <% end %>

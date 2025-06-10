@@ -112,7 +112,7 @@
             <!-- Image Section -->
             <div class="w-48 h-48 flex-shrink-0">
               <% if poster.image.attached? %>
-                <%= image_tag poster.image, class: "w-full h-full object-cover", alt: "Poster submission" %>
+                <%= image_tag poster.image_variants[:small], class: "w-full h-full object-cover", alt: "Poster submission" %>
               <% else %>
                 <div class="w-full h-full bg-gray-200 flex items-center justify-center">
                   <span class="text-gray-400 text-sm">No Image</span>
