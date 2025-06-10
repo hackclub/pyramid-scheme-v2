@@ -11,6 +11,7 @@ class PostersController < ApplicationController
   end
 
   def create
+    request.format = :json if request.xhr?
     @poster = current_user.posters.build(poster_params)
     @poster.campaign ||= Campaign.active.current.first
 

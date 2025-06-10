@@ -69,7 +69,7 @@ export default class extends Controller {
     const all  = await store.getAll()        // newest first later in UI
 
     for (const record of all) {
-      if (record.state !== "queued" && record.state !== "failed") continue
+      if (record.state !== "queued") continue
       record.state    = "uploading"
       record.progress = 0
       await store.put(record)
@@ -92,6 +92,7 @@ export default class extends Controller {
     xhr.open("POST", "/posters")
     xhr.responseType = "json"
     xhr.setRequestHeader("X-CSRF-Token", this.csrfToken)
+    xhr.setRequestHeader("Accept", "application/json")
 
     // progress callback
     xhr.upload.onprogress = evt => {
@@ -102,17 +103,23 @@ export default class extends Controller {
       }
     }
 
-    const result = await new Promise((resolve, reject) => {
-      xhr.onload  = () => resolve(xhr)
-      xhr.onerror = () => reject(new Error("Network error"))
+    const result = await new Promise(resolve => {
+      xhr.onload  = () => resolve({ ok: xhr.status >= 200 && xhr.status < 300,
+                                    xhr })
+      xhr.onerror = () => resolve({ ok: false, xhr, network: true })
       xhr.send(formData)
     })
 
-    // Update record based on server response
-    record.state  = result.status >= 200 && result.status < 300 ? "success" : "failed"
-    record.error  = record.state === "failed"
-                  ? (result.response?.error || result.statusText || "Unknown error")
-                  : null
+    if (result.ok) {
+      record.state = "success"
+    } else {
+      record.state = result.network ? "queued"  /* try again when online */
+                                    : "failed"  /* only retry manually */
+      record.error = result.network ? null
+                                    : (result.xhr.response?.error ||
+                                       result.xhr.statusText ||
+                                       "Server error")
+    }
     record.progress = 100
     await this.db.put(STORE, record)
     this.renderQueue()
