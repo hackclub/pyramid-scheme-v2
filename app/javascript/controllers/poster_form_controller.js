@@ -105,7 +105,7 @@ class Logger {
 }
 
 /* Helpers --------------------------------------------------------------- */
-async function compressToWebP(file, { quality = 0.7, maxW = 1280 } = {}) {
+async function compressToWebP(file, { quality = 0.7, maxW = 3840 } = {}) {
   const img   = await createImageBitmap(file)
   const scale = Math.min(1, maxW / img.width)
   const canvas = new OffscreenCanvas(img.width * scale, img.height * scale)
