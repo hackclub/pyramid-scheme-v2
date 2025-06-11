@@ -133,6 +133,10 @@ export default class extends Controller {
 
   /* CONNECT ************************************************************* */
   async connect() {
+    // Initialize core properties first to prevent undefined errors
+    this.processing = false
+    this.blobURLCache = new Map() // Initialize cache immediately
+    
     // Initialize logger - use debug level in development
     const logLevel = window.location.hostname === 'localhost' ? 'debug' : 'info'
     this.logger = new Logger('PosterForm', logLevel)
@@ -159,9 +163,10 @@ export default class extends Controller {
       })
       this.logger.info('💾 IndexedDB initialized successfully')
 
-      // Initialize processing state
-      this.processing = false
-      this.logger.debug('📊 Processing state initialized', { processing: this.processing })
+      this.logger.debug('📊 Core state verified', { 
+        processing: this.processing,
+        cacheInitialized: !!this.blobURLCache 
+      })
 
       // Render existing queue items
       const queueCount = await this.logger.timing('Initial queue render', async () => {
@@ -403,7 +408,8 @@ export default class extends Controller {
         
         record.progress = progress
         this.db.put(STORE, record)
-        this.renderQueue()
+        // Use efficient progress update instead of full re-render
+        this.updateProgress(fileId, progress)
       }
     }
 
@@ -503,6 +509,18 @@ export default class extends Controller {
         createdAt: new Date(record.createdAt).toISOString() 
       })
       
+      // Clean up cached blob URL to prevent memory leaks
+      if (this.blobURLCache) {
+        const cachedURL = this.blobURLCache.get(id)
+        if (cachedURL) {
+          URL.revokeObjectURL(cachedURL)
+          this.blobURLCache.delete(id)
+          this.logger.debug('🧹 Cleaned up blob URL', { fileId: id })
+        }
+      } else {
+        this.logger.warn('🔧 Cache missing during cleanup', { fileId: id })
+      }
+      
       await this.db.delete(STORE, id)
       this.renderQueue()
       
@@ -527,7 +545,18 @@ export default class extends Controller {
     })
 
     const html = items.map(r => {
-      const url   = URL.createObjectURL(r.file)
+      // Use cached blob URL or create new one (with defensive initialization)
+      if (!this.blobURLCache) {
+        this.blobURLCache = new Map()
+        this.logger.warn('🔧 Cache was missing, reinitializing', { fileId: r.id })
+      }
+      
+      let url = this.blobURLCache.get(r.id)
+      if (!url) {
+        url = URL.createObjectURL(r.file)
+        this.blobURLCache.set(r.id, url)
+      }
+      
       const badge = {
         queued:    "Queued",
         uploading: `${r.progress}%`,
@@ -537,7 +566,7 @@ export default class extends Controller {
       }[r.state]
 
       const bar   = r.state === "uploading"
-        ? `<div class="h-1 bg-gray-200"><div class="h-1 bg-blue-500"
+        ? `<div class="h-1 bg-gray-200"><div class="h-1 bg-blue-500" data-progress-bar="${r.id}"
              style="width:${r.progress}%"></div></div>` : ""
 
       const retry = r.state === "failed"
@@ -546,10 +575,10 @@ export default class extends Controller {
 
       const err   = r.error ? `<p class="text-xs text-red-600">${r.error}</p>` : ""
 
-      return `<div class="border rounded-lg p-2 flex space-x-3 relative">
+      return `<div class="border rounded-lg p-2 flex space-x-3 relative" data-queue-item="${r.id}">
                 <img src="${url}" class="w-16 h-16 object-cover rounded">
                 <div class="flex-1">
-                  <p class="text-sm font-medium">${badge}</p>${err}${bar}
+                  <p class="text-sm font-medium" data-badge="${r.id}">${badge}</p>${err}${bar}
                 </div>
                 ${retry}
                 <button class="absolute top-1 right-1 text-gray-400 hover:text-red-600 text-sm"
@@ -565,6 +594,22 @@ export default class extends Controller {
       htmlLength: html.length,
       isEmpty: items.length === 0 
     })
+  }
+
+  // Update only progress without full re-render to prevent image flashing
+  updateProgress(fileId, progress) {
+    const progressBar = this.queueTarget.querySelector(`[data-progress-bar="${fileId}"]`)
+    const badge = this.queueTarget.querySelector(`[data-badge="${fileId}"]`)
+    
+    if (progressBar) {
+      progressBar.style.width = `${progress}%`
+    }
+    
+    if (badge) {
+      badge.textContent = `${progress}%`
+    }
+    
+    this.logger.debug('📊 Progress updated efficiently', { fileId, progress })
   }
 
   /* LOCATION + BUTTON STATE ******************************************** */

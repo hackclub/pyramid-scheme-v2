@@ -63,6 +63,18 @@ await this.logger.timing('Image compression', async () => {
 
 This outputs both start and completion logs with precise timing information.
 
+## Performance Optimizations
+
+### Blob URL Caching
+- Image URLs are cached to prevent flashing during progress updates
+- Cached URLs are automatically cleaned up when items are deleted
+- Reduces memory usage and improves rendering performance
+
+### Efficient Progress Updates
+- Progress bar updates use direct DOM manipulation instead of full re-rendering
+- Only the progress elements are updated, keeping images stable
+- Significantly reduces visual flashing and improves user experience
+
 ## Accessing Logs
 
 ### Browser DevTools
