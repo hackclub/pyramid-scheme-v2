@@ -28,6 +28,15 @@ class AdminController < ApplicationController
     @recent_users = User.order(created_at: :desc).limit(5)
     @recent_visits = Visit.includes(:user).order(created_at: :desc).limit(5)
   end
+
+  def test
+    render json: { 
+      message: "Admin access working!",
+      current_user: current_user.username,
+      admin: current_user.admin?,
+      session_user_id: session[:user_id]
+    }
+  end
   
   def posters
     @pending_posters = Poster.pending.includes(:user).order(created_at: :asc)
@@ -175,12 +184,6 @@ class AdminController < ApplicationController
   end
   
   private
-  
-  def require_admin
-    unless admin_user?
-      redirect_to root_path, alert: "Access denied. Admin privileges required."
-    end
-  end
   
   def calculate_conversion_rate
     total_visits = Visit.count

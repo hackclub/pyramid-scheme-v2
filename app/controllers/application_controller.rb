@@ -44,6 +44,7 @@ class ApplicationController < ActionController::Base
     # Skip authentication for public and referral routes
     if public_routes.include?(request.path) || 
        request.path.start_with?('/auth/') ||
+       authenticated_routes_to_skip.any? { |route| request.path.start_with?(route) } ||
        is_referral_path
       Rails.logger.info "Skipping auth for #{request.path}"
       return
@@ -60,6 +61,12 @@ class ApplicationController < ActionController::Base
       '/logout',
       '/up',
       '/home/visit_data'
+    ]
+  end
+  
+  def authenticated_routes_to_skip
+    [
+      '/jobs'  # Mission Control Jobs - handled by AdminController
     ]
   end
 end

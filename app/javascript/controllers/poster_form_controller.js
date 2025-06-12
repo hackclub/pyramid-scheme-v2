@@ -1,605 +1,719 @@
-// app/javascript/controllers/poster_form_controller.js
 import { Controller } from "@hotwired/stimulus"
-import { openDB }     from "idb"
-import jsQR           from "jsqr"
+import { openDB } from "idb"
 
-/* DB config -------------------------------------------------------------- */
-const DB_NAME  = "posterUploader"
-const STORE    = "queue"
-const VERSION  = 2                   // bump on schema change
+// Database configuration
+const DB_NAME = "posterUploader"
+const DB_VERSION = 3
+const QUEUE_STORE = "uploadQueue"
 
-/* Logging utility -------------------------------------------------------- */
+// Image processing configuration
+const MAX_WIDTH = 1920 // Full HD max width - enough for QR code scanning
+const MAX_HEIGHT = 1920 // Max height as well
+const WEBP_QUALITY = 0.75 // More aggressive compression
+const TARGET_SIZE_MB = 1 // Target max file size in MB
+const WEBP_FORMAT = "image/webp"
+
+/**
+ * Modular logger for debugging and monitoring
+ */
 class Logger {
-  constructor(name, level = 'info') {
-    this.name = name
+  constructor(component, level = 'info') {
+    this.component = component
     this.level = level
     this.levels = { debug: 0, info: 1, warn: 2, error: 3 }
   }
 
-  _shouldLog(level) {
-    return this.levels[level] >= this.levels[this.level]
-  }
-
-  _formatMessage(level, message, data = {}) {
-    const timestamp = new Date().toISOString()
-    const prefix = `[${timestamp}] [${this.name}] [${level.toUpperCase()}]`
-    
-    if (Object.keys(data).length > 0) {
-      return `${prefix} ${message}`, data
-    }
-    return `${prefix} ${message}`
-  }
-
-  debug(message, data) {
-    if (this._shouldLog('debug')) {
-      const formatted = this._formatMessage('debug', message, data)
-      if (Array.isArray(formatted)) {
-        console.debug(formatted[0], formatted[1])
-      } else {
-        console.debug(formatted)
-      }
-    }
-  }
-
-  info(message, data) {
-    if (this._shouldLog('info')) {
-      const formatted = this._formatMessage('info', message, data)
-      if (Array.isArray(formatted)) {
-        console.info(formatted[0], formatted[1])
-      } else {
-        console.info(formatted)
-      }
-    }
-  }
-
-  warn(message, data) {
-    if (this._shouldLog('warn')) {
-      const formatted = this._formatMessage('warn', message, data)
-      if (Array.isArray(formatted)) {
-        console.warn(formatted[0], formatted[1])
-      } else {
-        console.warn(formatted)
-      }
-    }
-  }
-
-  error(message, data) {
-    if (this._shouldLog('error')) {
-      const formatted = this._formatMessage('error', message, data)
-      if (Array.isArray(formatted)) {
-        console.error(formatted[0], formatted[1])
-      } else {
-        console.error(formatted)
-      }
-    }
-  }
-
-  timing(label, fn) {
-    const start = performance.now()
-    this.debug(`⏱️ Starting ${label}`)
-    
-    try {
-      const result = fn()
+  log(level, message, data = {}) {
+    if (this.levels[level] >= this.levels[this.level]) {
+      const timestamp = new Date().toISOString()
+      const prefix = `[${timestamp}][${this.component}][${level.toUpperCase()}]`
       
-      if (result instanceof Promise) {
-        return result.then(res => {
-          const duration = performance.now() - start
-          this.debug(`⏱️ Completed ${label}`, { duration: `${duration.toFixed(2)}ms` })
-          return res
-        }).catch(err => {
-          const duration = performance.now() - start
-          this.error(`⏱️ Failed ${label}`, { duration: `${duration.toFixed(2)}ms`, error: err })
-          throw err
-        })
+      if (Object.keys(data).length > 0) {
+        console[level](`${prefix} ${message}`, data)
       } else {
-        const duration = performance.now() - start
-        this.debug(`⏱️ Completed ${label}`, { duration: `${duration.toFixed(2)}ms` })
-        return result
+        console[level](`${prefix} ${message}`)
       }
-    } catch (err) {
-      const duration = performance.now() - start
-      this.error(`⏱️ Failed ${label}`, { duration: `${duration.toFixed(2)}ms`, error: err })
-      throw err
     }
+  }
+
+  debug(message, data) { this.log('debug', message, data) }
+  info(message, data) { this.log('info', message, data) }
+  warn(message, data) { this.log('warn', message, data) }
+  error(message, data) { this.log('error', message, data) }
+}
+
+/**
+ * Image processing utilities
+ */
+class ImageProcessor {
+  constructor(logger) {
+    this.logger = logger
+  }
+
+  async compressToWebP(file) {
+    this.logger.debug('Starting image compression', {
+      originalSize: file.size,
+      originalType: file.type
+    })
+
+    try {
+      const bitmap = await createImageBitmap(file)
+      
+      // Calculate scale to fit within both max width and height
+      const scaleWidth = Math.min(1, MAX_WIDTH / bitmap.width)
+      const scaleHeight = Math.min(1, MAX_HEIGHT / bitmap.height)
+      const scale = Math.min(scaleWidth, scaleHeight)
+      
+      const newWidth = Math.floor(bitmap.width * scale)
+      const newHeight = Math.floor(bitmap.height * scale)
+      
+      const canvas = new OffscreenCanvas(newWidth, newHeight)
+      const ctx = canvas.getContext("2d")
+      ctx.drawImage(bitmap, 0, 0, newWidth, newHeight)
+      
+      // Start with target quality and reduce if file is still too large
+      let quality = WEBP_QUALITY
+      let compressedBlob
+      const targetSizeBytes = TARGET_SIZE_MB * 1024 * 1024
+      
+      do {
+        compressedBlob = await canvas.convertToBlob({
+          type: WEBP_FORMAT,
+          quality: quality
+        })
+        
+        // If still too large and quality can be reduced, try again
+        if (compressedBlob.size > targetSizeBytes && quality > 0.3) {
+          quality -= 0.1
+          this.logger.debug('Reducing quality for better compression', { 
+            currentSize: compressedBlob.size, 
+            targetSize: targetSizeBytes,
+            newQuality: quality 
+          })
+        } else {
+          break
+        }
+      } while (quality > 0.3)
+
+      const compressionRatio = ((1 - compressedBlob.size / file.size) * 100).toFixed(1)
+      
+      this.logger.info('Image compression completed', {
+        originalSize: file.size,
+        compressedSize: compressedBlob.size,
+        compressionRatio: compressionRatio + '%',
+        finalDimensions: `${newWidth}x${newHeight}`,
+        finalQuality: quality
+      })
+
+      return compressedBlob
+    } catch (error) {
+      this.logger.error('Image compression failed', { error: error.message })
+      throw new Error(`Image compression failed: ${error.message}`)
+    }
+  }
+
+  async blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onloadend = () => resolve(reader.result)
+      reader.onerror = () => reject(new Error('Failed to convert blob to base64'))
+      reader.readAsDataURL(blob)
+    })
+  }
+
+
+}
+
+/**
+ * IndexedDB queue manager
+ */
+class QueueManager {
+  constructor(logger) {
+    this.logger = logger
+    this.db = null
+  }
+
+  async initialize() {
+    this.logger.debug('Initializing IndexedDB')
+    
+    this.db = await openDB(DB_NAME, DB_VERSION, {
+      upgrade(db, oldVersion, newVersion, transaction) {
+        // Create queue store if it doesn't exist
+        if (!db.objectStoreNames.contains(QUEUE_STORE)) {
+          const store = db.createObjectStore(QUEUE_STORE, { keyPath: "id" })
+          store.createIndex("createdAt", "createdAt")
+          store.createIndex("state", "state")
+        }
+      }
+    })
+
+    this.logger.info('IndexedDB initialized successfully')
+  }
+
+  async enqueue(item) {
+    if (!this.db) throw new Error('Database not initialized')
+    
+    this.logger.debug('Enqueueing item', { itemId: item.id })
+    
+    const tx = this.db.transaction(QUEUE_STORE, 'readwrite')
+    await tx.objectStore(QUEUE_STORE).put(item)
+    await tx.done
+    
+    this.logger.info('Item enqueued successfully', { itemId: item.id })
+  }
+
+  async dequeue(id) {
+    if (!this.db) throw new Error('Database not initialized')
+    
+    this.logger.debug('Dequeuing item', { itemId: id })
+    
+    const tx = this.db.transaction(QUEUE_STORE, 'readwrite')
+    await tx.objectStore(QUEUE_STORE).delete(id)
+    await tx.done
+    
+    this.logger.info('Item dequeued successfully', { itemId: id })
+  }
+
+  async updateItem(item) {
+    if (!this.db) throw new Error('Database not initialized')
+    
+    const tx = this.db.transaction(QUEUE_STORE, 'readwrite')
+    await tx.objectStore(QUEUE_STORE).put(item)
+    await tx.done
+  }
+
+  async getItem(id) {
+    if (!this.db) throw new Error('Database not initialized')
+    
+    const tx = this.db.transaction(QUEUE_STORE, 'readonly')
+    return await tx.objectStore(QUEUE_STORE).get(id)
+  }
+
+  async getAllItems() {
+    if (!this.db) throw new Error('Database not initialized')
+    
+    const tx = this.db.transaction(QUEUE_STORE, 'readonly')
+    const items = await tx.objectStore(QUEUE_STORE).getAll()
+    
+    // Sort by creation time, newest first
+    return items.sort((a, b) => b.createdAt - a.createdAt)
+  }
+
+  async getQueuedItems() {
+    const allItems = await this.getAllItems()
+    return allItems.filter(item => item.state === 'queued')
   }
 }
 
-/* Helpers --------------------------------------------------------------- */
-async function compressToWebP(file, { quality = 0.7, maxW = 3840 } = {}) {
-  const img   = await createImageBitmap(file)
-  const scale = Math.min(1, maxW / img.width)
-  const canvas = new OffscreenCanvas(img.width * scale, img.height * scale)
-  const ctx    = canvas.getContext("2d")
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-  const blob   = await canvas.convertToBlob({ type: "image/webp", quality })
-  return blob
+/**
+ * Network upload manager
+ */
+class UploadManager {
+  constructor(logger, csrfToken) {
+    this.logger = logger
+    this.csrfToken = csrfToken
+    this.isUploading = false
+  }
+
+  async uploadItem(item, onProgress) {
+    this.logger.info('Starting upload', { itemId: item.id })
+
+    // Create FormData with file upload
+    const formData = new FormData()
+    
+    // Convert blob to File object
+    const file = new File([item.compressedBlob], 'poster.webp', { 
+      type: 'image/webp' 
+    })
+    
+    formData.append('poster[image]', file)
+    formData.append('poster[latitude]', item.latitude.toString())
+    formData.append('poster[longitude]', item.longitude.toString())
+
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest()
+      
+      // Set a 30 second timeout
+      xhr.timeout = 30000
+      
+      xhr.open('POST', '/posters')
+      xhr.setRequestHeader('X-CSRF-Token', this.csrfToken)
+      xhr.setRequestHeader('Accept', 'application/json')
+      // Don't set Content-Type - let browser set it with boundary for multipart/form-data
+      xhr.responseType = 'json'
+
+      // Track upload progress
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const progress = Math.round((event.loaded / event.total) * 100)
+          this.logger.debug('Upload progress', { itemId: item.id, progress })
+          onProgress?.(progress)
+        }
+      }
+
+      xhr.onload = () => {
+        const success = xhr.status >= 200 && xhr.status < 300
+        
+        this.logger.info('Upload completed', {
+          itemId: item.id,
+          status: xhr.status,
+          success,
+          response: xhr.response
+        })
+
+        resolve({
+          success,
+          status: xhr.status,
+          response: xhr.response,
+          isNetworkError: false
+        })
+      }
+
+      xhr.onerror = () => {
+        this.logger.warn('Upload network error', { itemId: item.id })
+        
+        resolve({
+          success: false,
+          status: 0,
+          response: null,
+          isNetworkError: true
+        })
+      }
+
+      xhr.ontimeout = () => {
+        this.logger.warn('Upload timeout', { itemId: item.id })
+        
+        resolve({
+          success: false,
+          status: 0,
+          response: { error: 'Upload timeout' },
+          isNetworkError: true
+        })
+      }
+
+      xhr.send(formData)
+    })
+  }
+
+  async blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onloadend = () => resolve(reader.result)
+      reader.onerror = () => reject(new Error('Failed to convert blob to base64'))
+      reader.readAsDataURL(blob)
+    })
+  }
 }
 
-async function hasQRCode(blob) {
-  const img = await createImageBitmap(blob)
-  const canvas = new OffscreenCanvas(img.width, img.height)
-  const ctx = canvas.getContext("2d")
-  ctx.drawImage(img, 0, 0)
-  const data = ctx.getImageData(0, 0, img.width, img.height)
-  return !!jsQR(data.data, img.width, img.height)
-}
-
-/* Stimulus controller --------------------------------------------------- */
+/**
+ * Main Stimulus controller
+ */
 export default class extends Controller {
   static targets = [
-    "fileInput", "latitude", "longitude",
-    "takePhotoButton", "queue"
+    "fileInput", "takePhotoButton", "queue", "queueContainer", "queueCount",
+    "emptyState", "connectionStatus", "connectionIndicator", "connectionText",
+    "latitude", "longitude", "loadingOverlay", "loadingText"
   ]
 
-  /* CONNECT ************************************************************* */
   async connect() {
-    // Initialize core properties first to prevent undefined errors
-    this.processing = false
-    this.blobURLCache = new Map() // Initialize cache immediately
-    
-    // Initialize logger - use debug level in development
-    const logLevel = window.location.hostname === 'localhost' ? 'debug' : 'info'
-    this.logger = new Logger('PosterForm', logLevel)
-    
-    this.logger.info('🚀 Controller connecting...', {
-      hostname: window.location.hostname,
-      userAgent: navigator.userAgent,
-      online: navigator.onLine
-    })
+    // Initialize logger
+    this.logger = new Logger('PosterForm', 'debug')
+    this.logger.info('Controller connecting')
 
     try {
-      // Initialize CSRF token
-      this.csrf = document.querySelector("meta[name='csrf-token']").content
-      this.logger.debug('🔐 CSRF token obtained', { tokenLength: this.csrf?.length })
-
-      // Initialize IndexedDB
-      this.logger.debug('💾 Opening IndexedDB...', { dbName: DB_NAME, version: VERSION })
-      this.db = await this.logger.timing('IndexedDB initialization', async () => {
-        return await openDB(DB_NAME, VERSION, {
-          upgrade(db) { 
-            db.createObjectStore(STORE, { keyPath: "id" })
-          }
-        })
-      })
-      this.logger.info('💾 IndexedDB initialized successfully')
-
-      this.logger.debug('📊 Core state verified', { 
-        processing: this.processing,
-        cacheInitialized: !!this.blobURLCache 
-      })
-
-      // Render existing queue items
-      const queueCount = await this.logger.timing('Initial queue render', async () => {
-        await this.renderQueue()
-        const items = await this.db.getAll(STORE)
-        return items.length
-      })
-      this.logger.info('🎨 Initial queue rendered', { itemCount: queueCount })
-
-      // Start background processing
-      this.logger.debug('⚙️ Starting background queue processing...')
-      this.processQueue()
-
-      // Set up online event listener
-      window.addEventListener("online", () => {
-        this.logger.info('🌐 Connection restored, processing queue...')
-        this.processQueue()
-      })
-
-      window.addEventListener("offline", () => {
-        this.logger.warn('📴 Connection lost, switching to offline mode')
-      })
-
-      this.logger.info('✅ Controller connected successfully', {
-        hasCSRF: !!this.csrf,
-        hasDB: !!this.db,
-        queueItems: queueCount
-      })
-
-    } catch (error) {
-      this.logger.error('❌ Controller connection failed', { error: error.message, stack: error.stack })
-      throw error
-    }
-  }
-
-  /* UI EVENTS *********************************************************** */
-  takePhoto() { 
-    this.logger.debug('📸 Take photo button clicked')
-    this.fileInputTarget.click() 
-  }
-
-  async fileSelected() {
-    const fileCount = this.fileInputTarget.files.length
-    this.logger.info('📁 File(s) selected', { fileCount })
-    
-    if (!fileCount) {
-      this.logger.debug('📁 No files selected, returning')
-      return
-    }
-
-    const file = this.fileInputTarget.files[0]
-    this.logger.info('📁 Processing selected file', {
-      name: file.name,
-      size: file.size,
-      type: file.type,
-      lastModified: new Date(file.lastModified).toISOString()
-    })
-
-    try {
-      await this.logger.timing('Complete file processing', async () => {
-        await this.captureLocation()
-        await this.enqueue(file)
-        await this.renderQueue()
-        this.processQueue()
-      })
-    } catch (error) {
-      this.logger.error('❌ File processing failed', { 
-        error: error.message, 
-        fileName: file.name,
-        fileSize: file.size 
-      })
-    } finally { 
-      this.resetUI() 
-    }
-  }
-
-  /* QUEUE *************************************************************** */
-  async enqueue(originalFile) {
-    const fileId = crypto.randomUUID()
-    this.logger.info('📝 Enqueueing file', { 
-      fileId, 
-      fileName: originalFile.name,
-      originalSize: originalFile.size 
-    })
-
-    try {
-      /* --- image compression ------------------------------------------- */
-      const compressed = await this.logger.timing('Image compression', async () => {
-        const result = await compressToWebP(originalFile)
-        this.logger.info('🗜️ Image compressed successfully', {
-          fileId,
-          originalSize: originalFile.size,
-          compressedSize: result.size,
-          compressionRatio: ((1 - result.size / originalFile.size) * 100).toFixed(1) + '%'
-        })
-        return result
-      })
-
-      /* --- QR validation ----------------------------------------------- */
-      const qrOk = await this.logger.timing('QR code detection', async () => {
-        const result = await hasQRCode(compressed)
-        this.logger.info('🔍 QR code detection completed', { fileId, qrDetected: result })
-        return result
-      })
-
-      const record = {
-        id:          fileId,
-        file:        compressed,              // compressed blob
-        latitude:    this.latitudeTarget.value,
-        longitude:   this.longitudeTarget.value,
-        state:       qrOk ? "queued" : "invalid",
-        progress:    0,
-        error:       qrOk ? null : "No QR code detected.",
-        createdAt:   Date.now()
+      // Verify required targets exist
+      const requiredTargets = ['fileInput', 'takePhotoButton', 'queue', 'queueCount']
+      const missingTargets = requiredTargets.filter(target => !this[`has${target.charAt(0).toUpperCase() + target.slice(1)}Target`])
+      
+      if (missingTargets.length > 0) {
+        throw new Error(`Missing required targets: ${missingTargets.join(', ')}`)
       }
 
-      await this.db.put(STORE, record)
+      // Initialize components
+      this.imageProcessor = new ImageProcessor(this.logger)
+      this.queueManager = new QueueManager(this.logger)
+      this.blobUrlCache = new Map()
       
-      this.logger.info('✅ File enqueued successfully', {
-        fileId,
-        state: record.state,
-        hasLocation: !!(record.latitude && record.longitude),
-        queuedAt: new Date(record.createdAt).toISOString()
-      })
+      // Get CSRF token
+      this.csrfToken = document.querySelector("meta[name='csrf-token']")?.content
+      if (!this.csrfToken) {
+        throw new Error('CSRF token not found')
+      }
+
+      this.uploadManager = new UploadManager(this.logger, this.csrfToken)
+
+      // Initialize database
+      await this.queueManager.initialize()
+
+      // Setup connection monitoring
+      this.setupConnectionMonitoring()
+
+      // Render existing queue and start processing
+      try {
+        await this.renderQueue()
+        this.processQueue()
+      } catch (renderError) {
+        this.logger.warn('Initial render failed, clearing queue', { error: renderError.message })
+        // Clear any corrupted queue data
+        const tx = this.db.transaction(QUEUE_STORE, 'readwrite')
+        await tx.objectStore(QUEUE_STORE).clear()
+        await tx.done
+        // Try rendering empty queue
+        await this.renderQueue()
+      }
+
+      this.logger.info('Controller connected successfully')
+    } catch (error) {
+      this.logger.error('Controller connection failed', { error: error.message })
+      this.showError('Failed to initialize uploader: ' + error.message)
+    }
+  }
+
+  disconnect() {
+    this.logger.info('Controller disconnecting')
+    
+    // Clean up blob URLs
+    for (const url of this.blobUrlCache.values()) {
+      URL.revokeObjectURL(url)
+    }
+    this.blobUrlCache.clear()
+  }
+
+  // Event handlers
+  takePhoto() {
+    this.logger.debug('Take photo button clicked')
+    this.fileInputTarget.click()
+  }
+
+  async fileSelected(event) {
+    const file = event.target.files[0]
+    if (!file) return
+
+    this.logger.info('File selected', {
+      name: file.name,
+      size: file.size,
+      type: file.type
+    })
+
+    try {
+      this.showLoading('Getting location...')
+      
+      // Get location first
+      await this.getCurrentLocation()
+      
+      this.showLoading('Processing image...')
+      
+      // Process the image
+      await this.processAndEnqueueImage(file)
+      
+      // Re-render queue and process
+      await this.renderQueue()
+      this.processQueue()
 
     } catch (error) {
-      this.logger.error('❌ Failed to enqueue file', {
-        fileId,
-        fileName: originalFile.name,
-        error: error.message,
-        stack: error.stack
-      })
-      throw error
+      this.logger.error('File processing failed', { error: error.message })
+      this.showError('Failed to process image: ' + error.message)
+    } finally {
+      this.hideLoading()
+      // Reset file input
+      event.target.value = ''
     }
+  }
+
+  async retry(event) {
+    const itemId = event.target.dataset.id
+    this.logger.info('Retry requested', { itemId })
+
+    try {
+      const item = await this.queueManager.getItem(itemId)
+      if (!item || item.state !== 'failed') return
+
+      // Reset item state
+      item.state = 'queued'
+      item.error = null
+      item.progress = 0
+      
+      await this.queueManager.updateItem(item)
+      await this.renderQueue()
+      
+      // Process the queue
+      this.processQueue()
+      
+    } catch (error) {
+      this.logger.error('Retry failed', { error: error.message, itemId })
+    }
+  }
+
+  async deleteItem(event) {
+    const itemId = event.target.dataset.id
+    this.logger.info('Delete requested', { itemId })
+
+    try {
+      // Clean up blob URL
+      const cachedUrl = this.blobUrlCache.get(itemId)
+      if (cachedUrl) {
+        URL.revokeObjectURL(cachedUrl)
+        this.blobUrlCache.delete(itemId)
+      }
+
+      // Remove from database
+      await this.queueManager.dequeue(itemId)
+      await this.renderQueue()
+      
+    } catch (error) {
+      this.logger.error('Delete failed', { error: error.message, itemId })
+    }
+  }
+
+  // Core functionality
+  async getCurrentLocation() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        reject(new Error('Geolocation not supported'))
+        return
+      }
+
+      const options = {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 60000
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          this.latitudeTarget.value = position.coords.latitude
+          this.longitudeTarget.value = position.coords.longitude
+          
+          this.logger.info('Location obtained', {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracy: position.coords.accuracy
+          })
+          
+          resolve(position)
+        },
+        (error) => {
+          this.logger.error('Location error', { error: error.message })
+          reject(new Error('Location access denied or failed'))
+        },
+        options
+      )
+    })
+  }
+
+  async processAndEnqueueImage(file) {
+    // Compress image
+    const compressedBlob = await this.imageProcessor.compressToWebP(file)
+    
+    // Create queue item - backend will validate QR code
+    const queueItem = {
+      id: crypto.randomUUID(),
+      originalFile: file,
+      compressedBlob: compressedBlob,
+      latitude: parseFloat(this.latitudeTarget.value),
+      longitude: parseFloat(this.longitudeTarget.value),
+      state: 'queued',
+      error: null,
+      progress: 0,
+      createdAt: Date.now()
+    }
+
+    // Store in database
+    await this.queueManager.enqueue(queueItem)
+    
+    this.logger.info('Image processed and enqueued', {
+      itemId: queueItem.id,
+      state: queueItem.state
+    })
   }
 
   async processQueue() {
-    if (this.processing) {
-      this.logger.debug('⚙️ Queue processing already in progress, skipping')
+    if (this.uploadManager.isUploading) {
+      this.logger.debug('Upload already in progress')
       return
     }
-    
-    this.processing = true
-    this.logger.info('⚙️ Starting queue processing...', { online: navigator.onLine })
 
+    this.uploadManager.isUploading = true
+    
     try {
-      const tx    = this.db.transaction(STORE, "readwrite")
-      const store = tx.objectStore(STORE)
-      const items = await store.getAll()
+      const queuedItems = await this.queueManager.getQueuedItems()
       
-      const queuedItems = items.filter(r => r.state === "queued")
-      this.logger.info('📊 Queue status', {
-        totalItems: items.length,
+      this.logger.info('Processing queue', { 
         queuedItems: queuedItems.length,
-        itemStates: items.reduce((acc, item) => {
-          acc[item.state] = (acc[item.state] || 0) + 1
-          return acc
-        }, {})
+        online: navigator.onLine 
       })
 
-      if (queuedItems.length === 0) {
-        this.logger.debug('📊 No queued items to process')
+      if (!navigator.onLine || queuedItems.length === 0) {
+        return
       }
 
-      for (const record of queuedItems) {
-        this.logger.debug('📤 Processing queued item', { 
-          fileId: record.id,
-          queuedAt: new Date(record.createdAt).toISOString() 
-        })
-        
-        try {
-          await this.upload(record)
-        } catch (error) {
-          this.logger.error('❌ Upload failed for item', { 
-            fileId: record.id, 
-            error: error.message 
-          })
-        }
+      for (const item of queuedItems) {
+        await this.uploadItem(item)
       }
-      
-      await tx.done
-      this.logger.info('✅ Queue processing completed')
       
     } catch (error) {
-      this.logger.error('❌ Queue processing failed', { 
-        error: error.message, 
-        stack: error.stack 
-      })
+      this.logger.error('Queue processing failed', { error: error.message })
     } finally {
-      this.processing = false
-      this.logger.debug('⚙️ Queue processing state reset')
+      this.uploadManager.isUploading = false
     }
   }
 
-  async upload(record) {
-    const fileId = record.id
-    this.logger.info('📤 Starting upload', { 
-      fileId,
-      fileSize: record.file.size,
-      hasLocation: !!(record.latitude && record.longitude) 
-    })
+  async uploadItem(item) {
+    try {
+      // Update state to uploading
+      item.state = 'uploading'
+      item.progress = 0
+      await this.queueManager.updateItem(item)
+      await this.renderQueue()
 
-    // Update state to uploading
-    record.state    = "uploading"
-    record.progress = 0
-    await this.db.put(STORE, record)
-    this.renderQueue()
+      // Perform upload
+      const result = await this.uploadManager.uploadItem(item, async (progress) => {
+        item.progress = progress
+        await this.queueManager.updateItem(item)
+        this.updateProgressDisplay(item.id, progress)
+      })
 
-    /* Build form‑data */
-    const form = new FormData()
-    form.append("poster[image]",     record.file, "poster.webp")
-    form.append("poster[latitude]",  record.latitude)
-    form.append("poster[longitude]", record.longitude)
-
-    this.logger.debug('📦 Form data prepared', {
-      fileId,
-      formFields: ['image', 'latitude', 'longitude'],
-      imageSize: record.file.size
-    })
-
-    /* XHR for progress ************************************************* */
-    const xhr = new XMLHttpRequest()
-    xhr.open("POST", "/posters")
-    xhr.responseType = "json"
-    xhr.setRequestHeader("X-CSRF-Token", this.csrf)
-    xhr.setRequestHeader("Accept",       "application/json")
-
-    this.logger.debug('🌐 XHR request configured', { fileId, url: '/posters' })
-
-    xhr.upload.onprogress = evt => {
-      if (evt.lengthComputable) {
-        const progress = Math.round((evt.loaded / evt.total) * 100)
-        this.logger.debug('📊 Upload progress', { 
-          fileId, 
-          progress, 
-          loaded: evt.loaded, 
-          total: evt.total 
-        })
+      // Handle result
+      if (result.success) {
+        item.state = 'success'
+        item.progress = 100
+        this.logger.info('Upload successful', { itemId: item.id })
         
-        record.progress = progress
-        this.db.put(STORE, record)
-        // Use efficient progress update instead of full re-render
-        this.updateProgress(fileId, progress)
-      }
-    }
-
-    const outcome = await new Promise(resolve => {
-      xhr.onload  = () => {
-        this.logger.debug('🌐 XHR onload triggered', { 
-          fileId, 
-          status: xhr.status, 
-          statusText: xhr.statusText 
-        })
-        resolve({ ok: xhr.status >= 200 && xhr.status < 300, xhr })
-      }
-      
-      xhr.onerror = () => {
-        this.logger.warn('🌐 XHR network error', { fileId })
-        resolve({ ok: false, xhr, network: true })
-      }
-      
-      this.logger.info('🚀 Sending XHR request', { fileId })
-      xhr.send(form)
-    })
-
-    /* ---------- classify result -------------------------------------- */
-    if (outcome.ok) {
-      record.state = "success"
-      this.logger.info('✅ Upload successful', { 
-        fileId, 
-        status: outcome.xhr.status,
-        response: outcome.xhr.response 
-      })
-    } else if (outcome.network) {
-      record.state = "queued"                   // try later automatically
-      this.logger.warn('🔄 Network error, requeuing for retry', { fileId })
-    } else {
-      record.state = "failed"                   // server rejected
-      record.error = outcome.xhr.response?.error ||
-                     outcome.xhr.statusText     ||
-                     "Server error"
-      this.logger.error('❌ Upload failed', { 
-        fileId,
-        status: outcome.xhr.status,
-        statusText: outcome.xhr.statusText,
-        error: record.error,
-        response: outcome.xhr.response
-      })
-    }
-    
-    record.progress = 100
-    await this.db.put(STORE, record)
-    this.renderQueue()
-    
-    this.logger.info('📤 Upload processing completed', { 
-      fileId, 
-      finalState: record.state,
-      processingTime: Date.now() - record.createdAt + 'ms'
-    })
-  }
-
-  /* ITEM ACTIONS ******************************************************* */
-  async retry(event) {
-    const id = event.target.dataset.id
-    this.logger.info('🔄 User initiated retry', { fileId: id })
-    
-    const r = await this.db.get(STORE, id)
-    if (!r) {
-      this.logger.warn('🔄 Retry failed: record not found', { fileId: id })
-      return
-    }
-    
-    if (r.state !== "failed") {
-      this.logger.warn('🔄 Retry skipped: item not in failed state', { 
-        fileId: id, 
-        currentState: r.state 
-      })
-      return
-    }
-    
-    this.logger.debug('🔄 Resetting item state for retry', { fileId: id })
-    r.state  = "queued"
-    r.error  = null
-    await this.db.put(STORE, r)
-    this.renderQueue()
-    this.processQueue()
-    
-    this.logger.info('✅ Item requeued for retry', { fileId: id })
-  }
-
-  async delete(event) {
-    const id = event.target.dataset.id
-    this.logger.info('🗑️ User initiated delete', { fileId: id })
-    
-    const record = await this.db.get(STORE, id)
-    if (record) {
-      this.logger.debug('🗑️ Deleting item', { 
-        fileId: id, 
-        state: record.state,
-        createdAt: new Date(record.createdAt).toISOString() 
-      })
-      
-      // Clean up cached blob URL to prevent memory leaks
-      if (this.blobURLCache) {
-        const cachedURL = this.blobURLCache.get(id)
-        if (cachedURL) {
-          URL.revokeObjectURL(cachedURL)
-          this.blobURLCache.delete(id)
-          this.logger.debug('🧹 Cleaned up blob URL', { fileId: id })
-        }
+        // Clean up successful uploads after a delay
+        setTimeout(() => {
+          this.queueManager.dequeue(item.id).then(() => this.renderQueue())
+        }, 3000)
+        
+      } else if (result.isNetworkError) {
+        // Network error - requeue for retry
+        item.state = 'queued'
+        item.progress = 0
+        this.logger.warn('Network error, requeued', { itemId: item.id })
+        
       } else {
-        this.logger.warn('🔧 Cache missing during cleanup', { fileId: id })
+        // Server error - mark as failed
+        item.state = 'failed'
+        item.error = result.response?.error || `Server error (${result.status})`
+        item.progress = 0
+        this.logger.error('Upload failed', { 
+          itemId: item.id, 
+          error: item.error 
+        })
       }
+
+      await this.queueManager.updateItem(item)
+      await this.renderQueue()
+
+    } catch (error) {
+      this.logger.error('Upload item failed', { 
+        itemId: item.id, 
+        error: error.message 
+      })
       
-      await this.db.delete(STORE, id)
-      this.renderQueue()
-      
-      this.logger.info('✅ Item deleted successfully', { fileId: id })
-    } else {
-      this.logger.warn('🗑️ Delete failed: record not found', { fileId: id })
+      item.state = 'failed'
+      item.error = 'Upload failed: ' + error.message
+      await this.queueManager.updateItem(item)
+      await this.renderQueue()
     }
   }
 
-  /* RENDER ************************************************************* */
+  // UI Methods
   async renderQueue() {
-    this.logger.debug('🎨 Rendering queue...')
+    const items = await this.queueManager.getAllItems()
     
-    const items = (await this.db.getAll(STORE)).sort((a,b) => b.createdAt-a.createdAt)
-    
-    this.logger.debug('🎨 Queue items retrieved', { 
-      itemCount: items.length,
-      itemStates: items.reduce((acc, item) => {
-        acc[item.state] = (acc[item.state] || 0) + 1
-        return acc
-      }, {})
-    })
+    this.logger.debug('Rendering queue', { itemCount: items.length })
 
-    const html = items.map(r => {
-      // Use cached blob URL or create new one (with defensive initialization)
-      if (!this.blobURLCache) {
-        this.blobURLCache = new Map()
-        this.logger.warn('🔧 Cache was missing, reinitializing', { fileId: r.id })
+    // Update queue count
+    this.queueCountTarget.textContent = `${items.length} item${items.length !== 1 ? 's' : ''}`
+
+    if (items.length === 0) {
+      if (this.hasEmptyStateTarget) {
+        this.emptyStateTarget.classList.remove('hidden')
       }
-      
-      let url = this.blobURLCache.get(r.id)
-      if (!url) {
-        url = URL.createObjectURL(r.file)
-        this.blobURLCache.set(r.id, url)
-      }
-      
-      const badge = {
-        queued:    "Queued",
-        uploading: `${r.progress}%`,
-        success:   "✅ Uploaded",
-        failed:    "❌ Failed",
-        invalid:   "⚠️ Invalid"
-      }[r.state]
+      this.queueTarget.innerHTML = ''
+      return
+    }
 
-      const bar   = r.state === "uploading"
-        ? `<div class="h-1 bg-gray-200"><div class="h-1 bg-blue-500" data-progress-bar="${r.id}"
-             style="width:${r.progress}%"></div></div>` : ""
+    if (this.hasEmptyStateTarget) {
+      this.emptyStateTarget.classList.add('hidden')
+    }
 
-      const retry = r.state === "failed"
-        ? `<button data-id="${r.id}" class="text-blue-600 underline text-xs mr-2"
-                   data-action="click->poster-form#retry">Retry</button>` : ""
-
-      const err   = r.error ? `<p class="text-xs text-red-600">${r.error}</p>` : ""
-
-      return `<div class="border rounded-lg p-2 flex space-x-3 relative" data-queue-item="${r.id}">
-                <img src="${url}" class="w-16 h-16 object-cover rounded">
-                <div class="flex-1">
-                  <p class="text-sm font-medium" data-badge="${r.id}">${badge}</p>${err}${bar}
-                </div>
-                ${retry}
-                <button class="absolute top-1 right-1 text-gray-400 hover:text-red-600 text-sm"
-                        data-id="${r.id}"
-                        data-action="click->poster-form#delete">✕</button>
-              </div>`
-    }).join("")
-
-    this.queueTarget.innerHTML = items.length ? html :
-      "<p class='text-sm text-gray-500 text-center'>No queued uploads.</p>"
-      
-    this.logger.debug('🎨 Queue rendered successfully', { 
-      htmlLength: html.length,
-      isEmpty: items.length === 0 
-    })
+    // Render items
+    const html = items.map(item => this.renderQueueItem(item)).join('')
+    this.queueTarget.innerHTML = html
   }
 
-  // Update only progress without full re-render to prevent image flashing
-  updateProgress(fileId, progress) {
-    const progressBar = this.queueTarget.querySelector(`[data-progress-bar="${fileId}"]`)
-    const badge = this.queueTarget.querySelector(`[data-badge="${fileId}"]`)
+  renderQueueItem(item) {
+    // Get or create blob URL
+    let imageUrl = this.blobUrlCache.get(item.id)
+    if (!imageUrl && item.compressedBlob) {
+      imageUrl = URL.createObjectURL(item.compressedBlob)
+      this.blobUrlCache.set(item.id, imageUrl)
+    }
+
+    const stateConfig = {
+      queued: { badge: 'Queued', badgeClass: 'bg-blue-100 text-blue-800' },
+      uploading: { badge: `${item.progress}%`, badgeClass: 'bg-yellow-100 text-yellow-800' },
+      success: { badge: '✅ Uploaded', badgeClass: 'bg-green-100 text-green-800' },
+      failed: { badge: '❌ Failed', badgeClass: 'bg-red-100 text-red-800' },
+      invalid: { badge: '⚠️ Invalid', badgeClass: 'bg-orange-100 text-orange-800' }
+    }
+
+    const config = stateConfig[item.state] || stateConfig.queued
+    
+    const progressBar = item.state === 'uploading' ? 
+      `<div class="h-1 bg-gray-200 rounded-full mt-2">
+         <div class="h-1 bg-blue-500 rounded-full transition-all duration-300" 
+              style="width: ${item.progress}%"
+              data-progress-bar="${item.id}"></div>
+       </div>` : ''
+
+    const retryButton = item.state === 'failed' ?
+      `<button class="text-blue-600 hover:text-blue-800 text-sm mr-2"
+               data-id="${item.id}"
+               data-action="click->poster-form#retry">
+         Retry
+       </button>` : ''
+
+    const errorMessage = item.error ?
+      `<p class="text-xs text-red-600 mt-1">${item.error}</p>` : ''
+
+    return `
+      <div class="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border"
+           data-queue-item="${item.id}">
+        <img src="${imageUrl || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0zMiAyMEM0NC40MiAyMCA1NCAyNS41OCA1NCAzMkM1NCAzOC40MiA0OC40MiA0NCAzMiA0NEMxOS41OCA0NCAxNCAzOC40MiAxNCAzMkMxNCAyNS41OCAxOS41OCAyMCAzMiAyMFoiIGZpbGw9IiNEMUQ1REIiLz4KPC9zdmc+'}"
+             class="w-16 h-16 object-cover rounded border"
+             alt="Poster preview" />
+        
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center space-x-2 mb-1">
+            <span class="inline-block px-2 py-1 text-xs font-medium rounded-full ${config.badgeClass}"
+                  data-badge="${item.id}">
+              ${config.badge}
+            </span>
+            <span class="text-xs text-gray-500">
+              ${new Date(item.createdAt).toLocaleTimeString()}
+            </span>
+          </div>
+          ${errorMessage}
+          ${progressBar}
+        </div>
+        
+        <div class="flex items-center space-x-1">
+          ${retryButton}
+          <button class="text-gray-400 hover:text-red-600 text-lg"
+                  data-id="${item.id}"
+                  data-action="click->poster-form#deleteItem">
+            ×
+          </button>
+        </div>
+      </div>
+    `
+  }
+
+  updateProgressDisplay(itemId, progress) {
+    const progressBar = this.queueTarget.querySelector(`[data-progress-bar="${itemId}"]`)
+    const badge = this.queueTarget.querySelector(`[data-badge="${itemId}"]`)
     
     if (progressBar) {
       progressBar.style.width = `${progress}%`
@@ -608,62 +722,52 @@ export default class extends Controller {
     if (badge) {
       badge.textContent = `${progress}%`
     }
-    
-    this.logger.debug('📊 Progress updated efficiently', { fileId, progress })
   }
 
-  /* LOCATION + BUTTON STATE ******************************************** */
-  captureLocation() {
-    this.logger.info('📍 Requesting location access...')
-    
-    return new Promise((res, rej) => {
-      if (!navigator.geolocation) {
-        this.logger.error('📍 Geolocation not supported by browser')
-        return rej(alert("Geolocation unsupported"))
-      }
+  setupConnectionMonitoring() {
+    const updateConnectionStatus = () => {
+      const isOnline = navigator.onLine
       
-      this.lockUI("📍 Getting location…")
+      this.connectionIndicatorTarget.className = isOnline
+        ? 'w-2 h-2 bg-green-500 rounded-full'
+        : 'w-2 h-2 bg-red-500 rounded-full'
       
-      const options = { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 }
-      this.logger.debug('📍 Geolocation options configured', options)
+      this.connectionTextTarget.textContent = isOnline ? 'Online' : 'Offline'
       
-      navigator.geolocation.getCurrentPosition(
-        position => {
-          const { latitude, longitude, accuracy } = position.coords
-          this.logger.info('📍 Location obtained successfully', {
-            latitude,
-            longitude,
-            accuracy: `${accuracy}m`,
-            timestamp: new Date(position.timestamp).toISOString()
-          })
-          
-          this.latitudeTarget.value = latitude
-          this.longitudeTarget.value = longitude
-          res()
-        },
-        error => {
-          this.logger.error('📍 Location access denied or failed', {
-            code: error.code,
-            message: error.message
-          })
-          rej(alert("Location permission denied."))
-        },
-        options
-      )
+      this.logger.info('Connection status changed', { online: isOnline })
+    }
+
+    // Initial status
+    updateConnectionStatus()
+
+    // Listen for changes
+    window.addEventListener('online', () => {
+      updateConnectionStatus()
+      this.processQueue() // Process queue when coming back online
     })
+    
+    window.addEventListener('offline', updateConnectionStatus)
   }
 
-  lockUI(text) {
-    this.logger.debug('🔒 Locking UI', { text })
-    this.takePhotoButtonTarget.disabled = true
-    this.takePhotoButtonTarget.innerHTML = `<span class="mr-3 text-xl"></span>${text}`
+  showLoading(text) {
+    this.loadingTextTarget.textContent = text
+    this.loadingOverlayTarget.classList.remove('hidden')
   }
-  
-  resetUI() {
-    this.logger.debug('🔓 Resetting UI to default state')
-    this.fileInputTarget.value = ""
-    this.takePhotoButtonTarget.disabled = false
-    this.takePhotoButtonTarget.innerHTML =
-      '<span class="text-2xl mr-3">📸</span>Take a Photo'
+
+  hideLoading() {
+    this.loadingOverlayTarget.classList.add('hidden')
+  }
+
+  showError(message) {
+    // Create a temporary error message
+    const errorDiv = document.createElement('div')
+    errorDiv.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg z-50'
+    errorDiv.textContent = message
+    
+    document.body.appendChild(errorDiv)
+    
+    setTimeout(() => {
+      errorDiv.remove()
+    }, 5000)
   }
 }

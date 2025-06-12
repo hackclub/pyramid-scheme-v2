@@ -11,7 +11,9 @@ class Poster < ApplicationRecord
   validates :latitude, :longitude, presence: true, numericality: true
   validates :status, inclusion: { in: %w[pending approved rejected] }
   validates :image, presence: true
+  validates :qr_code_url, presence: true, format: { with: URI::DEFAULT_PARSER.make_regexp, message: "must be a valid URL" }
   validate :not_too_close_to_other_posters
+  validate :validate_qr_code_in_image
   
   scope :pending, -> { where(status: 'pending') }
   scope :approved, -> { where(status: 'approved') }
@@ -65,9 +67,16 @@ class Poster < ApplicationRecord
       large: image.variant(resize_to_limit: [1200, 900], format: :webp)
     }
   end
+
+  # Set raw image data for QR code processing (before upload to storage)
+  def set_raw_image_data(data)
+    @raw_image_data = data
+  end
   
   # Update PostGIS location column when lat/lng changes
   before_save :update_location_point
+  # Extract QR code URL from image before validation
+  before_validation :extract_qr_code_url, if: :image_attached_and_changed?
   
   # Find all posters (approved or pending) within a certain distance
   def nearby_posters(distance_feet = MINIMUM_DISTANCE_FEET)
@@ -111,6 +120,58 @@ class Poster < ApplicationRecord
   def update_location_point
     if latitude.present? && longitude.present?
       self.location = "SRID=4326;POINT(#{longitude} #{latitude})"
+    end
+  end
+  
+  # Check if image is attached and has changed
+  def image_attached_and_changed?
+    image.attached? && (new_record? || image.changed?)
+  end
+  
+  # Extract QR code URL from the attached image
+  def extract_qr_code_url
+    return unless image.attached?
+    
+    Rails.logger.info "Extracting QR code from image..."
+    
+    begin
+      # Use raw file data if available, otherwise fall back to ActiveStorage
+      image_source = @raw_image_data || image
+      qr_service = QrCodeValidationService.new(image_source)
+      qr_result = qr_service.call
+      
+      if qr_result[:success]
+        self.qr_code_url = qr_result[:qr_url]
+        Rails.logger.info "QR code extracted successfully: #{qr_result[:qr_url]}"
+      else
+        Rails.logger.error "QR code extraction failed: #{qr_result[:error]}"
+        # Don't set qr_code_url if extraction failed - let validation handle the error
+      end
+    rescue => e
+      Rails.logger.error "QR code extraction error: #{e.message}"
+      # Don't set qr_code_url if extraction failed - let validation handle the error
+    end
+  end
+  
+  # Validate that a QR code is present in the image
+  def validate_qr_code_in_image
+    return unless image.attached?
+    return if qr_code_url.present? # Skip if QR code URL was already extracted successfully
+    
+    Rails.logger.info "Validating QR code in image..."
+    
+    begin
+      # Use raw file data if available, otherwise fall back to ActiveStorage
+      image_source = @raw_image_data || image
+      qr_service = QrCodeValidationService.new(image_source)
+      qr_result = qr_service.call
+      
+      unless qr_result[:success]
+        errors.add(:image, "must contain a valid QR code. #{qr_result[:error]}")
+      end
+    rescue => e
+      Rails.logger.error "QR code validation error: #{e.message}"
+      errors.add(:image, "could not be processed for QR code validation: #{e.message}")
     end
   end
   

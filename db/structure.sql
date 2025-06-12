@@ -306,7 +306,8 @@ CREATE TABLE public.posters (
     location public.geometry(Point,4326),
     poster_id character varying,
     campaign_id bigint,
-    poster_template_id bigint
+    poster_template_id bigint,
+    qr_code_url character varying
 );
 
 
@@ -1733,6 +1734,7 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250612135044'),
 ('20250609020813'),
 ('20250608224959'),
 ('20250608203755'),

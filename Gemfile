@@ -38,6 +38,10 @@ gem "aws-sdk-s3", require: false
 gem "hexapdf"
 gem "rqrcode"
 
+# Image processing for QR code detection
+gem "mini_magick"
+gem "zbar"
+
 # Tailwind CSS
 gem "tailwindcss-rails"
 
@@ -99,5 +103,4 @@ group :test do
   gem "database_cleaner-active_record"
   
   # PDF testing - convert PDF to image and scan QR codes
-  gem "mini_magick"
 end

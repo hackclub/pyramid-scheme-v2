@@ -25,6 +25,7 @@ Rails.application.routes.draw do
   
   # Admin routes
   get '/admin', to: 'admin#index', as: :admin_dashboard
+  get '/admin/test', to: 'admin#test', as: :admin_test
   get '/admin/posters', to: 'admin#posters', as: :admin_posters
   patch '/admin/posters/:id/approve', to: 'admin#approve_poster', as: :admin_approve_poster
   patch '/admin/posters/:id/reject', to: 'admin#reject_poster', as: :admin_reject_poster
@@ -68,9 +69,7 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   
   # Mission Control Jobs dashboard (admin only)
-  constraints AdminConstraint.new do
-    mount MissionControl::Jobs::Engine, at: "/jobs"
-  end
+  mount MissionControl::Jobs::Engine, at: "/jobs"
 
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest

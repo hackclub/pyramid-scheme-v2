@@ -1,4 +1,5 @@
 Rails.application.configure do
   # Configure Mission Control Jobs authentication
-  config.mission_control.jobs.base_controller_class = "AdminController"
+  MissionControl::Jobs.base_controller_class = "AdminController"
+  MissionControl::Jobs.http_basic_auth_enabled = false
 end
