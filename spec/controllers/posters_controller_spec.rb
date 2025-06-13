@@ -36,14 +36,7 @@ RSpec.describe PostersController, type: :controller do
       }
     end
 
-    before do
-      # Mock QR validation service to return success with URL
-      allow(QrCodeValidationService).to receive(:new).and_return(
-        double(call: { success: true, qr_url: "https://example.com/qr-code" })
-      )
-    end
-
-    context "with valid file upload and QR code" do
+    context "with valid file upload" do
       it "creates a poster successfully and returns JSON" do
         expect {
           post :create, params: valid_params, xhr: true
@@ -61,12 +54,12 @@ RSpec.describe PostersController, type: :controller do
         expect(poster.user).to eq(user)
         expect(poster.latitude).to eq(37.7749)
         expect(poster.longitude).to eq(-122.4194)
-        expect(poster.qr_code_url).to eq("https://example.com/qr-code")
+        expect(poster.qr_code_url).to be_nil # QR code processing happens in background job
         expect(poster.image).to be_attached
       end
     end
 
-    context "with file upload" do
+    context "with valid upload parameters" do
       it "loads file into memory, saves to tmp, and creates poster" do
         expect {
           post :create, params: valid_params, xhr: true
@@ -81,22 +74,6 @@ RSpec.describe PostersController, type: :controller do
         
         # Check that tmp file was created (it should be cleaned up by Rails)
         expect(Dir.glob(Rails.root.join("tmp", "foo.*")).length).to be >= 0
-      end
-    end
-
-    context "when QR validation fails" do
-      before do
-        allow(QrCodeValidationService).to receive(:new).and_return(
-          double(call: { success: false, error: "No QR code detected in image" })
-        )
-      end
-
-      it "returns validation error" do
-        post :create, params: valid_params, xhr: true
-
-        expect(response).to have_http_status(:unprocessable_entity)
-        json_response = JSON.parse(response.body)
-        expect(json_response['error']).to include("No QR code detected")
       end
     end
 
@@ -116,7 +93,7 @@ RSpec.describe PostersController, type: :controller do
 
         expect(response).to have_http_status(:unprocessable_entity)
         json_response = JSON.parse(response.body)
-        expect(json_response['error']).to include("Location data is required")
+        expect(json_response['error']).to include("can't be blank")
       end
     end
 
@@ -128,7 +105,7 @@ RSpec.describe PostersController, type: :controller do
 
         expect(response).to have_http_status(:unprocessable_entity)
         json_response = JSON.parse(response.body)
-        expect(json_response['error']).to include("Image file is required")
+        expect(json_response['error']).to include("must be attached")
       end
     end
 
@@ -149,7 +126,7 @@ RSpec.describe PostersController, type: :controller do
 
     context "when server error occurs" do
       before do
-        allow(QrCodeValidationService).to receive(:new).and_raise(StandardError, "Unexpected error")
+        allow(user).to receive(:posters).and_raise(StandardError, "Unexpected error")
       end
 
       it "returns server error response" do

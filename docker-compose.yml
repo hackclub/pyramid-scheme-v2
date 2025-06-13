@@ -24,6 +24,7 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:password@db:5432/pyramid_scheme_v2_development
       RAILS_ENV: development
+      ZBAR_LIB: /usr/lib/aarch64-linux-gnu/libzbar.so
 
   test:
     build:
@@ -37,6 +38,7 @@ services:
     environment:
       DATABASE_URL: postgres://postgres:password@db:5432/pyramid_scheme_v2_test
       RAILS_ENV: test
+      ZBAR_LIB: /usr/lib/aarch64-linux-gnu/libzbar.so
 
 volumes:
   postgres_data:
