@@ -122,8 +122,8 @@ class Poster < ApplicationRecord
   def image_attached
     errors.add(:image, "must be attached") unless image.attached?
   end
-  
 
+  
   
   def not_too_close_to_other_posters
     return unless latitude.present? && longitude.present? && pending?
