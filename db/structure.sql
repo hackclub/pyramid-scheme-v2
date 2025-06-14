@@ -849,7 +849,7 @@ CREATE TABLE public.visits (
     geocoded_at timestamp(6) without time zone,
     source character varying DEFAULT 'link'::character varying NOT NULL,
     referring_url text,
-    qr_id bigint,
+    qr_id character varying,
     campaign_id bigint
 );
 
@@ -1263,6 +1263,13 @@ CREATE INDEX index_posters_on_poster_template_id ON public.posters USING btree (
 
 
 --
+-- Name: index_posters_on_qr_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_posters_on_qr_id ON public.posters USING btree (qr_id);
+
+
+--
 -- Name: index_posters_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1624,14 +1631,6 @@ ALTER TABLE ONLY public.solid_queue_blocked_executions
 
 
 --
--- Name: visits fk_rails_6d03e25969; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.visits
-    ADD CONSTRAINT fk_rails_6d03e25969 FOREIGN KEY (qr_id) REFERENCES public.posters(id);
-
-
---
 -- Name: poster_templates fk_rails_7ec00cdd8c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1645,6 +1644,14 @@ ALTER TABLE ONLY public.poster_templates
 
 ALTER TABLE ONLY public.solid_queue_ready_executions
     ADD CONSTRAINT fk_rails_81fcbd66af FOREIGN KEY (job_id) REFERENCES public.solid_queue_jobs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: visits fk_rails_8411cbd510; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.visits
+    ADD CONSTRAINT fk_rails_8411cbd510 FOREIGN KEY (qr_id) REFERENCES public.posters(qr_id);
 
 
 --
@@ -1742,6 +1749,7 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250614230720'),
 ('20250614223503'),
 ('20250614213101'),
 ('20250614203122'),

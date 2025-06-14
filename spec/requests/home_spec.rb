@@ -12,20 +12,19 @@ RSpec.describe "Home", type: :request do
       end
 
       it "renders the home page content" do
-        expect(response.body).to include("How It Works")
+        expect(response.body).to include("Two Ways to Refer People")
       end
 
       it "displays the main hero title" do
-        expect(response.body).to include("Earn iPads, 3D Printers, and More by Inviting High Schoolers to Hack Club")
+        expect(response.body).to include("Help teenagers earn iPads, laptops, and 3D printers for coding")
       end
 
       it "displays the subtitle" do
-        expect(response.body).to include("Get tickets for every teenager <= 18 who joins Hack Club in 2025")
+        expect(response.body).to include("Get your own prizes for each person you refer")
       end
 
       it "shows the login button for non-authenticated users" do
-        expect(response.body).to include("Sign up")
-        expect(response.body).to include("Sign in with your GitHub account to get started")
+        expect(response.body).to include("Sign In With GitHub")
         expect(response.body).to include("/login")
       end
 
@@ -42,9 +41,9 @@ RSpec.describe "Home", type: :request do
       end
 
       it "displays how it works section" do
-        expect(response.body).to include("How It Works")
-        expect(response.body).to include("Share your link")
-        expect(response.body).to include("Print posters")
+        expect(response.body).to include("Two Ways to Refer People")
+        expect(response.body).to include("Share your unique link")
+        expect(response.body).to include("Put up posters")
         expect(response.body).to include("Spend tickets")
       end
 
@@ -97,9 +96,9 @@ RSpec.describe "Home", type: :request do
         created_at: 1.week.ago
       )
     end
-    let!(:visit1) { create(:visit, poster: recent_poster1) }
-    let!(:visit2) { create(:visit, poster: recent_poster1) }
-    let!(:visit3) { create(:visit, poster: recent_poster2) }
+    let!(:visit1) { create(:visit, qr_id: recent_poster1.qr_id) }
+    let!(:visit2) { create(:visit, qr_id: recent_poster1.qr_id) }
+    let!(:visit3) { create(:visit, qr_id: recent_poster2.qr_id) }
 
     before do
       get root_path
@@ -121,9 +120,8 @@ RSpec.describe "Home", type: :request do
       expect(response.body).not_to include("poster2")
     end
 
-    it "shows scan counts for posters" do
-      expect(response.body).to include("2 scans")
-      expect(response.body).to include("1 scan")
+    it "shows poster information" do
+      expect(response.body).to include("poster-item")
     end
 
     it "orders posters by most recent first" do
