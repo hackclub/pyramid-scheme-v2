@@ -2,6 +2,7 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
   
+  before_action :handle_referring_domain
   before_action :require_login_for_authenticated_routes
   
   # Session management helpers
@@ -36,6 +37,26 @@ class ApplicationController < ActionController::Base
   helper_method :current_user, :logged_in?, :admin_user?
   
   private
+  
+  def handle_referring_domain
+    # Check if current domain matches any campaign's referring domain
+    referring_campaign = Campaign.find_by_referring_domain(request.host)
+    
+    if referring_campaign
+      # This request is coming from a referring domain
+      case request.path
+      when '/'
+        # Root path on referring domain - show campaign landing page
+        redirect_to action: 'index', controller: 'referring_domains'
+        return
+      when /^\/([a-z0-9]+)$/
+        # Referral code path on referring domain - handle referral
+        referral_code = $1
+        redirect_to action: 'show', controller: 'referring_domains', referral_code: referral_code
+        return
+      end
+    end
+  end
   
   def require_login_for_authenticated_routes
     # New check for dynamic campaign referral paths

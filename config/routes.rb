@@ -75,6 +75,10 @@ Rails.application.routes.draw do
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
+  # Referring domain routes (accessed via domain detection in ApplicationController)
+  get '/referring_domains', to: 'referring_domains#index', as: :referring_domains_index
+  get '/referring_domains/:referral_code', to: 'referring_domains#show', as: :referring_domains_show
+  
   # Defines the root path route ("/")
   root "home#index"
   

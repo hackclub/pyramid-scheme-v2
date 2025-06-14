@@ -56,6 +56,6 @@ class Admin::CampaignsController < ApplicationController
   end
   
   def campaign_params
-    params.require(:campaign).permit(:name, :slug, :redirect_url, :active, :start_date, :end_date, :share_text)
+    params.require(:campaign).permit(:name, :slug, :redirect_url, :active, :start_date, :end_date, :share_text, :referring_domain)
   end
 end

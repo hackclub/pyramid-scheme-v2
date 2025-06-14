@@ -66,6 +66,14 @@
           <p class="mt-2 text-sm text-gray-500">Where referral links should redirect to</p>
         </div>
 
+        <div>
+          <%= form.label :referring_domain, class: "block text-sm font-medium text-gray-700" %>
+          <%= form.text_field :referring_domain, 
+                placeholder: "signup.athena.hackclub.com",
+                class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+          <p class="mt-2 text-sm text-gray-500">Optional: Custom domain for this campaign's referral links</p>
+        </div>
+
 
 
         <div>

@@ -14,7 +14,12 @@ module ReferralUrlGenerator
   def referral_url_for(user, campaign)
     raise ArgumentError, "A campaign must be provided to generate a referral URL." unless campaign.is_a?(Campaign)
     
-    base_url = self.class.base_referral_url
+    # Use campaign's referring domain if available, otherwise use base URL
+    base_url = if campaign.has_referring_domain?
+                 "https://#{campaign.referring_domain}"
+               else
+                 self.class.base_referral_url
+               end
     
     # New, correct campaign-specific URL: /campaign-slug/referral-code
     "#{base_url}/#{campaign.slug}/#{user.referral_code}"

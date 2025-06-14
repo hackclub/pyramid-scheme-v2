@@ -10,6 +10,11 @@ class Campaign < ApplicationRecord
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true, format: { with: /\A[a-z0-9-]+\z/ }
   validates :redirect_url, presence: true, format: { with: URI::DEFAULT_PARSER.make_regexp(%w[http https]) }
+  validates :referring_domain, uniqueness: { allow_blank: true }, format: { 
+    with: /\A(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\z/,
+    message: 'is not a valid domain name',
+    allow_blank: true
+  }
   
   scope :active, -> { where(active: true) }
   scope :current, -> { where('(start_date IS NULL OR start_date <= ?) AND (end_date IS NULL OR end_date >= ?)', Date.current, Date.current) }
@@ -32,6 +37,17 @@ class Campaign < ApplicationRecord
   # Generate the redirect URL (where the referral actually goes)
   def redirect_url_for_user(user)
     campaign_redirect_url_for(user, self)
+  end
+
+  # Find campaign by referring domain
+  def self.find_by_referring_domain(domain)
+    return nil if domain.blank?
+    find_by(referring_domain: domain)
+  end
+
+  # Check if campaign has a referring domain configured
+  def has_referring_domain?
+    referring_domain.present?
   end
   
   private
