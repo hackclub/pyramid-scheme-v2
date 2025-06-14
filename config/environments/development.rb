@@ -28,8 +28,8 @@ Rails.application.configure do
   # Change to :null_store to avoid any caching.
   config.cache_store = :memory_store
 
-  # Store uploaded files on Hetzner Object Storage (see config/storage.yml for options).
-  config.active_storage.service = :hetzner
+  # Store uploaded files on Cloudflare R2 Object Storage (see config/storage.yml for options).
+  config.active_storage.service = :cloudflare_r2
 
   # Don't care if the mailer can't send.
   config.action_mailer.raise_delivery_errors = false
