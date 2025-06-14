@@ -1749,6 +1749,7 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250614234508'),
 ('20250614230720'),
 ('20250614223503'),
 ('20250614213101'),

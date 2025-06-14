@@ -7,8 +7,17 @@ RSpec.describe Visit, type: :model do
 
   describe 'associations' do
     it { should belong_to(:user).optional }
-    it { should belong_to(:poster).optional }
     it { should belong_to(:campaign).optional }
+    
+    it 'finds poster by qr_id text matching' do
+      visit = Visit.new(qr_id: poster.qr_id)
+      expect(visit.poster).to eq(poster)
+    end
+    
+    it 'returns nil when no poster has matching qr_id' do
+      visit = Visit.new(qr_id: 'nonexistent')
+      expect(visit.poster).to be_nil
+    end
   end
 
   describe 'validations' do

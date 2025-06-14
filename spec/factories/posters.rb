@@ -8,7 +8,7 @@ FactoryBot.define do
     address { "123 Test St" }
     status { "pending" }
     qr_code_url { "https://example.com/qr-code" }
-    sequence(:qr_id) { |n| "poster#{n}" }
+    sequence(:qr_id) { |n| "qr#{n}" }
     
     after(:build) do |poster|
       # Attach a fake image

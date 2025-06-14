@@ -5,7 +5,12 @@ class Poster < ApplicationRecord
   belongs_to :campaign, optional: true
   belongs_to :poster_template, optional: true
   has_one_attached :image
-  has_many :visits, foreign_key: :qr_id, primary_key: :qr_id, dependent: :nullify
+  
+  # Note: qr_id is a text field that matches visit.qr_id, not a foreign key
+  def visits
+    return Visit.none unless qr_id.present?
+    Visit.where(qr_id: qr_id)
+  end
   
   validates :latitude, :longitude, presence: true, numericality: true
   validates :status, inclusion: { in: %w[pending approved rejected] }

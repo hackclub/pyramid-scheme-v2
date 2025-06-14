@@ -15,7 +15,7 @@ class HomeController < ApplicationController
     end
     
     @recent_posters = Poster.approved
-                            .includes(:visits, image_attachment: :blob)
+                            .includes(image_attachment: :blob)
                             .order(created_at: :desc)
                             .limit(6)
     

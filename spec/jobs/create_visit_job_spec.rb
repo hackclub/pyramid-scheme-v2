@@ -43,7 +43,7 @@ RSpec.describe CreateVisitJob, type: :job do
             user_agent,
             'qr_code',
             nil,
-            'test123',  # Using the qr_id instead of the internal ID
+            'test123',  # Using the qr_id text value
             campaign.id
           )
         }.to change(Visit, :count).by(1)
@@ -51,7 +51,7 @@ RSpec.describe CreateVisitJob, type: :job do
         visit = Visit.last
         expect(visit.campaign).to eq(campaign)
         expect(visit.qr_id).to eq('test123')
-        expect(visit.poster).to eq(poster)  # Should still find poster via qr_id association
+        expect(visit.poster).to eq(poster)  # Should find poster via qr_id text matching
         expect(visit.source).to eq('qr_code')
       end
     end

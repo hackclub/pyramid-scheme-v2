@@ -4,8 +4,13 @@ class Visit < ApplicationRecord
   validates :id, presence: true, uniqueness: true, on: :update
   
   belongs_to :user, foreign_key: :referral_code, primary_key: :referral_code, optional: true
-  belongs_to :poster, foreign_key: :qr_id, primary_key: :qr_id, optional: true
   belongs_to :campaign, optional: true
+  
+  # Note: qr_id is a text field that matches poster.qr_id, not a foreign key
+  def poster
+    return nil unless qr_id.present?
+    Poster.find_by(qr_id: qr_id)
+  end
   
   enum :source, { 
     qr_code: 'qr_code', 
