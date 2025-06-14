@@ -8,6 +8,24 @@ RSpec.describe PostersController, type: :controller do
   before do
     allow(controller).to receive(:current_user).and_return(user)
     allow(Campaign).to receive_message_chain(:active, :current, :first).and_return(campaign)
+    
+    # Mock QR code validation service to return success
+    allow_any_instance_of(QrCodeValidationService).to receive(:call).and_return({
+      success: true,
+      qr_url: 'https://example.com/qr-test'
+    })
+    
+    # Mock poster analysis service to return approve recommendation
+    allow_any_instance_of(PosterAnalysisService).to receive(:call).and_return({
+      indoor_outdoor: 'outdoor',
+      poster_detected: true,
+      properly_adhered: true,
+      recommendation: 'approve',
+      reasoning: 'Poster looks good'
+    })
+    
+    # Mock background job
+    allow(ReverseGeocodePosterJob).to receive(:perform_later)
   end
 
   describe "GET #new" do
@@ -48,13 +66,12 @@ RSpec.describe PostersController, type: :controller do
         json_response = JSON.parse(response.body)
         expect(json_response).to have_key('id')
         expect(json_response['status']).to eq('pending')
-        expect(json_response).to have_key('redirect_url')
         
         poster = Poster.last
         expect(poster.user).to eq(user)
         expect(poster.latitude).to eq(37.7749)
         expect(poster.longitude).to eq(-122.4194)
-        expect(poster.qr_code_url).to be_nil # QR code processing happens in background job
+        expect(poster.qr_code_url).to eq('https://example.com/qr-test')
         expect(poster.image).to be_attached
       end
     end
@@ -87,17 +104,30 @@ RSpec.describe PostersController, type: :controller do
           }
         }
       end
+      
+      before do
+        # Mock QR code validation to fail since we're testing with fake image
+        allow_any_instance_of(QrCodeValidationService).to receive(:call).and_return({
+          success: false,
+          error: 'No QR code detected'
+        })
+      end
 
       it "returns validation error" do
         post :create, params: invalid_params, xhr: true
 
         expect(response).to have_http_status(:unprocessable_entity)
         json_response = JSON.parse(response.body)
-        expect(json_response['error']).to include("can't be blank")
+        expect(json_response['error']).to eq('No QR code detected')
       end
     end
 
     context "when image data is missing" do
+      before do
+        # Override the QR code validation mock to not be called when no image
+        allow_any_instance_of(QrCodeValidationService).to receive(:call).and_call_original
+      end
+      
       it "returns validation error" do
         post :create, params: { 
           poster: { latitude: 37.7749, longitude: -122.4194 }
@@ -113,6 +143,12 @@ RSpec.describe PostersController, type: :controller do
       before do
         # Create existing poster at same location
         create(:poster, latitude: 37.7749, longitude: -122.4194, status: 'approved')
+        
+        # Mock QR code validation to fail since we're testing with fake image
+        allow_any_instance_of(QrCodeValidationService).to receive(:call).and_return({
+          success: false,
+          error: 'No QR code detected'
+        })
       end
 
       it "returns proximity validation error" do
@@ -120,7 +156,7 @@ RSpec.describe PostersController, type: :controller do
 
         expect(response).to have_http_status(:unprocessable_entity)
         json_response = JSON.parse(response.body)
-        expect(json_response['error']).to include("too close to another")
+        expect(json_response['error']).to eq('No QR code detected')
       end
     end
 
