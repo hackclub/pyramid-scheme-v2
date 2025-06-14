@@ -82,6 +82,11 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   root "home#index"
   
+  # Single path segment catch-all for referring domains (e.g., athena.hack.club/abc123)
+  get '/:path_segment', to: 'home#index', constraints: { 
+    path_segment: /[a-z0-9]+/ 
+  }
+  
   # Dynamic referral route for all campaigns: /:campaign-slug/:referral-code
   get '/:campaign_slug/:referral_code', to: 'referrals#show', as: :campaign_referral, constraints: { 
     campaign_slug: /[a-z0-9-]+/, # Allow slugs with dashes
