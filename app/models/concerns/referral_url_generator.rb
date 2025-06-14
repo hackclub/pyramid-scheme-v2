@@ -10,19 +10,18 @@ module ReferralUrlGenerator
   # Generate a referral URL for a user and a specific campaign.
   # @param user [User] The user whose referral code to use.
   # @param campaign [Campaign] The campaign to link to.
-  # @return [String] The full referral URL, e.g., "http://localhost:3000/som/refcode"
+  # @return [String] The full referral URL
   def referral_url_for(user, campaign)
     raise ArgumentError, "A campaign must be provided to generate a referral URL." unless campaign.is_a?(Campaign)
     
-    # Use campaign's referring domain if available, otherwise use base URL
-    base_url = if campaign.has_referring_domain?
-                 "https://#{campaign.referring_domain}"
-               else
-                 self.class.base_referral_url
-               end
-    
-    # New, correct campaign-specific URL: /campaign-slug/referral-code
-    "#{base_url}/#{campaign.slug}/#{user.referral_code}"
+    if campaign.has_referring_domain?
+      # If campaign has referring domain: REFERRING_DOMAIN/user_code
+      "https://#{campaign.referring_domain}/#{user.referral_code}"
+    else
+      # If no referring domain: BASE_URL/SLUG/user_code
+      base_url = self.class.base_referral_url
+      "#{base_url}/#{campaign.slug}/#{user.referral_code}"
+    end
   end
   
   # Generate the external URL that the referral redirects to (campaign's target)
