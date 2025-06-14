@@ -6,8 +6,13 @@ class ReferringDomainsController < ApplicationController
   before_action :redirect_if_no_campaign
 
   def index
-    # Show landing page for referring domain
-    @campaign = @detected_campaign
+    # Redirect root domain visits to campaign redirect URL
+    redirect_url = @detected_campaign&.redirect_url
+    if redirect_url
+      redirect_to redirect_url, allow_other_host: true, status: :found
+    else
+      redirect_to main_site_url, allow_other_host: true
+    end
   end
 
   def show
