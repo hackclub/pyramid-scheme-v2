@@ -61,6 +61,19 @@
       <div class="bg-green-50 rounded-lg p-3 mb-4">
         <span class="text-green-600 font-bold text-sm"><%= @stats[:posters_today] %> posters posted today</span>
       </div>
+      
+      <% if logged_in? %>
+        <div class="space-y-3">
+          <%= link_to new_poster_path, 
+                class: "block w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition-colors" do %>
+            📸 Upload Photos of Posters
+          <% end %>
+          <%= link_to user_dashboard_custom_posters_path, 
+                class: "block w-full bg-green-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-600 transition-colors" do %>
+            🖨️ Print Posters to Put Up
+          <% end %>
+        </div>
+      <% end %>
     </div>
 
     <!-- Right Side: Share your unique link -->
@@ -71,6 +84,42 @@
       <div class="bg-blue-50 rounded-lg p-3 mb-4">
         <span class="text-blue-600 font-bold text-sm"><%= @stats[:visits_this_week] %> visits this week</span>
       </div>
+      
+      <% if logged_in? %>
+        <!-- Show all user's referral links -->
+        <% if @active_campaigns.any? %>
+          <div class="bg-gray-50 rounded-lg p-4 mb-4">
+            <p class="text-sm text-gray-600 mb-3">Your referral links:</p>
+            <div class="space-y-3">
+              <% @active_campaigns.each do |campaign| %>
+                <div>
+                  <p class="text-xs font-medium text-gray-700 mb-1"><%= campaign.name %></p>
+                  <div class="flex items-center gap-2">
+                    <input type="text" 
+                           value="<%= campaign.referral_url_for_user(current_user) %>" 
+                           readonly 
+                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md bg-white text-sm"
+                           onclick="this.select()">
+                    <button onclick="navigator.clipboard.writeText('<%= campaign.referral_url_for_user(current_user) %>'); this.textContent='✓'; setTimeout(() => this.textContent='Copy', 2000)"
+                            class="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-xs font-medium">
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      <% else %>
+        <!-- Show sample link for non-logged in users -->
+        <div class="bg-gray-50 rounded-lg p-4 mb-4">
+          <p class="text-sm text-gray-600 mb-2">Your link will look like:</p>
+          <div class="px-3 py-2 border border-gray-300 rounded-md bg-white text-sm text-gray-500">
+            <%= @sample_referral_url %>
+          </div>
+          <p class="text-xs text-gray-500 mt-2">Sign in to get your unique link</p>
+        </div>
+      <% end %>
     </div>
   </div>
 </div>

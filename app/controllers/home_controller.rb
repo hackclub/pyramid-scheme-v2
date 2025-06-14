@@ -31,6 +31,16 @@ class HomeController < ApplicationController
         countries_reached: Visit.where.not(country_name: nil).distinct.count(:country_name)
       }
     end
+    
+    # Get all active campaigns for referral links
+    @active_campaigns = Campaign.active.current.order(:name)
+    
+    # Sample referral URL for non-logged in users
+    @sample_referral_url = if @active_campaigns.any?
+      "#{request.base_url}/#{@active_campaigns.first.slug}/YOUR-CODE"
+    else
+      "#{request.base_url}/campaign/YOUR-CODE"
+    end
   end
   
   def visit_data
