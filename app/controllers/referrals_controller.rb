@@ -44,8 +44,8 @@ class ReferralsController < ApplicationController
     qr_param = params[:qr]
     return nil unless qr_param.present? && qr_param != '1'
     
-    # Find poster by poster_id
-    Poster.find_by(poster_id: qr_param)
+    # Find poster by qr_id
+    Poster.find_by(qr_id: qr_param)
   end
   
   def determine_redirect_url(campaign)
@@ -59,9 +59,9 @@ class ReferralsController < ApplicationController
     source = qr_param.present? ? 'qr_code' : 'link'
     
     # Extract poster ID from QR parameter if it's not just '1'
-    poster_id = nil
+    qr_id = nil
     if qr_param.present? && qr_param != '1'
-      poster_id = qr_param
+      qr_id = qr_param
     end
     
     # Get referring URL from the request
@@ -74,7 +74,7 @@ class ReferralsController < ApplicationController
       request.user_agent,
       source,
       referring_url,
-      poster_id,
+      qr_id,
       campaign&.id
     )
   rescue => e

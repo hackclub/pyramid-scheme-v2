@@ -153,7 +153,7 @@ module QRCodeTestHelpers
   end
 
   def scan_qr_code_from_image_file(image_path)
-    # Use zbar for QR code scanning
+    # Use zbarimg command-line tool for QR code scanning
     result = `zbarimg --quiet --raw "#{image_path}" 2>/dev/null`.strip
     return nil if result.empty?
     result

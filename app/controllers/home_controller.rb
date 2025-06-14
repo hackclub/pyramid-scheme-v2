@@ -2,21 +2,34 @@ class HomeController < ApplicationController
   include ActionView::Helpers::DateHelper
   skip_before_action :require_login_for_authenticated_routes
   def index
-  @recent_visits = Visit.includes(:user)
-  .recent
-  .limit(10)
-  @unique_visit_count = Rails.cache.fetch("unique_visit_count", expires_in: 15.seconds) do
-  Visit.select(:ip_address, :user_agent).distinct.count
-  end
-  @featured_prizes = Rails.cache.fetch("featured_prizes_homepage", expires_in: 1.hour) do
-  Prize.active.ordered_by_cost.includes(image_attachment: :blob).limit(4).to_a
-  end
-    @recent_posters = Rails.cache.fetch("recent_posters_homepage", expires_in: 5.minutes) do
-      Poster.approved
-            .includes(:visits, image_attachment: :blob)
-            .order(created_at: :desc)
-            .limit(6)
-            .to_a
+    @recent_visits = Visit.includes(:user)
+                          .recent
+                          .limit(10)
+    
+    @unique_visit_count = Rails.cache.fetch("unique_visit_count", expires_in: 15.seconds) do
+      Visit.select(:ip_address, :user_agent).distinct.count
+    end
+    
+    @featured_prizes = Rails.cache.fetch("featured_prizes_homepage", expires_in: 1.hour) do
+      Prize.active.ordered_by_cost.includes(image_attachment: :blob).limit(4).to_a
+    end
+    
+    @recent_posters = Poster.approved
+                            .includes(:visits, image_attachment: :blob)
+                            .order(created_at: :desc)
+                            .limit(6)
+    
+    # Real stats for homepage
+    @stats = Rails.cache.fetch("homepage_stats", expires_in: 5.minutes) do
+      {
+        posters_today: Poster.where(created_at: Date.current.all_day).count,
+        visits_this_week: Visit.where(created_at: 1.week.ago..Time.current).count,
+        total_visits: Visit.count,
+        total_users: User.count,
+        total_posters: Poster.approved.count,
+        total_prizes: Prize.active.count,
+        countries_reached: Visit.where.not(country_name: nil).distinct.count(:country_name)
+      }
     end
   end
   

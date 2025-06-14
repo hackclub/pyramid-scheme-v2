@@ -28,23 +28,33 @@ RSpec.describe DashboardController, type: :controller do
 
       it 'calls send_data with correct filename' do
         # Mock HexaPDF to avoid file I/O issues in tests
+        page_mock = double('page')
+        
         canvas_mock = double('canvas')
         allow(canvas_mock).to receive(:fill_color)
         allow(canvas_mock).to receive(:rectangle).and_return(double('rectangle', fill: nil))
+        allow(canvas_mock).to receive(:xobject)
         
-        page_mock = double('page')
+        pages_mock = double('pages')
+        allow(pages_mock).to receive(:add).and_return(page_mock)
+        allow(pages_mock).to receive(:[]).with(0).and_return(page_mock)
+        
         allow(page_mock).to receive(:canvas).with(type: :overlay).and_return(canvas_mock)
+        allow(page_mock).to receive(:canvas).with(no_args).and_return(canvas_mock)
+        allow(page_mock).to receive(:to_form_xobject).and_return(page_mock)
+        allow(page_mock).to receive(:box).with(:media).and_return(double('box', width: 612, height: 792))
         
         doc_mock = double('document')
-        allow(doc_mock).to receive(:pages).and_return([page_mock])
+        allow(doc_mock).to receive(:pages).and_return(pages_mock)
         allow(doc_mock).to receive(:import).and_return(page_mock)
         allow(doc_mock).to receive(:write_to_string).and_return('%PDF-1.4 mock content')
+        allow(doc_mock).to receive(:add).and_return(page_mock)
         
         allow(HexaPDF::Document).to receive(:open).and_return(doc_mock)
         allow(HexaPDF::Document).to receive(:new).and_return(doc_mock)
         
         # Use the same logic as the controller to determine which campaign will be used
-        expected_campaign = Campaign.active.current.first
+        expected_campaign = Campaign.active.current.first || campaign
         
         expect(controller).to receive(:send_data).with(
           anything,

@@ -27,8 +27,8 @@ RSpec.describe ReferralsController, type: :controller do
 
       it 'tracks QR code scans with campaign information' do
         poster = create(:poster, user: user, campaign: campaign)
-        # Set a poster_id for the test
-        poster.update!(poster_id: 'test-qr-123')
+        # Set a qr_id for the test
+        poster.update!(qr_id: 'test-qr-123')
         
         expect(CreateVisitJob).to receive(:perform_later).with(
           user.referral_code,

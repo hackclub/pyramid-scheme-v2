@@ -1,7 +1,7 @@
 class CreateVisitJob < ApplicationJob
   queue_as :default
 
-  def perform(referral_code, ip_address, user_agent, source = 'link', referring_url = nil, poster_id = nil, campaign_id = nil)
+  def perform(referral_code, ip_address, user_agent, source = 'link', referring_url = nil, qr_id = nil, campaign_id = nil)
     # Skip if this looks like a duplicate (debouncing)
     recent_visit = Visit.where(ip_address: ip_address)
                         .where('created_at > ?', 1.second.ago)
@@ -19,18 +19,18 @@ class CreateVisitJob < ApplicationJob
       campaign_id: campaign_id
     }
 
-    # Link to poster if poster_id is provided
-    if poster_id.present?
+    # Link to poster if qr_id is provided
+    if qr_id.present?
       poster = Poster.joins(:user)
                     .where(users: { referral_code: referral_code })
-                    .where(poster_id: poster_id)
+                    .where(qr_id: qr_id)
                     .first
       
       if poster
         visit_attributes[:poster_id] = poster.id
-        Rails.logger.info "Linked visit to poster #{poster.id} (poster_id: #{poster_id})"
+        Rails.logger.info "Linked visit to poster #{poster.id} (qr_id: #{qr_id})"
       else
-        Rails.logger.warn "No poster found for referral_code: #{referral_code}, poster_id: #{poster_id}"
+        Rails.logger.warn "No poster found for referral_code: #{referral_code}, qr_id: #{qr_id}"
       end
     end
 

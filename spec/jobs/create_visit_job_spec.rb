@@ -31,10 +31,10 @@ RSpec.describe CreateVisitJob, type: :job do
       end
     end
 
-    context 'when poster_id is provided' do
+    context 'when qr_id is provided' do
       it 'creates a visit with both campaign and poster associations' do
-        # Set a specific poster_id for this test
-        poster.update!(poster_id: 'test123')
+        # Set a specific qr_id for this test
+        poster.update!(qr_id: 'test123')
         
         expect {
           CreateVisitJob.perform_now(
@@ -43,7 +43,7 @@ RSpec.describe CreateVisitJob, type: :job do
             user_agent,
             'qr_code',
             nil,
-            'test123',  # Using the poster_id instead of the internal ID
+            'test123',  # Using the qr_id instead of the internal ID
             campaign.id
           )
         }.to change(Visit, :count).by(1)
