@@ -27,8 +27,8 @@ class ReferringDomainsController < ApplicationController
       return
     end
 
-    # Log the visit
-    log_visit_for_referral(@referral_code, @detected_campaign, @referrer, async: false)
+    # Log the visit async for fast redirect and geocoding
+    log_visit_for_referral(@referral_code, @detected_campaign, @referrer, async: true)
     
     # Redirect to campaign URL
     redirect_url = determine_redirect_url(@detected_campaign)

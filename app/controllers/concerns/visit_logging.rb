@@ -14,7 +14,15 @@ module VisitLogging
     
     if async
       # Use async job for regular referrals (allows for geocoding, etc.)
-      CreateVisitJob.perform_later(visit_params)
+      CreateVisitJob.perform_later(
+        referral_code,
+        visit_params[:ip_address],
+        visit_params[:user_agent],
+        visit_params[:source],
+        visit_params[:referring_url],
+        visit_params[:qr_id],
+        campaign&.id
+      )
       Rails.logger.info "Enqueued async visit creation for referral_code: #{referral_code}"
       true
     else

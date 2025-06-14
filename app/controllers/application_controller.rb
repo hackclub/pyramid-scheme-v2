@@ -67,8 +67,8 @@ class ApplicationController < ActionController::Base
           return
         end
 
-        # Log the visit
-        log_visit_for_referral(referral_code, referring_campaign, referrer, async: false)
+        # Log the visit async for fast redirect and geocoding
+        log_visit_for_referral(referral_code, referring_campaign, referrer, async: true)
         
         # Redirect to campaign URL with ref parameter
         redirect_url = "#{referring_campaign.redirect_url}?ref=#{referral_code}"
