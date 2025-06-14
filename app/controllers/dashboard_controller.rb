@@ -115,18 +115,18 @@ class DashboardController < ApplicationController
     visits = current_user.visits
     visits_this_week = visits.where("created_at > ?", 1.week.ago)
 
-    # Calculate tickets based on source and activity
-    # QR code scans: 3 tickets each (higher engagement)
-    # Link clicks: 1 ticket each (easier sharing)
+    # Use actual ticket balance from approved transactions
+    total_tickets = current_user.ticket_balance
+    tickets_this_week = current_user.ticket_transactions
+                                    .approved
+                                    .where("created_at > ?", 1.week.ago)
+                                    .sum(:amount) || 0
 
     qr_visits = visits.qr_code.select(:ip_address, :user_agent).distinct
     link_visits = visits.link.select(:ip_address, :user_agent).distinct
 
     qr_visits_week = visits_this_week.qr_code.select(:ip_address, :user_agent).distinct
     link_visits_week = visits_this_week.link.select(:ip_address, :user_agent).distinct
-
-    total_tickets = (qr_visits.count * 3) + (link_visits.count * 1)
-    tickets_this_week = (qr_visits_week.count * 3) + (link_visits_week.count * 1)
 
     # Calculate campaign-specific click counts
     campaign_clicks = visits.joins(:campaign)
