@@ -22,15 +22,14 @@ SECRET_KEY_BASE=your_long_random_secret
 RAILS_MAX_THREADS=5
 ```
 
-## Hetzner Object Storage (S3 Compatible)
+## Cloudflare R2 Object Storage
 
 ```bash
-# Hetzner Object Storage credentials
-HETZNER_ACCESS_KEY_ID=your_hetzner_access_key
-HETZNER_SECRET_ACCESS_KEY=your_hetzner_secret_key
-HETZNER_REGION=fsn1
-HETZNER_BUCKET=your-bucket-name
-HETZNER_ENDPOINT=https://fsn1.your-objectstorage.com
+# Cloudflare R2 credentials
+CLOUDFLARE_ACCOUNT_ID=your_cloudflare_r2_account_id
+CLOUDFLARE_ACCESS_KEY_ID=your_cloudflare_r2_access_key_id
+CLOUDFLARE_SECRET_ACCESS_KEY=your_cloudflare_r2_secret_access_key
+CLOUDFLARE_BUCKET=your-r2-bucket-name
 ```
 
 ## Application Specific

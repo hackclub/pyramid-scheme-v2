@@ -6,14 +6,7 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
-# Hetzner Object Storage (S3 compatible)
-hetzner:
-  service: S3
-  endpoint: <%= ENV.fetch("HETZNER_ENDPOINT") { "https://fsn1.your-objectstorage.com" } %>
-  access_key_id: <%= ENV["HETZNER_ACCESS_KEY_ID"] %>
-  secret_access_key: <%= ENV["HETZNER_SECRET_ACCESS_KEY"] %>
-  region: <%= ENV.fetch("HETZNER_REGION") { "fsn1" } %>
-  bucket: <%= ENV["HETZNER_BUCKET"] %>
+
 
 # Cloudflare R2 Object Storage (S3 compatible)
 cloudflare_r2:

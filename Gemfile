@@ -31,7 +31,7 @@ gem "omniauth-rails_csrf_protection"
 # Environment variables
 gem "dotenv-rails"
 
-# AWS S3 for Active Storage (Hetzner object storage)
+# AWS S3 for Active Storage (Cloudflare R2 object storage)
 gem "aws-sdk-s3", require: false
 
 # PDF generation and QR codes
