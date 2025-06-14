@@ -44,8 +44,8 @@ RSpec.describe 'PDF QR Code Scanning Integration', type: :feature do
 
           # Verify the scanned URL contains the expected pattern
           expected_base_url = user.referral_url(campaign)
-          expect(scanned_url).to include(campaign.slug)
-          expect(scanned_url).to start_with(expected_base_url.split('/').first(3).join('/'))
+          expect(scanned_url).to start_with(expected_base_url.split('?').first)
+          expect(scanned_url).to include(user.referral_code)
 
           # Verify it's a valid URL format
           expect(scanned_url).to match(/^https?:\/\//)
@@ -83,7 +83,7 @@ RSpec.describe 'PDF QR Code Scanning Integration', type: :feature do
 
           expect(first_page_url).not_to be_empty, "No QR code found on first page"
           expect(first_page_url).to match(/^https?:\/\//)
-          expect(first_page_url).to include(campaign.slug)
+          expect(first_page_url).to include(user.referral_code)
 
           # Extract QR ID from first page URL (from qr parameter)
           first_qr_id = first_page_url.match(/[?&]qr=([^&]+)/)[1]
@@ -101,7 +101,7 @@ RSpec.describe 'PDF QR Code Scanning Integration', type: :feature do
 
           expect(last_page_url).not_to be_empty, "No QR code found on last page"
           expect(last_page_url).to match(/^https?:\/\//)
-          expect(last_page_url).to include(campaign.slug)
+          expect(last_page_url).to include(user.referral_code)
 
           # Extract QR ID from last page URL (from qr parameter)
           last_qr_id = last_page_url.match(/[?&]qr=([^&]+)/)[1]

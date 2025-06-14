@@ -50,7 +50,8 @@ RSpec.describe CreateVisitJob, type: :job do
 
         visit = Visit.last
         expect(visit.campaign).to eq(campaign)
-        expect(visit.poster).to eq(poster)
+        expect(visit.qr_id).to eq('test123')
+        expect(visit.poster).to eq(poster)  # Should still find poster via qr_id association
         expect(visit.source).to eq('qr_code')
       end
     end
