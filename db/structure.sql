@@ -849,7 +849,7 @@ CREATE TABLE public.visits (
     geocoded_at timestamp(6) without time zone,
     source character varying DEFAULT 'link'::character varying NOT NULL,
     referring_url text,
-    poster_id bigint,
+    qr_id bigint,
     campaign_id bigint
 );
 
@@ -1571,10 +1571,10 @@ CREATE INDEX index_visits_on_ip_address_and_user_agent ON public.visits USING bt
 
 
 --
--- Name: index_visits_on_poster_id; Type: INDEX; Schema: public; Owner: -
+-- Name: index_visits_on_qr_id; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_visits_on_poster_id ON public.visits USING btree (poster_id);
+CREATE INDEX index_visits_on_qr_id ON public.visits USING btree (qr_id);
 
 
 --
@@ -1628,7 +1628,7 @@ ALTER TABLE ONLY public.solid_queue_blocked_executions
 --
 
 ALTER TABLE ONLY public.visits
-    ADD CONSTRAINT fk_rails_6d03e25969 FOREIGN KEY (poster_id) REFERENCES public.posters(id);
+    ADD CONSTRAINT fk_rails_6d03e25969 FOREIGN KEY (qr_id) REFERENCES public.posters(id);
 
 
 --
@@ -1742,6 +1742,7 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250614223503'),
 ('20250614213101'),
 ('20250614203122'),
 ('20250612135044'),

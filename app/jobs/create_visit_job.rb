@@ -16,23 +16,9 @@ class CreateVisitJob < ApplicationJob
       user_agent: user_agent,
       source: source,
       referring_url: referring_url,
-      campaign_id: campaign_id
+      campaign_id: campaign_id,
+      qr_id: qr_id
     }
-
-    # Link to poster if qr_id is provided
-    if qr_id.present?
-      poster = Poster.joins(:user)
-                    .where(users: { referral_code: referral_code })
-                    .where(qr_id: qr_id)
-                    .first
-      
-      if poster
-        visit_attributes[:poster_id] = poster.id
-        Rails.logger.info "Linked visit to poster #{poster.id} (qr_id: #{qr_id})"
-      else
-        Rails.logger.warn "No poster found for referral_code: #{referral_code}, qr_id: #{qr_id}"
-      end
-    end
 
     # Add geocoding data for public IPs
     unless private_ip?(ip_address)

@@ -4,7 +4,7 @@ class Visit < ApplicationRecord
   validates :id, presence: true, uniqueness: true, on: :update
   
   belongs_to :user, foreign_key: :referral_code, primary_key: :referral_code, optional: true
-  belongs_to :poster, optional: true
+  belongs_to :poster, foreign_key: :qr_id, primary_key: :qr_id, optional: true
   belongs_to :campaign, optional: true
   
   enum :source, { 
