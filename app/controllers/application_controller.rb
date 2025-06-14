@@ -46,18 +46,65 @@ class ApplicationController < ActionController::Base
       # This request is coming from a referring domain
       case request.path
       when '/'
-        # Root path on referring domain - show campaign landing page
-        redirect_to action: 'index', controller: 'referring_domains'
+        # Root path on referring domain - redirect to campaign URL
+        redirect_url = referring_campaign.redirect_url
+        if redirect_url
+          redirect_to redirect_url, allow_other_host: true, status: :found
+        else
+          redirect_to ENV['MAIN_SITE_URL'] || 'https://hackclub.win', allow_other_host: true
+        end
         return
       when /^\/([a-z0-9]+)$/
-        # Referral code path on referring domain - handle referral
+        # Referral code path on referring domain - handle referral directly
         referral_code = $1
-        redirect_to action: 'show', controller: 'referring_domains', referral_code: referral_code
+        referrer = User.find_by(referral_code: referral_code)
+        
+        if referrer.nil?
+          Rails.logger.warn "Invalid referral code accessed: '#{referral_code}' from #{request.remote_ip} via #{request.user_agent}"
+          redirect_to ENV['MAIN_SITE_URL'] || 'https://hackclub.win', alert: "Invalid referral code.", allow_other_host: true
+          return
+        end
+
+        # Log the visit
+        log_referring_domain_visit(referral_code, referring_campaign, referrer)
+        
+        # Redirect to campaign URL with ref parameter
+        redirect_url = "#{referring_campaign.redirect_url}?ref=#{referral_code}"
+        redirect_to redirect_url, allow_other_host: true, status: :found
         return
       end
     end
   end
-  
+
+  def log_referring_domain_visit(referral_code, campaign, referrer)
+    # Detect source: QR code vs link click
+    qr_param = params[:qr]
+    source = qr_param.present? ? 'qr_code' : 'link'
+    
+    # Extract QR ID from parameter
+    qr_id = qr_param.present? && qr_param != '1' ? qr_param : nil
+    
+    # Get referring URL from the request
+    referring_url = request.referer
+    
+    # Create visit record synchronously for referring domains
+    visit = Visit.new(
+      referral_code: referral_code,
+      user: referrer,
+      ip_address: request.remote_ip,
+      user_agent: request.user_agent,
+      source: source,
+      referring_url: referring_url,
+      qr_id: qr_id,
+      campaign: campaign
+    )
+    
+    visit.save
+  rescue => e
+    # Log error but don't fail the redirect
+    Rails.logger.error "Failed to create visit: #{e.message}"
+  end
+   
   def require_login_for_authenticated_routes
     # New check for dynamic campaign referral paths
     is_referral_path = request.path.match?(/^\/[a-z0-9-]+\/[a-z0-9]+$/)
