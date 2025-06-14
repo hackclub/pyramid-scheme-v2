@@ -1,4 +1,6 @@
 class ReferringDomainsController < ApplicationController
+  include VisitLogging
+  
   skip_before_action :handle_referring_domain
   skip_before_action :require_login_for_authenticated_routes
 
@@ -26,7 +28,7 @@ class ReferringDomainsController < ApplicationController
     end
 
     # Log the visit
-    log_visit(@referral_code, @detected_campaign)
+    log_visit_for_referral(@referral_code, @detected_campaign, @referrer, async: false)
     
     # Redirect to campaign URL
     redirect_url = determine_redirect_url(@detected_campaign)
@@ -53,35 +55,7 @@ class ReferringDomainsController < ApplicationController
     "#{base_url}?ref=#{@referral_code}"
   end
 
-  def log_visit(referral_code, campaign)
-    # Detect source: QR code vs link click
-    qr_param = params[:qr]
-    source = qr_param.present? ? 'qr_code' : 'link'
-    
-    # Extract QR ID from parameter
-    qr_id = qr_param.present? && qr_param != '1' ? qr_param : nil
-    
-    # Get referring URL from the request
-    referring_url = request.referer
-    
-    # Create visit record synchronously for referring domains
-    # (we can be more direct here since this is a simpler flow)
-    visit = Visit.new(
-      referral_code: referral_code,
-      user: @referrer,
-      ip_address: request.remote_ip,
-      user_agent: request.user_agent,
-      source: source,
-      referring_url: referring_url,
-      qr_id: qr_id,
-      campaign: campaign
-    )
-    
-    visit.save
-  rescue => e
-    # Log error but don't fail the redirect
-    Rails.logger.error "Failed to create visit: #{e.message}"
-  end
+
 
   def main_site_url
     # This should be the main pyramid scheme site URL

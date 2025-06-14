@@ -2,6 +2,8 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
   
+  include VisitLogging
+  
   before_action :handle_referring_domain
   before_action :require_login_for_authenticated_routes
   
@@ -66,7 +68,7 @@ class ApplicationController < ActionController::Base
         end
 
         # Log the visit
-        log_referring_domain_visit(referral_code, referring_campaign, referrer)
+        log_visit_for_referral(referral_code, referring_campaign, referrer, async: false)
         
         # Redirect to campaign URL with ref parameter
         redirect_url = "#{referring_campaign.redirect_url}?ref=#{referral_code}"
@@ -76,34 +78,7 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def log_referring_domain_visit(referral_code, campaign, referrer)
-    # Detect source: QR code vs link click
-    qr_param = params[:qr]
-    source = qr_param.present? ? 'qr_code' : 'link'
-    
-    # Extract QR ID from parameter
-    qr_id = qr_param.present? && qr_param != '1' ? qr_param : nil
-    
-    # Get referring URL from the request
-    referring_url = request.referer
-    
-    # Create visit record synchronously for referring domains
-    visit = Visit.new(
-      referral_code: referral_code,
-      user: referrer,
-      ip_address: request.remote_ip,
-      user_agent: request.user_agent,
-      source: source,
-      referring_url: referring_url,
-      qr_id: qr_id,
-      campaign: campaign
-    )
-    
-    visit.save
-  rescue => e
-    # Log error but don't fail the redirect
-    Rails.logger.error "Failed to create visit: #{e.message}"
-  end
+
    
   def require_login_for_authenticated_routes
     # New check for dynamic campaign referral paths

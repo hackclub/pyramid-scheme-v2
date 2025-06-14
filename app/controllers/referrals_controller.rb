@@ -1,5 +1,7 @@
 class ReferralsController < ApplicationController
   include ApplicationHelper
+  include VisitLogging
+  
   skip_before_action :require_login_for_authenticated_routes
 
   def show
@@ -25,7 +27,7 @@ class ReferralsController < ApplicationController
     poster = determine_poster
     
     # Log the scan with campaign info
-    log_scan(@referral_code, campaign, poster)
+    log_visit_for_referral(@referral_code, campaign, @referrer, async: true)
     
     # Redirect to campaign-specific URL
     redirect_url = determine_redirect_url(campaign)
@@ -53,32 +55,5 @@ class ReferralsController < ApplicationController
     "#{base_url}?ref=#{@referral_code}"
   end
   
-  def log_scan(referral_code, campaign, poster = nil)
-    # Detect source: QR code vs link click
-    qr_param = params[:qr]
-    source = qr_param.present? ? 'qr_code' : 'link'
-    
-    # Extract poster ID from QR parameter if it's not just '1'
-    qr_id = nil
-    if qr_param.present? && qr_param != '1'
-      qr_id = qr_param
-    end
-    
-    # Get referring URL from the request
-    referring_url = request.referer
-    
-    # Enqueue job to create visit with geocoding - don't block the redirect
-    CreateVisitJob.perform_later(
-      referral_code,
-      request.remote_ip,
-      request.user_agent,
-      source,
-      referring_url,
-      qr_id,
-      campaign&.id
-    )
-  rescue => e
-    # Log error but don't fail the redirect
-    Rails.logger.error "Failed to enqueue visit creation: #{e.message}"
-  end
+
 end

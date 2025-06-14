@@ -64,6 +64,8 @@ Rails.application.configure do
   
   # Allow ngrok domains in development
   config.hosts << /.*\.ngrok\.io/
+  config.hosts << 'https://athena.hack.club'
+  config.hosts << 'athena.hack.club'
 
   # Raises error for missing translations.
   # config.i18n.raise_on_missing_translations = true
