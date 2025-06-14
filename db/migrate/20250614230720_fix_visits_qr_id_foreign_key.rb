@@ -6,6 +6,19 @@ class FixVisitsQrIdForeignKey < ActiveRecord::Migration[8.0]
     # Change the visits.qr_id column from bigint to string to match posters.qr_id
     change_column :visits, :qr_id, :string
     
+    # Fix duplicate qr_id values before adding unique constraint
+    execute <<-SQL
+      UPDATE posters SET qr_id = CONCAT(qr_id, '_', id) 
+      WHERE qr_id IN (
+        SELECT qr_id FROM (
+          SELECT qr_id FROM posters 
+          WHERE qr_id IS NOT NULL 
+          GROUP BY qr_id 
+          HAVING COUNT(*) > 1
+        ) AS duplicates
+      );
+    SQL
+    
     # Add unique constraint to posters.qr_id so it can be referenced by foreign key
     add_index :posters, :qr_id, unique: true
     
