@@ -149,6 +149,7 @@ add_index :visits, :campaign_id
 - Browse available templates from active campaigns
 - Select template, system generates unique QR + referral code
 - Download customized poster with QR positioned correctly
+- **Each poster page gets a unique QR code** for individual performance tracking
 - Track which template/campaign poster belongs to
 
 ### Ticket & Prize System
@@ -158,10 +159,11 @@ add_index :visits, :campaign_id
 - Campaign-exclusive prizes: only redeemable with campaign tickets
 
 ### Analytics & Tracking
-- Track visits by campaign
+- Track visits by campaign and individual QR code
 - Campaign-specific conversion metrics
 - User engagement across multiple campaigns
 - Template performance analytics
+- **Each poster page has unique QR tracking** to measure individual poster effectiveness
 
 ## Backward Compatibility
 
