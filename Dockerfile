@@ -16,7 +16,8 @@ WORKDIR /rails
 
 # Install base packages
 RUN apt-get update -qq && \
-  apt-get install --no-install-recommends -y curl libjemalloc2 libvips postgresql-client mupdf-tools && \
+  apt-get install --no-install-recommends -y curl libjemalloc2 libvips postgresql-client mupdf-tools libzbar0 && \
+  find /usr/lib -name "libzbar.so.0" -exec sh -c 'ln -sf "$1" "$(dirname "$1")/libzbar.so"' _ {} \; && \
   rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Set production environment
@@ -31,6 +32,7 @@ FROM base AS build
 # Install packages needed to build gems
 RUN apt-get update -qq && \
   apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config mupdf-tools libzbar-dev && \
+  find /usr/lib -name "libzbar.so.0" -exec sh -c 'ln -sf "$1" "$(dirname "$1")/libzbar.so"' _ {} \; && \
   rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Install application gems
@@ -57,6 +59,9 @@ FROM base
 # Copy built artifacts: gems, application
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /rails /rails
+
+# Create symlink for libzbar in runtime image
+RUN find /usr/lib -name "libzbar.so.0" -exec sh -c 'ln -sf "$1" "$(dirname "$1")/libzbar.so"' _ {} \;
 
 # Run and own only the runtime files as a non-root user for security
 RUN groupadd --system --gid 1000 rails && \
