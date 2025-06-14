@@ -5,7 +5,7 @@ class Poster < ApplicationRecord
   belongs_to :campaign, optional: true
   belongs_to :poster_template, optional: true
   has_one_attached :image
-  has_many :visits, dependent: :nullify
+  has_many :visits, foreign_key: :qr_id, primary_key: :qr_id, dependent: :nullify
   
   validates :latitude, :longitude, presence: true, numericality: true
   validates :status, inclusion: { in: %w[pending approved rejected] }
