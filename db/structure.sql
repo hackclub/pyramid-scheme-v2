@@ -222,7 +222,8 @@ CREATE TABLE public.campaigns (
     end_date date,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    share_text text
+    share_text text,
+    referring_domain character varying
 );
 
 
@@ -1213,6 +1214,13 @@ CREATE INDEX index_campaigns_on_active ON public.campaigns USING btree (active);
 
 
 --
+-- Name: index_campaigns_on_referring_domain; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_campaigns_on_referring_domain ON public.campaigns USING btree (referring_domain);
+
+
+--
 -- Name: index_campaigns_on_slug; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1734,6 +1742,7 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250614213101'),
 ('20250614203122'),
 ('20250612135044'),
 ('20250609020813'),
