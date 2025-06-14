@@ -10,22 +10,27 @@ class PostersController < ApplicationController
   end
 
   def create
-    # Force JSON on XHR
     request.format = :json if request.xhr?
 
+    # Validate QR code first
+    if params[:poster][:image].present?
+      qr_result = QrCodeValidationService.new(params[:poster][:image]).call
+      unless qr_result[:success]
+        return render json: { error: qr_result[:error] }, status: :unprocessable_entity
+      end
+    end
+
+    # Create poster
     @poster = current_user.posters.build(poster_params)
-    @poster.campaign ||= Campaign.active.current.first
+    @poster.campaign = Campaign.active.current.first
+    @poster.qr_code_url = qr_result[:qr_url]
 
     if @poster.save
       ProcessPosterJob.perform_later(@poster.id)
-      render json: success_payload(@poster), status: :created
+      render json: { id: @poster.id, status: @poster.status }, status: :created
     else
-      render json: error_payload(@poster), status: :unprocessable_entity
+      render json: { error: @poster.errors.full_messages.to_sentence }, status: :unprocessable_entity
     end
-  rescue StandardError => e
-    Rails.logger.error("[Poster#create] #{e.class}: #{e.message}\n#{e.backtrace.join("\n")}")
-    render json: { error: "Unexpected server error: #{e.message}", field_errors: {} },
-           status: :internal_server_error
   end
 
   def show
@@ -36,21 +41,5 @@ class PostersController < ApplicationController
 
   def poster_params
     params.require(:poster).permit(:image, :latitude, :longitude)
-  end
-
-  def success_payload(poster)
-    {
-      id: poster.id,
-      status: poster.status,
-      qr_code_url: poster.qr_code_url,
-      redirect_url: user_dashboard_path
-    }
-  end
-
-  def error_payload(poster)
-    {
-      error: poster.errors.full_messages.to_sentence,
-      field_errors: poster.errors.to_hash
-    }
   end
 end

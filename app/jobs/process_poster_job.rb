@@ -5,12 +5,8 @@ class ProcessPosterJob < ApplicationJob
     Rails.logger.info "ProcessPosterJob started for poster ID: #{poster_id}"
     poster = Poster.find(poster_id)
     
-    # Process the poster image if needed
+    # Queue AI analysis job to extract information from the image
     if poster.image.attached?
-      Rails.logger.info "Processing image for poster #{poster.id}"
-      process_image(poster)
-      
-      # Queue AI analysis job to extract information from the image
       Rails.logger.info "Queueing AnalyzePosterImageJob for poster #{poster.id}"
       AnalyzePosterImageJob.perform_later(poster.id)
     else
@@ -28,27 +24,6 @@ class ProcessPosterJob < ApplicationJob
   end
   
   private
-  
-  def process_image(poster)
-    # Ensure the image is properly attached and accessible
-    return unless poster.image.attached?
-    
-    # Extract QR code URL from the image
-    qr_service = QrCodeValidationService.new(poster.image)
-    qr_result = qr_service.call
-    
-    if qr_result[:success]
-      poster.update!(qr_code_url: qr_result[:qr_url])
-      Rails.logger.info "QR code extracted and saved for poster #{poster.id}: #{qr_result[:qr_url]}"
-    else
-      Rails.logger.warn "QR code extraction failed for poster #{poster.id}: #{qr_result[:error]}"
-      # Don't fail the entire job - poster can still be processed without QR URL
-    end
-    
-    Rails.logger.info "Processed image for poster #{poster.id}"
-  end
-
-
   
   def award_poster_ticket(poster)
     # For now, we'll just log that a ticket should be awarded

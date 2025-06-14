@@ -1,64 +1,34 @@
-require 'zbar'
-
 class QrCodeValidationService
-  def initialize(image_file_or_data)
-    @image_file_or_data = image_file_or_data
+  def initialize(uploaded_file)
+    @uploaded_file = uploaded_file
   end
 
   def call
+    temp_file = create_temp_file
+
     begin
-      # Get image data
-      image_data = get_image_data
+      qr_content = `zbarimg -q --nodbus --raw "#{temp_file.path}" 2>/dev/null`.strip
       
-      # Process with ZBar to find QR codes
-      symbols = ZBar::Image.from_blob(image_data).process
+      return { success: false, error: "No QR code detected" } if qr_content.blank?
+      return { success: false, error: "QR code must contain a valid URL" } unless valid_url?(qr_content)
       
-      # Filter for QR codes only
-      qr_symbols = symbols.select { |s| s.symbology == 'QR-Code' }
-      
-      if qr_symbols.empty?
-        return {
-          success: false,
-          qr_url: nil,
-          error: "No QR code detected in the image."
-        }
-      end
-      
-      qr_content = qr_symbols.first.data
-      
-      if valid_url?(qr_content)
-        {
-          success: true,
-          qr_url: qr_content,
-          error: nil
-        }
-      else
-        {
-          success: false,
-          qr_url: nil,
-          error: "QR code does not contain a valid URL. Found: #{qr_content.truncate(50)}"
-        }
-      end
-      
-    rescue => e
-      {
-        success: false,
-        qr_url: nil,
-        error: "Failed to process image: #{e.message}"
-      }
+      { success: true, qr_url: qr_content }
+    ensure
+      temp_file&.unlink
+      @uploaded_file.rewind if @uploaded_file.respond_to?(:rewind)
     end
   end
 
   private
 
-  def get_image_data
-    if @image_file_or_data.is_a?(String)
-      @image_file_or_data
-    else
-      @image_file_or_data.blob.download
-    end
+  def create_temp_file
+    temp_file = Tempfile.new(['qr', '.jpg'])
+    temp_file.binmode
+    temp_file.write(@uploaded_file.read)
+    temp_file.close
+    temp_file
   end
-  
+
   def valid_url?(string)
     uri = URI.parse(string)
     uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)
