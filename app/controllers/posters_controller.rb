@@ -2,7 +2,16 @@ class PostersController < ApplicationController
   before_action :require_login
 
   def index
-    @posters = current_user.posters.order(created_at: :desc)
+    # TODO: Decide what to show on the main posters index page
+    # For now, redirect to mine
+    redirect_to mine_posters_path
+  end
+
+  def mine
+    @posters = current_user.posters.order(
+      Arel.sql("CASE status WHEN 'pending' THEN 1 WHEN 'approved' THEN 2 WHEN 'rejected' THEN 3 END"),
+      created_at: :desc
+    )
   end
 
   def new

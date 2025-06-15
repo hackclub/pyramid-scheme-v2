@@ -3,7 +3,11 @@ require_relative 'admin_constraint'
 Rails.application.routes.draw do
 
   # Poster routes for the new uploader
-  resources :posters, only: [:index, :new, :create, :show]
+  resources :posters, only: [:index, :new, :create, :show] do
+    collection do
+      get :mine
+    end
+  end
   get "home/index"
   get "home/visit_data", to: "home#visit_data"
   
