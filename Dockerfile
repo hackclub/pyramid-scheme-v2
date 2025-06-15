@@ -16,7 +16,7 @@ WORKDIR /rails
 
 # Install base packages
 RUN apt-get update -qq && \
-  apt-get install --no-install-recommends -y curl libjemalloc2 libvips postgresql-client mupdf-tools libzbar0 && \
+  apt-get install --no-install-recommends -y curl libjemalloc2 libvips postgresql-client mupdf-tools libzbar0 zbar-tools && \
   find /usr/lib -name "libzbar.so.0" -exec sh -c 'ln -sf "$1" "$(dirname "$1")/libzbar.so"' _ {} \; && \
   rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
