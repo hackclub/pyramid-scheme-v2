@@ -6,7 +6,7 @@ class ApplicationController < ActionController::Base
   
   before_action :handle_referring_domain
   before_action :require_login_for_authenticated_routes
-  before_action :set_time_zone
+  before_action :set_time_zone, if: :logged_in?
   
   # Session management helpers
   def current_user
