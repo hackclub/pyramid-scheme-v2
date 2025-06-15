@@ -7,7 +7,7 @@ export default class extends Controller {
     console.log("Print poster controller connected")
   }
 
-  print(event) {
+  async print(event) {
     event.preventDefault()
     
     const button = event.target
@@ -27,62 +27,103 @@ export default class extends Controller {
       button.disabled = false
     }
     
-    // Create a hidden iframe to load the PDF
-    const iframe = document.createElement('iframe')
-    iframe.style.position = 'absolute'
-    iframe.style.left = '-9999px'
-    iframe.style.top = '-9999px'
-    iframe.style.width = '1px'
-    iframe.style.height = '1px'
-    iframe.src = url
+    let iframe = null
+    let blobUrl = null
     
-    iframe.onload = () => {
-      // Wait for the PDF to fully load
-      setTimeout(() => {
-        try {
-          iframe.contentWindow.focus()
-          iframe.contentWindow.print()
-          
-          // Wait a moment for print dialog to appear before restoring button
-          setTimeout(() => {
-            restoreButton()
-          }, 500)
-          
-          // Listen for when the print dialog closes
-          const checkPrintDialog = () => {
-            // Remove iframe after a longer delay to ensure print dialog stays open
+    try {
+      // Fetch PDF as blob to avoid cross-origin issues
+      console.log('Fetching PDF...')
+      const response = await fetch(url)
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+      }
+      
+      const blob = await response.blob()
+      
+      // Verify it's actually a PDF
+      if (!blob.type.includes('pdf')) {
+        throw new Error('Response is not a PDF')
+      }
+      
+      console.log('PDF fetched successfully, creating blob URL...')
+      blobUrl = URL.createObjectURL(blob)
+      
+      // Create hidden iframe with blob URL (same origin, no restrictions)
+      iframe = document.createElement('iframe')
+      iframe.style.position = 'absolute'
+      iframe.style.left = '-9999px'
+      iframe.style.top = '-9999px'
+      iframe.style.width = '1px'
+      iframe.style.height = '1px'
+      
+      // Set up load handler before setting src
+      iframe.onload = () => {
+        console.log('PDF loaded in iframe, triggering print...')
+        
+        // Wait a moment for PDF to fully render
+        setTimeout(() => {
+          try {
+            iframe.contentWindow.focus()
+            iframe.contentWindow.print()
+            
+            console.log('Print dialog triggered')
+            
+            // Restore button state after print dialog appears
             setTimeout(() => {
-              if (document.body.contains(iframe)) {
+              restoreButton()
+            }, 500)
+            
+            // Clean up after reasonable time
+            setTimeout(() => {
+              if (iframe && document.body.contains(iframe)) {
                 document.body.removeChild(iframe)
               }
-            }, 30000) // 30 seconds should be plenty of time for user to print
+              if (blobUrl) {
+                URL.revokeObjectURL(blobUrl)
+              }
+            }, 30000) // 30 seconds for user to complete printing
+            
+          } catch (printError) {
+            console.error('Print error:', printError)
+            // Fallback: open blob URL in new window
+            window.open(blobUrl, '_blank')
+            restoreButton()
           }
-          
-          // For Chrome, we need to wait longer before cleanup
-          setTimeout(checkPrintDialog, 1000)
-          
-        } catch (error) {
-          console.error('Print error:', error)
-          // Fallback: open in new window if iframe print fails
-          window.open(url, '_blank')
-          restoreButton()
-          if (document.body.contains(iframe)) {
-            document.body.removeChild(iframe)
-          }
-        }
-      }, 1000) // Increased wait time for PDF loading
-    }
-    
-    iframe.onerror = () => {
-      console.error('Failed to load PDF in iframe')
-      // Fallback: open in new window
-      window.open(url, '_blank')
-      restoreButton()
-      if (document.body.contains(iframe)) {
+        }, 500) // Give PDF time to render
+      }
+      
+      iframe.onerror = () => {
+        console.error('Failed to load PDF blob in iframe')
+        // Fallback: open blob URL in new window
+        window.open(blobUrl, '_blank')
+        restoreButton()
+      }
+      
+      // Add iframe to DOM and load blob URL
+      document.body.appendChild(iframe)
+      iframe.src = blobUrl
+      
+    } catch (error) {
+      console.error('Failed to fetch PDF:', error)
+      
+      // Clean up any created resources
+      if (iframe && document.body.contains(iframe)) {
         document.body.removeChild(iframe)
       }
+      if (blobUrl) {
+        URL.revokeObjectURL(blobUrl)
+      }
+      
+      // Fallback: open original URL in new window
+      window.open(url, '_blank')
+      restoreButton()
+      
+      // Show user-friendly error
+      button.value = "Print Failed - Opened in New Tab"
+      setTimeout(() => {
+        restoreButton()
+      }, 3000)
     }
-    
-    document.body.appendChild(iframe)
   }
 }
