@@ -12,6 +12,15 @@ class DashboardController < ApplicationController
     @campaigns_with_activity = current_user.campaigns_with_activity.includes(:poster_templates)
     @campaign_stats = calculate_campaign_stats
     
+    # Referred sign-ups data
+    @referred_sign_ups = current_user.referred_sign_ups
+                                    .includes(:campaign)
+                                    .order(created_at: :desc)
+                                    .limit(10)
+    @total_referred_signups = current_user.referred_sign_ups.count
+    @qualified_signups = current_user.referred_sign_ups.with_qualified_signups.count
+    @new_signups = current_user.referred_sign_ups.with_new_signups.count
+    
     @all_prizes = Rails.cache.fetch("active_prizes_display", expires_in: 1.hour) do
       Prize.active.ordered_by_cost.includes(image_attachment: :blob).to_a
     end

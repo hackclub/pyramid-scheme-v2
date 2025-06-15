@@ -69,6 +69,33 @@ development:
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
+  warehouse:
+    <% if ENV["WAREHOUSE_DB_URL"] %>
+    url: <%= ENV["WAREHOUSE_DB_URL"] %>
+    <% else %>
+    adapter: postgresql
+    encoding: unicode
+    pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+    database: warehouse_development
+    host: localhost
+    username: postgres
+    password: password
+    <% end %>
+  warehouse:
+    <% if ENV["WAREHOUSE_DB_URL"] %>
+    url: <%= ENV["WAREHOUSE_DB_URL"] %>
+    <% else %>
+    adapter: postgresql
+    encoding: unicode
+    pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+    database: warehouse_development
+    host: localhost
+    username: postgres
+    password: password
+    <% end %>
+    database_tasks: false
+    schema_search_path: loops,public
+
 test:
   <<: *default
   database: pyramid_scheme_v2_test
@@ -116,3 +143,18 @@ production:
     <<: *primary_production
     database: app_production_cable
     migrations_paths: db/cable_migrate
+  warehouse:
+    <% if ENV["WAREHOUSE_DB_URL"] %>
+    url: <%= ENV["WAREHOUSE_DB_URL"] %>
+    <% else %>
+    adapter: postgresql
+    encoding: unicode
+    pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+    database: warehouse_production
+    host: localhost
+    username: postgres
+    password: <%= ENV["WAREHOUSE_DATABASE_PASSWORD"] %>
+    <% end %>
+    database_tasks: false
+    schema_search_path: loops,public
+

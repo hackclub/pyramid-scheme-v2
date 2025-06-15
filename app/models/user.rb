@@ -4,6 +4,7 @@ class User < ApplicationRecord
   has_many :visits, foreign_key: :referral_code, primary_key: :referral_code, dependent: :destroy
   has_many :posters, dependent: :destroy
   has_many :ticket_transactions, dependent: :destroy
+  has_many :referred_sign_ups, foreign_key: :referrer_id, dependent: :destroy
   
   validates :github_id, presence: true, uniqueness: true
   validates :username, presence: true, uniqueness: true

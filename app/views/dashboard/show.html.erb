@@ -129,6 +129,97 @@
   </div>
 </div>
 
+<!-- Referred Sign-ups Overview -->
+<div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-emerald-500 mb-8">
+  <div class="flex items-center mb-6">
+    <div class="bg-emerald-100 p-3 rounded-full mr-4">
+      <span class="text-2xl">👥</span>
+    </div>
+    <div>
+      <h3 class="text-xl font-semibold text-gray-900">Referred Sign-ups</h3>
+      <p class="text-gray-600">People you've referred to campaigns</p>
+    </div>
+  </div>
+  
+  <!-- Summary Stats -->
+  <div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="bg-emerald-50 rounded-lg p-4 text-center">
+      <div class="text-2xl font-bold text-emerald-600"><%= @total_referred_signups %></div>
+      <div class="text-sm text-gray-600">Total Referrals</div>
+    </div>
+    <div class="bg-green-50 rounded-lg p-4 text-center">
+      <div class="text-2xl font-bold text-green-600"><%= @qualified_signups %></div>
+      <div class="text-sm text-gray-600">Qualified</div>
+    </div>
+    <div class="bg-blue-50 rounded-lg p-4 text-center">
+      <div class="text-2xl font-bold text-blue-600"><%= @new_signups %></div>
+      <div class="text-sm text-gray-600">New Sign-ups</div>
+    </div>
+  </div>
+  
+  <!-- Recent Sign-ups List -->
+  <% if @referred_sign_ups.any? %>
+    <div class="space-y-3">
+      <h4 class="font-medium text-gray-900 mb-4">Recent Sign-ups</h4>
+      <% @referred_sign_ups.each do |signup| %>
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+              <div class="bg-emerald-100 text-emerald-600 p-2 rounded-full">
+                <span class="text-sm">📧</span>
+              </div>
+              <div>
+                <div class="font-medium text-gray-900"><%= signup.email_for_display %></div>
+                <div class="text-sm text-gray-600">
+                  🎯 Campaign: <span class="font-medium text-purple-600"><%= signup.campaign.name %></span>
+                  <% if signup.signup_detected_at %>
+                    <br>📅 Signed up: <%= signup.signup_detected_at.strftime("%m/%d/%y at %I:%M%p") %>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+            <div class="text-right">
+              <% if signup.qualified_signup? %>
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                  ✅ Qualified
+                </span>
+                <% if signup.qualified_detected_at %>
+                  <div class="text-xs text-gray-500 mt-1">
+                    <%= signup.qualified_detected_at.strftime("%m/%d/%y") %>
+                  </div>
+                <% end %>
+              <% elsif signup.new_signup? %>
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                  📝 New Sign-up
+                </span>
+              <% else %>
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                  ⏳ Pending
+                </span>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+      
+      <% if @total_referred_signups > 10 %>
+        <div class="text-center mt-4">
+          <%= link_to admin_referred_signups_path, 
+                      class: "text-sm text-emerald-600 hover:text-emerald-700 font-medium" do %>
+            View all <%= @total_referred_signups %> referred sign-ups →
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="text-center py-8">
+      <div class="text-4xl mb-4">🌱</div>
+      <p class="text-gray-500 mb-2">No referred sign-ups yet</p>
+      <p class="text-sm text-gray-400">Share your referral link to start tracking sign-ups!</p>
+    </div>
+  <% end %>
+</div>
+
 <!-- Referral Performance This Week -->
 <div class="grid lg:grid-cols-2 gap-8 mb-8">
   <!-- This Week's Progress -->
