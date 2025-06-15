@@ -19,11 +19,12 @@ class HomeController < ApplicationController
                             .order(created_at: :desc)
                             .limit(6)
     
-    # Real stats for homepage
-    @stats = Rails.cache.fetch("homepage_stats", expires_in: 5.minutes) do
+    # Real stats for homepage (cache per timezone)
+    cache_key = "homepage_stats_#{Time.zone.name.parameterize}"
+    @stats = Rails.cache.fetch(cache_key, expires_in: 5.minutes) do
       {
-        posters_today: Poster.where(created_at: Time.current.in_time_zone("America/New_York").to_date.all_day).count,
-        visits_this_week: Visit.where(created_at: 1.week.ago..Time.current).count,
+        posters_today: Poster.where(created_at: Time.zone.today.all_day).count,
+        visits_this_week: Visit.where(created_at: 1.week.ago..Time.zone.now).count,
         total_visits: Visit.count,
         total_users: User.count,
         total_posters: Poster.approved.count,
