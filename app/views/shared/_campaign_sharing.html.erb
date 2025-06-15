@@ -21,7 +21,7 @@
           { bg: 'purple', border: 'purple-200', text: 'purple', badge: 'purple-200', badge_text: 'purple-800' },
           { bg: 'blue', border: 'blue-200', text: 'blue', badge: 'blue-200', badge_text: 'blue-800' }
         ]
-        colors = color_options[campaign.id % color_options.length]
+        colors = color_options[index % color_options.length]
       %>
       
       <div class="<%= 'mb-6' if index < campaigns.count - 1 %>">
