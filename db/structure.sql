@@ -186,11 +186,11 @@ SET default_table_access_method = heap;
 --
 
 CREATE TABLE public.active_storage_attachments (
-    id bigint NOT NULL,
+    id character varying NOT NULL,
     name character varying NOT NULL,
     record_type character varying NOT NULL,
-    record_id bigint NOT NULL,
-    blob_id bigint NOT NULL,
+    record_id character varying NOT NULL,
+    blob_id character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL
 );
 
@@ -219,7 +219,7 @@ ALTER SEQUENCE public.active_storage_attachments_id_seq OWNED BY public.active_s
 --
 
 CREATE TABLE public.active_storage_blobs (
-    id bigint NOT NULL,
+    id character varying NOT NULL,
     key character varying NOT NULL,
     filename character varying NOT NULL,
     content_type character varying,
@@ -255,8 +255,8 @@ ALTER SEQUENCE public.active_storage_blobs_id_seq OWNED BY public.active_storage
 --
 
 CREATE TABLE public.active_storage_variant_records (
-    id bigint NOT NULL,
-    blob_id bigint NOT NULL,
+    id character varying NOT NULL,
+    blob_id character varying NOT NULL,
     variation_digest character varying NOT NULL
 );
 
@@ -1621,6 +1621,7 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250615145813'),
 ('20250615144349'),
 ('20250615143719'),
 ('20250615143626'),
