@@ -105,6 +105,8 @@ export default class extends Controller {
   }
 
   displayScans(scans) {
+    const markers = []
+    
     scans.forEach(scan => {
       if (scan.latitude && scan.longitude) {
         // Create custom icon for better visibility on dark map
@@ -116,6 +118,7 @@ export default class extends Controller {
         })
         
         const marker = L.marker([scan.latitude, scan.longitude], { icon: customIcon }).addTo(this.map)
+        markers.push(marker)
         
         // Check if this is a user dashboard map or general map
         const isUserDashboard = this.element.id === 'user-scan-map'
@@ -147,11 +150,9 @@ export default class extends Controller {
     })
 
     // Fit map to show all markers if there are any
-    if (scans.some(scan => scan.latitude && scan.longitude)) {
-      const group = new L.featureGroup(Object.values(this.map._layers))
-      if (Object.keys(this.map._layers).length > 1) { // More than just the tile layer
-        this.map.fitBounds(group.getBounds().pad(0.1))
-      }
+    if (markers.length > 0) {
+      const group = new L.featureGroup(markers)
+      this.map.fitBounds(group.getBounds().pad(0.1))
     }
   }
 
