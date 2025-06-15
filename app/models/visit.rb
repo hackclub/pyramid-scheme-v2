@@ -23,8 +23,6 @@ class Visit < ApplicationRecord
   scope :not_geocoded, -> { where(geocoded_at: nil) }
   scope :by_country, ->(code) { where(country_code: code) }
   
-  before_create :generate_short_id
-  
   def device_info
     return "Unknown device" if user_agent.blank?
     
@@ -68,19 +66,4 @@ class Visit < ApplicationRecord
     parts.any? ? parts.join(', ') : "Unknown location"
   end
   
-  private
-  
-  def generate_short_id
-    return if id.present?
-    
-    # Generate 12-character base62 string
-    chars = ('a'..'z').to_a + ('A'..'Z').to_a + ('0'..'9').to_a
-    
-    loop do
-      self.id = 12.times.map { chars.sample }.join
-      break unless Visit.exists?(id: self.id)
-    end
-  end
-  
-
 end

@@ -52,6 +52,20 @@ COMMENT ON EXTENSION fuzzystrmatch IS 'determine similarities and distance betwe
 
 
 --
+-- Name: pgcrypto; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION pgcrypto; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON EXTENSION pgcrypto IS 'cryptographic functions';
+
+
+--
 -- Name: postgis; Type: EXTENSION; Schema: -; Owner: -
 --
 
@@ -91,6 +105,76 @@ CREATE EXTENSION IF NOT EXISTS postgis_topology WITH SCHEMA topology;
 --
 
 COMMENT ON EXTENSION postgis_topology IS 'PostGIS topology spatial types and functions';
+
+
+--
+-- Name: nanoid_optimized_short(integer, text, integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.nanoid_optimized_short(size integer, alphabet text, mask integer, step integer) RETURNS text
+    LANGUAGE plpgsql PARALLEL SAFE
+    AS $$
+DECLARE
+    idBuilder      text := '';
+    counter        int  := 0;
+    bytes          bytea;
+    alphabetIndex  int;
+    alphabetArray  text[];
+    alphabetLength int;
+BEGIN
+    alphabetArray := regexp_split_to_array(alphabet, '');
+    alphabetLength := array_length(alphabetArray, 1);
+
+    LOOP
+        bytes := gen_random_bytes(step);
+        FOR counter IN 0..step - 1
+            LOOP
+                alphabetIndex := (get_byte(bytes, counter) & mask) + 1;
+                IF alphabetIndex <= alphabetLength THEN
+                    idBuilder := idBuilder || alphabetArray[alphabetIndex];
+                    IF length(idBuilder) = size THEN
+                        RETURN idBuilder;
+                    END IF;
+                END IF;
+            END LOOP;
+    END LOOP;
+END
+$$;
+
+
+--
+-- Name: nanoid_short(integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.nanoid_short(size integer DEFAULT 8, alphabet text DEFAULT '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'::text) RETURNS text
+    LANGUAGE plpgsql PARALLEL SAFE
+    AS $$
+DECLARE
+    alphabetArray  text[];
+    alphabetLength int;
+    mask           int;
+    step           int;
+BEGIN
+    IF size IS NULL OR size < 1 THEN
+        RAISE EXCEPTION 'The size must be defined and greater than 0!';
+    END IF;
+
+    IF alphabet IS NULL OR length(alphabet) = 0 OR length(alphabet) > 255 THEN
+        RAISE EXCEPTION 'The alphabet can''t be undefined, zero or bigger than 255 symbols!';
+    END IF;
+
+    alphabetArray := regexp_split_to_array(alphabet, '');
+    alphabetLength := array_length(alphabetArray, 1);
+    mask := (2 << cast(floor(log(alphabetLength - 1) / log(2)) as int)) - 1;
+    step := cast(ceil(1.6 * mask * size / alphabetLength) AS int);
+
+    IF step > 1024 THEN
+        step := 1024;
+    END IF;
+
+    RETURN nanoid_optimized_short(size, alphabet, mask, step);
+END
+$$;
 
 
 SET default_tablespace = '';
@@ -213,7 +297,7 @@ CREATE TABLE public.ar_internal_metadata (
 --
 
 CREATE TABLE public.campaigns (
-    id bigint NOT NULL,
+    id character(8) DEFAULT public.nanoid_short() NOT NULL,
     name character varying NOT NULL,
     slug character varying NOT NULL,
     redirect_url character varying NOT NULL,
@@ -228,31 +312,12 @@ CREATE TABLE public.campaigns (
 
 
 --
--- Name: campaigns_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.campaigns_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: campaigns_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.campaigns_id_seq OWNED BY public.campaigns.id;
-
-
---
 -- Name: poster_templates; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.poster_templates (
-    id bigint NOT NULL,
-    campaign_id bigint NOT NULL,
+    id character(8) DEFAULT public.nanoid_short() NOT NULL,
+    campaign_id character(8) NOT NULL,
     active boolean DEFAULT true,
     qr_x integer NOT NULL,
     qr_y integer NOT NULL,
@@ -263,31 +328,12 @@ CREATE TABLE public.poster_templates (
 
 
 --
--- Name: poster_templates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.poster_templates_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: poster_templates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.poster_templates_id_seq OWNED BY public.poster_templates.id;
-
-
---
 -- Name: posters; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.posters (
-    id bigint NOT NULL,
-    user_id bigint NOT NULL,
+    id character(8) DEFAULT public.nanoid_short() NOT NULL,
+    user_id character(8) NOT NULL,
     latitude numeric(10,6),
     longitude numeric(10,6),
     location_description text,
@@ -306,29 +352,10 @@ CREATE TABLE public.posters (
     country character varying,
     location public.geometry(Point,4326),
     qr_id character varying,
-    campaign_id bigint,
-    poster_template_id bigint,
+    campaign_id character(8),
+    poster_template_id character(8),
     qr_code_url character varying
 );
-
-
---
--- Name: posters_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.posters_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: posters_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.posters_id_seq OWNED BY public.posters.id;
 
 
 --
@@ -336,7 +363,7 @@ ALTER SEQUENCE public.posters_id_seq OWNED BY public.posters.id;
 --
 
 CREATE TABLE public.prizes (
-    id bigint NOT NULL,
+    id character(8) DEFAULT public.nanoid_short() NOT NULL,
     name character varying NOT NULL,
     description text,
     cost integer NOT NULL,
@@ -346,28 +373,9 @@ CREATE TABLE public.prizes (
     "position" integer NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    campaign_id bigint,
+    campaign_id character(8),
     campaign_exclusive boolean DEFAULT false
 );
-
-
---
--- Name: prizes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.prizes_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: prizes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.prizes_id_seq OWNED BY public.prizes.id;
 
 
 --
@@ -753,37 +761,18 @@ ALTER SEQUENCE public.solid_queue_semaphores_id_seq OWNED BY public.solid_queue_
 --
 
 CREATE TABLE public.ticket_transactions (
-    id bigint NOT NULL,
-    user_id bigint NOT NULL,
+    id character(8) DEFAULT public.nanoid_short() NOT NULL,
+    user_id character(8) NOT NULL,
     amount numeric,
     description text,
     status character varying,
     transaction_type character varying,
-    approved_by_id bigint,
+    approved_by_id character(8),
     approved_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    campaign_id bigint
+    campaign_id character(8)
 );
-
-
---
--- Name: ticket_transactions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.ticket_transactions_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: ticket_transactions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.ticket_transactions_id_seq OWNED BY public.ticket_transactions.id;
 
 
 --
@@ -791,7 +780,7 @@ ALTER SEQUENCE public.ticket_transactions_id_seq OWNED BY public.ticket_transact
 --
 
 CREATE TABLE public.users (
-    id bigint NOT NULL,
+    id character(8) DEFAULT public.nanoid_short() NOT NULL,
     github_id integer NOT NULL,
     username character varying NOT NULL,
     name character varying,
@@ -808,30 +797,11 @@ CREATE TABLE public.users (
 
 
 --
--- Name: users_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.users_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
-
-
---
 -- Name: visits; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.visits (
-    id character varying(12) NOT NULL,
+    id character(8) DEFAULT public.nanoid_short() NOT NULL,
     referral_code character varying NOT NULL,
     ip_address inet NOT NULL,
     user_agent text,
@@ -850,7 +820,7 @@ CREATE TABLE public.visits (
     source character varying DEFAULT 'link'::character varying NOT NULL,
     referring_url text,
     qr_id character varying,
-    campaign_id bigint
+    campaign_id character(8)
 );
 
 
@@ -873,34 +843,6 @@ ALTER TABLE ONLY public.active_storage_blobs ALTER COLUMN id SET DEFAULT nextval
 --
 
 ALTER TABLE ONLY public.active_storage_variant_records ALTER COLUMN id SET DEFAULT nextval('public.active_storage_variant_records_id_seq'::regclass);
-
-
---
--- Name: campaigns id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.campaigns ALTER COLUMN id SET DEFAULT nextval('public.campaigns_id_seq'::regclass);
-
-
---
--- Name: poster_templates id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.poster_templates ALTER COLUMN id SET DEFAULT nextval('public.poster_templates_id_seq'::regclass);
-
-
---
--- Name: posters id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.posters ALTER COLUMN id SET DEFAULT nextval('public.posters_id_seq'::regclass);
-
-
---
--- Name: prizes id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.prizes ALTER COLUMN id SET DEFAULT nextval('public.prizes_id_seq'::regclass);
 
 
 --
@@ -981,20 +923,6 @@ ALTER TABLE ONLY public.solid_queue_semaphores ALTER COLUMN id SET DEFAULT nextv
 
 
 --
--- Name: ticket_transactions id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.ticket_transactions ALTER COLUMN id SET DEFAULT nextval('public.ticket_transactions_id_seq'::regclass);
-
-
---
--- Name: users id; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
-
-
---
 -- Name: active_storage_attachments active_storage_attachments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1027,43 +955,35 @@ ALTER TABLE ONLY public.ar_internal_metadata
 
 
 --
--- Name: campaigns campaigns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: campaigns campaigns_new_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.campaigns
-    ADD CONSTRAINT campaigns_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT campaigns_new_pkey PRIMARY KEY (id);
 
 
 --
--- Name: visits new_scans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.visits
-    ADD CONSTRAINT new_scans_pkey PRIMARY KEY (id);
-
-
---
--- Name: poster_templates poster_templates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: poster_templates poster_templates_new_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.poster_templates
-    ADD CONSTRAINT poster_templates_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT poster_templates_new_pkey PRIMARY KEY (id);
 
 
 --
--- Name: posters posters_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: posters posters_new_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.posters
-    ADD CONSTRAINT posters_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT posters_new_pkey PRIMARY KEY (id);
 
 
 --
--- Name: prizes prizes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: prizes prizes_new_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.prizes
-    ADD CONSTRAINT prizes_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT prizes_new_pkey PRIMARY KEY (id);
 
 
 --
@@ -1163,19 +1083,48 @@ ALTER TABLE ONLY public.solid_queue_semaphores
 
 
 --
--- Name: ticket_transactions ticket_transactions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: ticket_transactions ticket_transactions_new_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.ticket_transactions
-    ADD CONSTRAINT ticket_transactions_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT ticket_transactions_new_pkey PRIMARY KEY (id);
 
 
 --
--- Name: users users_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: users users_new_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
-    ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+    ADD CONSTRAINT users_new_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: visits visits_new_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.visits
+    ADD CONSTRAINT visits_new_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: campaigns_new_active_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX campaigns_new_active_idx ON public.campaigns USING btree (active);
+
+
+--
+-- Name: campaigns_new_referring_domain_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX campaigns_new_referring_domain_idx ON public.campaigns USING btree (referring_domain);
+
+
+--
+-- Name: campaigns_new_slug_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX campaigns_new_slug_idx ON public.campaigns USING btree (slug);
 
 
 --
@@ -1204,104 +1153,6 @@ CREATE UNIQUE INDEX index_active_storage_blobs_on_key ON public.active_storage_b
 --
 
 CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.active_storage_variant_records USING btree (blob_id, variation_digest);
-
-
---
--- Name: index_campaigns_on_active; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_campaigns_on_active ON public.campaigns USING btree (active);
-
-
---
--- Name: index_campaigns_on_referring_domain; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_campaigns_on_referring_domain ON public.campaigns USING btree (referring_domain);
-
-
---
--- Name: index_campaigns_on_slug; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_campaigns_on_slug ON public.campaigns USING btree (slug);
-
-
---
--- Name: index_poster_templates_on_campaign_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_poster_templates_on_campaign_id ON public.poster_templates USING btree (campaign_id);
-
-
---
--- Name: index_poster_templates_on_campaign_id_and_active; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_poster_templates_on_campaign_id_and_active ON public.poster_templates USING btree (campaign_id, active);
-
-
---
--- Name: index_posters_on_campaign_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_posters_on_campaign_id ON public.posters USING btree (campaign_id);
-
-
---
--- Name: index_posters_on_location; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_posters_on_location ON public.posters USING gist (location);
-
-
---
--- Name: index_posters_on_poster_template_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_posters_on_poster_template_id ON public.posters USING btree (poster_template_id);
-
-
---
--- Name: index_posters_on_qr_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_posters_on_qr_id ON public.posters USING btree (qr_id);
-
-
---
--- Name: index_posters_on_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_posters_on_user_id ON public.posters USING btree (user_id);
-
-
---
--- Name: index_prizes_on_active; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_prizes_on_active ON public.prizes USING btree (active);
-
-
---
--- Name: index_prizes_on_campaign_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_prizes_on_campaign_id ON public.prizes USING btree (campaign_id);
-
-
---
--- Name: index_prizes_on_cost; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_prizes_on_cost ON public.prizes USING btree (cost);
-
-
---
--- Name: index_prizes_on_position; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_prizes_on_position ON public.prizes USING btree ("position");
 
 
 --
@@ -1494,108 +1345,185 @@ CREATE INDEX index_solid_queue_semaphores_on_key_and_value ON public.solid_queue
 
 
 --
--- Name: index_ticket_transactions_on_approved_by_id; Type: INDEX; Schema: public; Owner: -
+-- Name: poster_templates_new_campaign_id_active_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_ticket_transactions_on_approved_by_id ON public.ticket_transactions USING btree (approved_by_id);
-
-
---
--- Name: index_ticket_transactions_on_campaign_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_ticket_transactions_on_campaign_id ON public.ticket_transactions USING btree (campaign_id);
+CREATE INDEX poster_templates_new_campaign_id_active_idx ON public.poster_templates USING btree (campaign_id, active);
 
 
 --
--- Name: index_ticket_transactions_on_user_id; Type: INDEX; Schema: public; Owner: -
+-- Name: poster_templates_new_campaign_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_ticket_transactions_on_user_id ON public.ticket_transactions USING btree (user_id);
-
-
---
--- Name: index_users_on_github_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_users_on_github_id ON public.users USING btree (github_id);
+CREATE INDEX poster_templates_new_campaign_id_idx ON public.poster_templates USING btree (campaign_id);
 
 
 --
--- Name: index_users_on_referral_code; Type: INDEX; Schema: public; Owner: -
+-- Name: posters_new_campaign_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_users_on_referral_code ON public.users USING btree (referral_code);
-
-
---
--- Name: index_users_on_username; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_users_on_username ON public.users USING btree (username);
+CREATE INDEX posters_new_campaign_id_idx ON public.posters USING btree (campaign_id);
 
 
 --
--- Name: index_visits_on_campaign_id; Type: INDEX; Schema: public; Owner: -
+-- Name: posters_new_location_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_visits_on_campaign_id ON public.visits USING btree (campaign_id);
-
-
---
--- Name: index_visits_on_country_code; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_visits_on_country_code ON public.visits USING btree (country_code);
+CREATE INDEX posters_new_location_idx ON public.posters USING gist (location);
 
 
 --
--- Name: index_visits_on_created_at; Type: INDEX; Schema: public; Owner: -
+-- Name: posters_new_poster_template_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_visits_on_created_at ON public.visits USING btree (created_at);
-
-
---
--- Name: index_visits_on_geocoded_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_visits_on_geocoded_at ON public.visits USING btree (geocoded_at);
+CREATE INDEX posters_new_poster_template_id_idx ON public.posters USING btree (poster_template_id);
 
 
 --
--- Name: index_visits_on_id; Type: INDEX; Schema: public; Owner: -
+-- Name: posters_new_qr_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_visits_on_id ON public.visits USING btree (id);
-
-
---
--- Name: index_visits_on_ip_address_and_user_agent; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_visits_on_ip_address_and_user_agent ON public.visits USING btree (ip_address, user_agent);
+CREATE UNIQUE INDEX posters_new_qr_id_idx ON public.posters USING btree (qr_id);
 
 
 --
--- Name: index_visits_on_qr_id; Type: INDEX; Schema: public; Owner: -
+-- Name: posters_new_user_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_visits_on_qr_id ON public.visits USING btree (qr_id);
-
-
---
--- Name: index_visits_on_referral_code; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX index_visits_on_referral_code ON public.visits USING btree (referral_code);
+CREATE INDEX posters_new_user_id_idx ON public.posters USING btree (user_id);
 
 
 --
--- Name: index_visits_on_source; Type: INDEX; Schema: public; Owner: -
+-- Name: prizes_new_active_idx; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX index_visits_on_source ON public.visits USING btree (source);
+CREATE INDEX prizes_new_active_idx ON public.prizes USING btree (active);
+
+
+--
+-- Name: prizes_new_campaign_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX prizes_new_campaign_id_idx ON public.prizes USING btree (campaign_id);
+
+
+--
+-- Name: prizes_new_cost_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX prizes_new_cost_idx ON public.prizes USING btree (cost);
+
+
+--
+-- Name: prizes_new_position_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX prizes_new_position_idx ON public.prizes USING btree ("position");
+
+
+--
+-- Name: ticket_transactions_new_approved_by_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ticket_transactions_new_approved_by_id_idx ON public.ticket_transactions USING btree (approved_by_id);
+
+
+--
+-- Name: ticket_transactions_new_campaign_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ticket_transactions_new_campaign_id_idx ON public.ticket_transactions USING btree (campaign_id);
+
+
+--
+-- Name: ticket_transactions_new_user_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ticket_transactions_new_user_id_idx ON public.ticket_transactions USING btree (user_id);
+
+
+--
+-- Name: users_new_github_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX users_new_github_id_idx ON public.users USING btree (github_id);
+
+
+--
+-- Name: users_new_referral_code_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX users_new_referral_code_idx ON public.users USING btree (referral_code);
+
+
+--
+-- Name: users_new_username_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX users_new_username_idx ON public.users USING btree (username);
+
+
+--
+-- Name: visits_new_campaign_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX visits_new_campaign_id_idx ON public.visits USING btree (campaign_id);
+
+
+--
+-- Name: visits_new_country_code_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX visits_new_country_code_idx ON public.visits USING btree (country_code);
+
+
+--
+-- Name: visits_new_created_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX visits_new_created_at_idx ON public.visits USING btree (created_at);
+
+
+--
+-- Name: visits_new_geocoded_at_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX visits_new_geocoded_at_idx ON public.visits USING btree (geocoded_at);
+
+
+--
+-- Name: visits_new_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX visits_new_id_idx ON public.visits USING btree (id);
+
+
+--
+-- Name: visits_new_ip_address_user_agent_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX visits_new_ip_address_user_agent_idx ON public.visits USING btree (ip_address, user_agent);
+
+
+--
+-- Name: visits_new_qr_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX visits_new_qr_id_idx ON public.visits USING btree (qr_id);
+
+
+--
+-- Name: visits_new_referral_code_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX visits_new_referral_code_idx ON public.visits USING btree (referral_code);
+
+
+--
+-- Name: visits_new_source_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX visits_new_source_idx ON public.visits USING btree (source);
 
 
 --
@@ -1607,51 +1535,11 @@ ALTER TABLE ONLY public.posters
 
 
 --
--- Name: solid_queue_recurring_executions fk_rails_318a5533ed; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.solid_queue_recurring_executions
-    ADD CONSTRAINT fk_rails_318a5533ed FOREIGN KEY (job_id) REFERENCES public.solid_queue_jobs(id) ON DELETE CASCADE;
-
-
---
--- Name: solid_queue_failed_executions fk_rails_39bbc7a631; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.solid_queue_failed_executions
-    ADD CONSTRAINT fk_rails_39bbc7a631 FOREIGN KEY (job_id) REFERENCES public.solid_queue_jobs(id) ON DELETE CASCADE;
-
-
---
--- Name: solid_queue_blocked_executions fk_rails_4cd34e2228; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.solid_queue_blocked_executions
-    ADD CONSTRAINT fk_rails_4cd34e2228 FOREIGN KEY (job_id) REFERENCES public.solid_queue_jobs(id) ON DELETE CASCADE;
-
-
---
 -- Name: poster_templates fk_rails_7ec00cdd8c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.poster_templates
     ADD CONSTRAINT fk_rails_7ec00cdd8c FOREIGN KEY (campaign_id) REFERENCES public.campaigns(id);
-
-
---
--- Name: solid_queue_ready_executions fk_rails_81fcbd66af; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.solid_queue_ready_executions
-    ADD CONSTRAINT fk_rails_81fcbd66af FOREIGN KEY (job_id) REFERENCES public.solid_queue_jobs(id) ON DELETE CASCADE;
-
-
---
--- Name: visits fk_rails_8411cbd510; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.visits
-    ADD CONSTRAINT fk_rails_8411cbd510 FOREIGN KEY (qr_id) REFERENCES public.posters(qr_id);
 
 
 --
@@ -1668,14 +1556,6 @@ ALTER TABLE ONLY public.active_storage_variant_records
 
 ALTER TABLE ONLY public.ticket_transactions
     ADD CONSTRAINT fk_rails_9a3843a6de FOREIGN KEY (user_id) REFERENCES public.users(id);
-
-
---
--- Name: solid_queue_claimed_executions fk_rails_9cfe4d4944; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.solid_queue_claimed_executions
-    ADD CONSTRAINT fk_rails_9cfe4d4944 FOREIGN KEY (job_id) REFERENCES public.solid_queue_jobs(id) ON DELETE CASCADE;
 
 
 --
@@ -1711,14 +1591,6 @@ ALTER TABLE ONLY public.active_storage_attachments
 
 
 --
--- Name: solid_queue_scheduled_executions fk_rails_c4316f352d; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.solid_queue_scheduled_executions
-    ADD CONSTRAINT fk_rails_c4316f352d FOREIGN KEY (job_id) REFERENCES public.solid_queue_jobs(id) ON DELETE CASCADE;
-
-
---
 -- Name: ticket_transactions fk_rails_d29661ac54; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1749,6 +1621,9 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250615144349'),
+('20250615143719'),
+('20250615143626'),
 ('20250614234508'),
 ('20250614230720'),
 ('20250614223503'),
