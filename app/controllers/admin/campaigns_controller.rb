@@ -8,6 +8,7 @@ class Admin::CampaignsController < ApplicationController
   
   def new
     @campaign = Campaign.new
+    @available_field_names = LoopsAudience.available_field_names
   end
   
   def create
@@ -16,17 +17,20 @@ class Admin::CampaignsController < ApplicationController
     if @campaign.save
       redirect_to admin_campaigns_path, notice: 'Campaign created successfully!'
     else
+      @available_field_names = LoopsAudience.available_field_names
       render :new, status: :unprocessable_entity
     end
   end
   
   def edit
+    @available_field_names = LoopsAudience.available_field_names
   end
   
   def update
     if @campaign.update(campaign_params)
       redirect_to admin_campaigns_path, notice: 'Campaign updated successfully!'
     else
+      @available_field_names = LoopsAudience.available_field_names
       render :edit, status: :unprocessable_entity
     end
   end
@@ -56,6 +60,6 @@ class Admin::CampaignsController < ApplicationController
   end
   
   def campaign_params
-    params.require(:campaign).permit(:name, :slug, :redirect_url, :active, :start_date, :end_date, :share_text, :referring_domain)
+    params.require(:campaign).permit(:name, :slug, :redirect_url, :active, :start_date, :end_date, :share_text, :referring_domain, :loops_ref_code_field, :loops_qualified_signup_field)
   end
 end

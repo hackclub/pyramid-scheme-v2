@@ -1,0 +1,18 @@
+{
+  "transactionalId": "QUALIFIED_SIGNUP_TRANSACTIONAL_ID",
+  "email": "<%= @user.email %>",
+  "dataVariables": {
+    "username": "<%= @user.username %>",
+    "name": "<%= @user.name %>",
+    "campaignName": "<%= @campaign&.name %>",
+    "qualifiedCount": <%= @referred_sign_ups.count %>,
+    "qualifiedSignups": [
+      <% @referred_sign_ups.each_with_index do |signup, index| %>
+      {
+      "email": "<%= signup.email_for_display %>",
+      "qualifiedDate": "<%= signup.qualified_detected_at&.strftime('%B %d, %Y') %>"
+      }<%= index < @referred_sign_ups.count - 1 ? ',' : '' %>
+      <% end %>
+    ]
+  }
+}

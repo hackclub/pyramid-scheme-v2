@@ -75,6 +75,13 @@ This ensures we build exactly what's needed, with proper test coverage, and redu
 - Password: `password`
 - Host: `db` (in Docker)
 
+### Primary Keys
+All models use nanoid primary keys (8-character alphanumeric strings) instead of auto-incrementing integers:
+- Generated using PostgreSQL `nanoid_short()` function
+- Example: `jnxRaudx`, `vePHhmjo`
+- ApplicationRecord automatically handles nanoid generation on create
+- Foreign key columns use `character(8)` type to match nanoid primary keys
+
 ## Admin Users
 
 Admin users have access to additional functionality:

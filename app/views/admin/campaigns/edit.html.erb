@@ -85,6 +85,38 @@
           <p class="mt-2 text-sm text-gray-500">Text used when sharing campaign links on social media</p>
         </div>
 
+        <!-- Loops Integration Section -->
+        <div class="border-t border-gray-200 pt-6" data-controller="searchable-select">
+          <h4 class="text-lg font-medium text-gray-900 mb-4">Loops Integration</h4>
+          <p class="text-sm text-gray-600 mb-6">Configure which fields from your Loops audience data to use for signup tracking</p>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <%= form.label :loops_ref_code_field, "Ref Code Field", class: "block text-sm font-medium text-gray-700" %>
+              <%= form.select :loops_ref_code_field, 
+                    options_for_select([['Select a field...', '']] + @available_field_names.map { |field| [field, field] }, @campaign.loops_ref_code_field),
+                    {},
+                    { 
+                      class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500",
+                      data: { "searchable-select-target": "select" }
+                    } %>
+              <p class="mt-2 text-sm text-gray-500">Field containing user referral codes</p>
+            </div>
+
+            <div>
+              <%= form.label :loops_qualified_signup_field, "Qualified Signup Field", class: "block text-sm font-medium text-gray-700" %>
+              <%= form.select :loops_qualified_signup_field, 
+                    options_for_select([['Select a field...', '']] + @available_field_names.map { |field| [field, field] }, @campaign.loops_qualified_signup_field),
+                    {},
+                    { 
+                      class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500",
+                      data: { "searchable-select-target": "select" }
+                    } %>
+              <p class="mt-2 text-sm text-gray-500">Field indicating signup qualification (optional)</p>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <%= form.label :start_date, class: "block text-sm font-medium text-gray-700" %>

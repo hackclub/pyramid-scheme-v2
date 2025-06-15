@@ -110,6 +110,18 @@ class AdminController < ApplicationController
     @fraud_alerts = detect_potential_fraud
   end
   
+  def referred_signups
+    @referred_signups = ReferredSignUp.includes(:campaign, :referrer)
+                                     .order(created_at: :desc)
+                                     .limit(50)
+    @signup_stats = {
+      total_signups: ReferredSignUp.count,
+      new_signups: ReferredSignUp.with_new_signups.count,
+      qualified_signups: ReferredSignUp.with_qualified_signups.count,
+      signups_today: ReferredSignUp.where('created_at > ?', 1.day.ago).count
+    }
+  end
+  
   def prizes
     @prizes = Prize.ordered_by_position.includes(image_attachment: :blob)
     @prize_stats = {

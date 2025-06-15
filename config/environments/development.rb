@@ -31,14 +31,31 @@ Rails.application.configure do
   # Store uploaded files on Cloudflare R2 Object Storage (see config/storage.yml for options).
   config.active_storage.service = :cloudflare_r2
 
-  # Don't care if the mailer can't send.
-  config.action_mailer.raise_delivery_errors = false
+  # Raise delivery errors in development to see what's happening
+  config.action_mailer.raise_delivery_errors = true
 
   # Make template changes take effect immediately.
   config.action_mailer.perform_caching = false
 
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
+  
+  # Configure Loops SMTP for transactional emails (if API key is provided)
+  if ENV['LOOPS_API_KEY'].present?
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = {
+      address: 'smtp.loops.so',
+      port: 587,
+      user_name: 'loops',
+      password: ENV['LOOPS_API_KEY'],
+      authentication: 'plain',
+      enable_starttls: true
+    }
+  else
+    # Fallback to logging emails in development when no Loops API key is set
+    config.action_mailer.delivery_method = :test
+    config.action_mailer.perform_deliveries = true
+  end
 
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log

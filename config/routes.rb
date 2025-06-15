@@ -49,6 +49,7 @@ Rails.application.routes.draw do
   post '/admin/suggest_emoji', to: 'admin#suggest_emoji', as: :admin_suggest_emoji
   get '/admin/users', to: 'admin#users', as: :admin_users
   get '/admin/analytics', to: 'admin#analytics', as: :admin_analytics
+  get '/admin/referred_signups', to: 'admin#referred_signups', as: :admin_referred_signups
   
   # Campaign Management
   namespace :admin do

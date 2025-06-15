@@ -6,6 +6,7 @@ class Campaign < ApplicationRecord
   has_many :ticket_transactions, dependent: :nullify
   has_many :prizes, dependent: :nullify
   has_many :visits, dependent: :nullify
+  has_many :referred_sign_ups, dependent: :destroy
   
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true, format: { with: /\A[a-z0-9-]+\z/ }
