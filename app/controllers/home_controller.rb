@@ -22,7 +22,7 @@ class HomeController < ApplicationController
     # Real stats for homepage
     @stats = Rails.cache.fetch("homepage_stats", expires_in: 5.minutes) do
       {
-        posters_today: Poster.where(created_at: Date.current.all_day).count,
+        posters_today: Poster.where(created_at: Time.current.in_time_zone("America/New_York").to_date.all_day).count,
         visits_this_week: Visit.where(created_at: 1.week.ago..Time.current).count,
         total_visits: Visit.count,
         total_users: User.count,
