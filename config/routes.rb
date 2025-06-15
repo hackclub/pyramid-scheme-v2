@@ -7,6 +7,9 @@ Rails.application.routes.draw do
   get "home/index"
   get "home/visit_data", to: "home#visit_data"
   
+  # Timezone setting
+  post '/set_timezone', to: 'application#set_timezone'
+  
   # User routes  
   get "users/birthday"
   patch "users/birthday", to: "users#update_birthday"

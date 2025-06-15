@@ -6,6 +6,7 @@ class ApplicationController < ActionController::Base
   
   before_action :handle_referring_domain
   before_action :require_login_for_authenticated_routes
+  before_action :set_time_zone
   
   # Session management helpers
   def current_user
@@ -111,5 +112,16 @@ class ApplicationController < ActionController::Base
     [
       '/jobs'  # Mission Control Jobs - handled by AdminController
     ]
+  end
+  
+  def set_timezone
+    session[:timezone] = params[:timezone] if params[:timezone].present?
+    head :ok
+  end
+  
+  private
+  
+  def set_time_zone
+    Time.zone = session[:timezone] if session[:timezone]
   end
 end

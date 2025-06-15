@@ -77,5 +77,27 @@
     <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
       <%= yield %>
     </main>
+    
+    <!-- Timezone detection -->
+    <script>
+      (function() {
+        // Only set timezone if not already set in this session
+        if (!sessionStorage.getItem('timezone_set')) {
+          const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          if (timezone) {
+            fetch('/set_timezone', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+              },
+              body: JSON.stringify({ timezone: timezone })
+            }).then(() => {
+              sessionStorage.setItem('timezone_set', 'true');
+            });
+          }
+        }
+      })();
+    </script>
   </body>
 </html>
