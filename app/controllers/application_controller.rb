@@ -42,6 +42,19 @@ class ApplicationController < ActionController::Base
   private
   
   def handle_referring_domain
+    # Special handling for hackclub.win domain
+    if request.host == 'hackclub.win'
+      case request.path
+      when '/'
+        # Homepage redirect to pyramid.hackclub.com
+        redirect_to 'https://pyramid.hackclub.com', allow_other_host: true, status: :found
+        return
+      else
+        # All other paths (like /athena-award/f) should continue to work normally
+        # Don't redirect, let the app handle the request
+      end
+    end
+    
     # Check if current domain matches any campaign's referring domain
     referring_campaign = Campaign.find_by_referring_domain(request.host)
     

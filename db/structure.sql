@@ -307,7 +307,10 @@ CREATE TABLE public.campaigns (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     share_text text,
-    referring_domain character varying
+    referring_domain character varying,
+    loops_ref_code_field character varying,
+    loops_qualified_signup_field character varying,
+    sort_order integer DEFAULT 0 NOT NULL
 );
 
 
@@ -375,6 +378,25 @@ CREATE TABLE public.prizes (
     updated_at timestamp(6) without time zone NOT NULL,
     campaign_id character(8),
     campaign_exclusive boolean DEFAULT false
+);
+
+
+--
+-- Name: referred_sign_ups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.referred_sign_ups (
+    id character(8) DEFAULT public.nanoid_short() NOT NULL,
+    email character varying,
+    campaign_id character(8) NOT NULL,
+    referrer_id character(8) NOT NULL,
+    loops_data jsonb,
+    signup_detected_at timestamp(6) without time zone,
+    qualified_detected_at timestamp(6) without time zone,
+    new_signup_notified_at timestamp(6) without time zone,
+    qualified_signup_notified_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
 );
 
 
@@ -987,6 +1009,14 @@ ALTER TABLE ONLY public.prizes
 
 
 --
+-- Name: referred_sign_ups referred_sign_ups_new_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.referred_sign_ups
+    ADD CONSTRAINT referred_sign_ups_new_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1153,6 +1183,48 @@ CREATE UNIQUE INDEX index_active_storage_blobs_on_key ON public.active_storage_b
 --
 
 CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.active_storage_variant_records USING btree (blob_id, variation_digest);
+
+
+--
+-- Name: index_campaigns_on_sort_order; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_campaigns_on_sort_order ON public.campaigns USING btree (sort_order);
+
+
+--
+-- Name: index_referred_sign_ups_on_campaign_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_referred_sign_ups_on_campaign_id ON public.referred_sign_ups USING btree (campaign_id);
+
+
+--
+-- Name: index_referred_sign_ups_on_email_and_campaign_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_referred_sign_ups_on_email_and_campaign_id ON public.referred_sign_ups USING btree (email, campaign_id);
+
+
+--
+-- Name: index_referred_sign_ups_on_qualified_detected_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_referred_sign_ups_on_qualified_detected_at ON public.referred_sign_ups USING btree (qualified_detected_at);
+
+
+--
+-- Name: index_referred_sign_ups_on_referrer_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_referred_sign_ups_on_referrer_id ON public.referred_sign_ups USING btree (referrer_id);
+
+
+--
+-- Name: index_referred_sign_ups_on_signup_detected_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_referred_sign_ups_on_signup_detected_at ON public.referred_sign_ups USING btree (signup_detected_at);
 
 
 --
@@ -1535,6 +1607,14 @@ ALTER TABLE ONLY public.posters
 
 
 --
+-- Name: referred_sign_ups fk_rails_50ca8cfd7d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.referred_sign_ups
+    ADD CONSTRAINT fk_rails_50ca8cfd7d FOREIGN KEY (campaign_id) REFERENCES public.campaigns(id);
+
+
+--
 -- Name: poster_templates fk_rails_7ec00cdd8c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1564,6 +1644,14 @@ ALTER TABLE ONLY public.ticket_transactions
 
 ALTER TABLE ONLY public.visits
     ADD CONSTRAINT fk_rails_9de77d63d6 FOREIGN KEY (campaign_id) REFERENCES public.campaigns(id);
+
+
+--
+-- Name: referred_sign_ups fk_rails_a5f95563e5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.referred_sign_ups
+    ADD CONSTRAINT fk_rails_a5f95563e5 FOREIGN KEY (referrer_id) REFERENCES public.users(id);
 
 
 --
@@ -1621,6 +1709,10 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250616122656'),
+('20250615185708'),
+('20250615182536'),
+('20250615182528'),
 ('20250615145813'),
 ('20250615144349'),
 ('20250615143719'),
