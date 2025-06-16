@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+
 
 # This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
 # docker build -t app .
