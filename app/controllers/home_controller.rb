@@ -34,7 +34,7 @@ class HomeController < ApplicationController
     end
     
     # Get all active campaigns for referral links
-    @active_campaigns = Campaign.active.current.order(:name)
+    @active_campaigns = Campaign.active.current.ordered
     
     # Sample referral URL for non-logged in users
     @sample_referral_url = if @active_campaigns.any?

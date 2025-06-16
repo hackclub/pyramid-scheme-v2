@@ -46,7 +46,7 @@
     </div>
 
     <!-- Dynamic Campaign Display -->
-    <% Campaign.active.each_with_index do |campaign, index| %>
+    <% Campaign.active.ordered.each_with_index do |campaign, index| %>
       <% 
         color_schemes = [
           { border: 'border-red-500', gradient: 'from-red-500 to-orange-500' },

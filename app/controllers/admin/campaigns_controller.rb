@@ -3,7 +3,7 @@ class Admin::CampaignsController < ApplicationController
   before_action :set_campaign, only: [:edit, :update, :toggle, :destroy]
   
   def index
-    @campaigns = Campaign.order(:name)
+    @campaigns = Campaign.ordered
   end
   
   def new
@@ -45,6 +45,16 @@ class Admin::CampaignsController < ApplicationController
   def destroy
     @campaign.destroy!
     redirect_to admin_campaigns_path, notice: "Campaign deleted successfully!"
+  end
+
+  def reorder
+    campaign_ids = params[:campaign_ids]
+    if campaign_ids.present?
+      Campaign.reorder_by_ids(campaign_ids)
+      render json: { success: true }
+    else
+      render json: { success: false, error: 'No campaign IDs provided' }
+    end
   end
   
   private

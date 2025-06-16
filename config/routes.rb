@@ -57,6 +57,9 @@ Rails.application.routes.draw do
       member do
         patch :toggle
       end
+      collection do
+        patch :reorder
+      end
       resources :poster_templates, path: 'templates' do
         member do
           patch :toggle

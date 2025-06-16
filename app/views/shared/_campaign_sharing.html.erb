@@ -10,7 +10,7 @@
     </div>
   </div>
   
-  <% campaigns = Campaign.active.current %>
+  <% campaigns = Campaign.active.current.ordered %>
   <% if campaigns.any? %>
     <% campaigns.each_with_index do |campaign, index| %>
       <% 
@@ -77,7 +77,7 @@
 <script>
 // Dynamic campaign URLs
 const campaignData = {
-  <% campaigns = Campaign.active.current %>
+  <% campaigns = Campaign.active.current.ordered %>
   <% campaigns.each do |campaign| %>
     '<%= campaign.slug %>': {
       name: "<%= campaign.name %>",

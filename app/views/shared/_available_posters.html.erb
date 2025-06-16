@@ -13,7 +13,7 @@
   <p class="text-sm text-gray-600 mb-4">Choose from available poster templates and put them up around your community!</p>
   
   <div class="space-y-4">
-    <% Campaign.active.includes(:poster_templates).each_with_index do |campaign, index| %>
+    <% Campaign.active.includes(:poster_templates).ordered.each_with_index do |campaign, index| %>
       <% 
         # Generic color cycling
         color_options = [{ bg: 'red', text: 'red' }, { bg: 'purple', text: 'purple' }, { bg: 'blue', text: 'blue' }]

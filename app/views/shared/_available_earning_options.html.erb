@@ -70,7 +70,7 @@
         <p class="text-gray-600 text-sm mb-4">Put up posters around your community</p>
         
         <div class="space-y-3 mb-4">
-          <% campaigns_with_posters = Campaign.active.includes(:poster_templates).where.not(poster_templates: { id: nil }) %>
+          <% campaigns_with_posters = Campaign.active.includes(:poster_templates).where.not(poster_templates: { id: nil }).ordered %>
           <% if campaigns_with_posters.any? %>
           <% campaigns_with_posters.each do |campaign| %>
           <% 

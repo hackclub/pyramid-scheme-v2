@@ -1,5 +1,5 @@
 <!-- Campaign-Aware Poster Template Selector -->
-<% campaigns_with_templates = Campaign.active.includes(:poster_templates).where.not(poster_templates: { id: nil }) %>
+<% campaigns_with_templates = Campaign.active.includes(:poster_templates).where.not(poster_templates: { id: nil }).ordered %>
 
 <% if campaigns_with_templates.any? %>
   <div class="bg-white rounded-lg shadow-md p-6 border-l-4 border-green-500 mb-6">
