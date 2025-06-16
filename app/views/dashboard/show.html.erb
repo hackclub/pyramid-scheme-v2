@@ -149,11 +149,39 @@
     </div>
     <div class="bg-green-50 rounded-lg p-4 text-center">
       <div class="text-2xl font-bold text-green-600"><%= @qualified_signups %></div>
-      <div class="text-sm text-gray-600">Qualified</div>
+      <div class="text-sm text-gray-600">✅ Earned You Tickets</div>
     </div>
-    <div class="bg-blue-50 rounded-lg p-4 text-center">
-      <div class="text-2xl font-bold text-blue-600"><%= @new_signups %></div>
-      <div class="text-sm text-gray-600">New Sign-ups</div>
+    <div class="bg-amber-50 rounded-lg p-4 text-center">
+      <div class="text-2xl font-bold text-amber-600"><%= @new_signups - @qualified_signups %></div>
+      <div class="text-sm text-gray-600">🔄 Still Qualifying</div>
+    </div>
+  </div>
+  
+  <!-- Status Legend -->
+  <div class="bg-blue-50 rounded-lg p-4 mb-6">
+    <h4 class="font-medium text-gray-900 mb-3">📋 Ticket Eligibility Status</h4>
+    <div class="grid md:grid-cols-3 gap-3 text-sm">
+      <div class="flex items-center space-x-2">
+        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+          ✅ Qualified
+        </span>
+        <span class="text-gray-600">Earned you tickets!</span>
+      </div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+          🔄 Qualifying
+        </span>
+        <span class="text-gray-600">Working on requirements</span>
+      </div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+          ⏳ Not Detected
+        </span>
+        <span class="text-gray-600">Not signed up yet</span>
+      </div>
+    </div>
+    <div class="mt-3 text-xs text-gray-600">
+      💡 <strong>Note:</strong> Users must complete campaign requirements (like shipping addresses, project submissions, etc.) to qualify for tickets.
     </div>
   </div>
   
@@ -183,19 +211,28 @@
                 <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
                   ✅ Qualified
                 </span>
+                <div class="text-xs text-green-600 mt-1 font-medium">
+                  🎫 Earned tickets!
+                </div>
                 <% if signup.qualified_detected_at %>
                   <div class="text-xs text-gray-500 mt-1">
                     <%= signup.qualified_detected_at.strftime("%m/%d/%y") %>
                   </div>
                 <% end %>
               <% elsif signup.new_signup? %>
-                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                  📝 New Sign-up
+                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                  🔄 Qualifying
                 </span>
+                <div class="text-xs text-amber-600 mt-1">
+                  Working on requirements
+                </div>
               <% else %>
                 <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                  ⏳ Pending
+                  ⏳ Not Detected
                 </span>
+                <div class="text-xs text-gray-500 mt-1">
+                  Not signed up yet
+                </div>
               <% end %>
             </div>
           </div>
@@ -215,7 +252,10 @@
     <div class="text-center py-8">
       <div class="text-4xl mb-4">🌱</div>
       <p class="text-gray-500 mb-2">No referred sign-ups yet</p>
-      <p class="text-sm text-gray-400">Share your referral link to start tracking sign-ups!</p>
+      <p class="text-sm text-gray-400 mb-3">Share your referral link to start tracking sign-ups!</p>
+      <div class="text-xs text-gray-500 bg-gray-50 rounded-lg p-3 max-w-md mx-auto">
+        💡 When people sign up through your link and complete campaign requirements, you'll earn tickets!
+      </div>
     </div>
   <% end %>
 </div>
