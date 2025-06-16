@@ -545,37 +545,6 @@
 </div>
 
 <script>
-function copyReferralUrl(event) {
-  <% first_campaign = Campaign.active.current.first %>
-  <% if first_campaign %>
-    const url = "<%= first_campaign.referral_url_for_user(@user) %>";
-  <% else %>
-    const url = "No active campaigns";
-  <% end %>
-  
-  navigator.clipboard.writeText(url).then(function() {
-    // Show toast notification
-    showCopyToast();
-    
-    // Show button feedback
-    const button = event.target;
-    const originalText = button.innerHTML;
-    const originalClasses = button.className;
-    
-    button.innerHTML = '✅ Copied!';
-    button.className = 'px-3 py-2 bg-green-600 text-white text-sm font-medium rounded transition-all duration-300 transform scale-105 shadow-lg animate-pulse';
-    
-    setTimeout(() => {
-      button.innerHTML = originalText;
-      button.className = originalClasses;
-    }, 2000);
-  }).catch(function(err) {
-    console.error('Could not copy URL: ', err);
-    // Show error feedback
-    showErrorToast();
-  });
-}
-
 function showCopyToast() {
   const toast = document.getElementById('copy-toast');
   toast.classList.remove('opacity-0', 'translate-y-[-20px]');
@@ -618,38 +587,5 @@ function showErrorToast() {
       toast.querySelector('span:first-child').textContent = '✅';
     }, 300);
   }, 3000);
-}
-
-function shareReferralUrl() {
-  <% first_campaign = Campaign.active.current.first %>
-  <% if first_campaign %>
-    const url = "<%= first_campaign.referral_url_for_user(@user) %>";
-    const text = "<%= j (first_campaign.share_text || "Join me in #{first_campaign.name}! Participate and earn awesome prizes.") %> " + url;
-    
-    if (navigator.share) {
-      navigator.share({
-        title: '<%= first_campaign.name %>',
-        text: text,
-        url: url
-      });
-    } else {
-      // Fallback for browsers without Web Share API
-      copyReferralUrl();
-    }
-  <% else %>
-    const url = "No active campaigns";
-    const text = "Join me in this awesome campaign! Participate and earn amazing prizes: " + url;
-    
-    if (navigator.share) {
-      navigator.share({
-        title: 'Hack Club Campaign',
-        text: text,
-        url: url
-      });
-    } else {
-      // Fallback for browsers without Web Share API
-      copyReferralUrl();
-    }
-  <% end %>
 }
 </script>
