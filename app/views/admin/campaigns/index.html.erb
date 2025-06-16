@@ -18,13 +18,16 @@
     <div class="flex items-center justify-between">
       <h3 class="text-lg font-medium text-gray-900">Active Campaigns</h3>
       <div class="text-sm text-gray-500">
-        🔄 Drag campaigns to reorder
+        🔄 Drag campaigns to reorder (works with Turbo)
       </div>
     </div>
   </div>
   
   <% if @campaigns&.present? %>
-    <div id="campaigns-list" class="divide-y divide-gray-200">
+    <div id="campaigns-list" 
+         class="divide-y divide-gray-200"
+         data-controller="sortable"
+         data-sortable-url-value="<%= reorder_admin_campaigns_path %>">
       <% @campaigns.each do |campaign| %>
         <div class="campaign-item px-6 py-4 hover:bg-gray-50 cursor-move" data-campaign-id="<%= campaign.id %>">
           <div class="flex items-center justify-between">
@@ -170,49 +173,4 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  const campaignsList = document.getElementById('campaigns-list');
-  
-  if (campaignsList) {
-    new Sortable(campaignsList, {
-      animation: 150,
-      ghostClass: 'bg-blue-50',
-      chosenClass: 'bg-blue-100',
-      dragClass: 'opacity-50',
-      handle: '.drag-handle',
-      onEnd: function(evt) {
-        const campaignIds = Array.from(campaignsList.children).map(item => 
-          item.getAttribute('data-campaign-id')
-        );
-        
-        // Send reorder request
-        fetch('<%= reorder_admin_campaigns_path %>', {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
-          },
-          body: JSON.stringify({
-            campaign_ids: campaignIds
-          })
-        })
-        .then(response => response.json())
-        .then(data => {
-          if (data.success) {
-            // Optional: Show success feedback
-            console.log('Campaign order updated successfully');
-          } else {
-            console.error('Failed to update campaign order:', data.error);
-            // Optionally revert the UI change
-          }
-        })
-        .catch(error => {
-          console.error('Error updating campaign order:', error);
-        });
-      }
-    });
-  }
-});
-</script>
+
