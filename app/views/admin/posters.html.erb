@@ -110,9 +110,15 @@
         <div class="bg-white border rounded-lg overflow-hidden">
           <div class="flex">
             <!-- Image Section -->
-            <div class="w-48 h-48 flex-shrink-0">
+            <div class="w-48 h-48 flex-shrink-0 relative">
               <% if poster.image.attached? %>
                 <%= image_tag poster.image_variants[:large], class: "w-full h-full object-cover", alt: "Poster submission" %>
+                <!-- Full res image button -->
+                <%= link_to rails_blob_url(poster.image), target: "_blank", 
+                    class: "absolute top-2 right-2 bg-black bg-opacity-50 hover:bg-opacity-70 text-white px-2 py-1 rounded text-xs font-medium transition-all",
+                    title: "View full resolution image" do %>
+                  🔍 Full Res
+                <% end %>
               <% else %>
                 <div class="w-full h-full bg-gray-200 flex items-center justify-center">
                   <span class="text-gray-400 text-sm">No Image</span>
@@ -127,6 +133,15 @@
                   <h3 class="font-semibold text-lg">@<%= poster.user.username %></h3>
                   <p class="text-sm text-gray-600"><%= time_ago_in_words(poster.created_at) %> ago</p>
                   <p class="text-sm text-gray-500">📍 <%= poster.location_display %></p>
+                  <!-- Poster History -->
+                  <% history = @user_poster_history[poster.user.id] %>
+                  <% if history && (history[:approved_count] > 0 || history[:rejected_count] > 0) %>
+                    <p class="text-sm text-blue-600">
+                      📊 History: <span class="text-green-600">✅ <%= history[:approved_count] %></span> / <span class="text-red-600">❌ <%= history[:rejected_count] %></span>
+                    </p>
+                  <% else %>
+                    <p class="text-sm text-blue-600">📊 First poster submission</p>
+                  <% end %>
                   <% if @approved_posters_count > 0 %>
                     <% distance = poster.distance_to_nearest_approved_poster %>
                     <% if distance %>

@@ -43,6 +43,18 @@ class AdminController < ApplicationController
     @approved_posters = Poster.approved.includes(:user).order(updated_at: :desc).limit(20)
     @rejected_posters = Poster.rejected.includes(:user).order(updated_at: :desc).limit(20)
     @approved_posters_count = Poster.approved.count
+    
+    # Calculate poster history for each pending poster's user
+    @user_poster_history = {}
+    @pending_posters.each do |poster|
+      user_id = poster.user.id
+      next if @user_poster_history.key?(user_id)
+      
+      @user_poster_history[user_id] = {
+        approved_count: Poster.where(user: poster.user, status: 'approved').count,
+        rejected_count: Poster.where(user: poster.user, status: 'rejected').count
+      }
+    end
   end
   
   def approve_poster
