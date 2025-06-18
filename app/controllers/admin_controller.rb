@@ -185,6 +185,36 @@ class AdminController < ApplicationController
     redirect_to admin_prizes_path, notice: "Prize deleted successfully!"
   end
   
+  def user_posters
+    @user = User.find(params[:user_id])
+    @user_posters = @user.posters
+                         .includes(:campaign, :user)
+                         .order(created_at: :desc)
+    
+    # Calculate scan counts and countries for each poster with validation
+    @poster_data = @user_posters.map do |poster|
+      # Ensure we're counting visits that exactly match the poster's QR ID
+      scans = Visit.where(qr_id: poster.qr_id)
+      
+      # Get unique countries, filtering out nil/empty values
+      countries = scans.where.not(country_name: [nil, ''])
+                      .distinct
+                      .pluck(:country_name)
+                      .compact
+                      .uniq
+      
+      # Validate data consistency
+      scan_count = scans.count
+      Rails.logger.info "Poster #{poster.qr_id}: #{scan_count} scans, #{countries.length} countries: #{countries.join(', ')}" if Rails.env.development?
+      
+      {
+        poster: poster,
+        unique_scans: scan_count,
+        countries: countries.sort
+      }
+    end
+  end
+  
   def suggest_emoji
     name = params[:name]
     image_file = params[:image]

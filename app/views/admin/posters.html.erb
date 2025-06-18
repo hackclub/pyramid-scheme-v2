@@ -130,7 +130,14 @@
             <div class="flex-1 p-4 flex flex-col">
               <div class="flex justify-between items-start mb-4">
                 <div>
-                  <h3 class="font-semibold text-lg">@<%= poster.user.username %></h3>
+                  <div class="flex items-center space-x-2 mb-1">
+                    <h3 class="font-semibold text-lg">@<%= poster.user.username %></h3>
+                    <%= link_to admin_user_posters_path(poster.user), 
+                        class: "inline-flex items-center px-2 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 text-xs font-medium rounded transition-colors",
+                        title: "View all posters by @#{poster.user.username}" do %>
+                      📊 All Posters
+                    <% end %>
+                  </div>
                   <p class="text-sm text-gray-600"><%= time_ago_in_words(poster.created_at) %> ago</p>
                   <p class="text-sm text-gray-500">📍 <%= poster.location_display %></p>
                   <!-- Poster History -->
