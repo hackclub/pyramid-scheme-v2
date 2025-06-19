@@ -99,6 +99,16 @@ class SignupTrackingJob < ApplicationJob
       end
     end
     
+    # Store the progress field value if configured
+    if campaign.qualification_progress_field.present?
+      begin
+        progress_value = record.send(campaign.qualification_progress_field)
+        loops_data[campaign.qualification_progress_field] = progress_value
+      rescue => e
+        Rails.logger.debug "Could not read progress field #{campaign.qualification_progress_field}: #{e.message}"
+      end
+    end
+    
     referred_signup.loops_data = loops_data
     
     # Track signup detection
