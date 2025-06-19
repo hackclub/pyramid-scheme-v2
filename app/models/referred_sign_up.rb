@@ -34,6 +34,11 @@ class ReferredSignUp < ApplicationRecord
     qualified_signup_notified_at.present?
   end
   
+  # Check if tickets have been issued for this signup
+  def tickets_issued?
+    tickets_issued_at.present?
+  end
+  
   # Mark as notified for new signup
   def mark_new_signup_notified!
     update!(new_signup_notified_at: Time.current)
@@ -42,6 +47,11 @@ class ReferredSignUp < ApplicationRecord
   # Mark as notified for qualification
   def mark_qualified_signup_notified!
     update!(qualified_signup_notified_at: Time.current)
+  end
+  
+  # Mark tickets as issued
+  def mark_tickets_issued!
+    update!(tickets_issued_at: Time.current)
   end
   
   # Get a specific field value from loops_data

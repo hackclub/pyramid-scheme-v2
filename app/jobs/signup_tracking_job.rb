@@ -119,6 +119,11 @@ class SignupTrackingJob < ApplicationJob
     end
     
     referred_signup.save! if referred_signup.changed?
+    
+    # Issue tickets for newly qualified signups
+    if referred_signup.qualified_signup? && !referred_signup.tickets_issued?
+      ReferralTicketService.issue_tickets_for_qualified_signup(referred_signup)
+    end
   end
   
   def send_notification_emails
