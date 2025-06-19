@@ -42,6 +42,17 @@ class HomeController < ApplicationController
     else
       "#{request.base_url}/campaign/YOUR-CODE"
     end
+    
+    # Top referrers leaderboard (cached for performance)
+    @top_referrers = Rails.cache.fetch("top_referrers_leaderboard", expires_in: 15.minutes) do
+      User.joins(:ticket_transactions)
+          .where(ticket_transactions: { status: 'approved' })
+          .group('users.id')
+          .select('users.username, SUM(ticket_transactions.amount) as total_tickets')
+          .order('total_tickets DESC')
+          .limit(10)
+          .map { |user| { username: user.username.first(3) + '***', tickets: user.total_tickets } }
+    end
   end
   
   def visit_data

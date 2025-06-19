@@ -223,9 +223,15 @@
                 <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
                   🔄 Qualifying
                 </span>
-                <div class="text-xs text-amber-600 mt-1">
-                  Working on requirements
-                </div>
+                <% if signup.qualification_progress.present? %>
+                  <div class="text-xs text-amber-600 mt-1 font-medium">
+                    📊 Progress: <%= signup.qualification_progress %>
+                  </div>
+                <% else %>
+                  <div class="text-xs text-amber-600 mt-1">
+                    Working on requirements
+                  </div>
+                <% end %>
               <% else %>
                 <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
                   ⏳ Not Detected

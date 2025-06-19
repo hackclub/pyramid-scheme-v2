@@ -66,6 +66,12 @@ class ReferredSignUp < ApplicationRecord
     self.loops_data[field_name.to_s] = value
   end
   
+  # Get qualification progress for this campaign
+  def qualification_progress
+    return nil unless campaign&.qualification_progress_field.present?
+    loops_field_value(campaign.qualification_progress_field)
+  end
+  
   # Get redacted email for display purposes - ALWAYS use this method when showing emails in UI
   def email_for_display
     return email if email.blank?
