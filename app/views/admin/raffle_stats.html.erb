@@ -1,0 +1,190 @@
+<div class="min-h-screen bg-gray-50 p-6">
+  <div class="max-w-7xl mx-auto">
+    <div class="mb-8">
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">Raffle Statistics</h1>
+      <p class="text-gray-600">Users 18 and under with raffle tickets earned</p>
+      <p class="text-xs text-gray-500 mt-1">All times are in Eastern Time (America/New_York)</p>
+    </div>
+
+    <!-- Date & Time Filter Form -->
+    <div class="bg-white rounded-lg shadow-sm border p-6 mb-6">
+      <%= form_with url: admin_raffle_stats_path, method: :get, local: true, class: "space-y-4" do |form| %>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <%= form.label :start_date, "Start Date", class: "block text-sm font-medium text-gray-700 mb-1" %>
+            <%= form.date_field :start_date, value: @start_date, class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+          </div>
+          
+          <div>
+            <%= form.label :start_time, "Start Time", class: "block text-sm font-medium text-gray-700 mb-1" %>
+            <%= form.time_field :start_time, value: @start_time, class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+          </div>
+          
+          <div>
+            <%= form.label :end_date, "End Date", class: "block text-sm font-medium text-gray-700 mb-1" %>
+            <%= form.date_field :end_date, value: @end_date, class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+          </div>
+          
+          <div>
+            <%= form.label :end_time, "End Time", class: "block text-sm font-medium text-gray-700 mb-1" %>
+            <%= form.time_field :end_time, value: @end_time, class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+          </div>
+        </div>
+        
+        <div class="flex gap-2">
+          <%= form.submit "Filter", class: "bg-indigo-600 text-white px-4 py-2 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" %>
+          <%= link_to "Clear", admin_raffle_stats_path, class: "bg-gray-300 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500" %>
+        </div>
+        
+        <!-- Quick Time Presets -->
+        <div class="border-t pt-4">
+          <div class="text-sm text-gray-600 mb-2">Quick Time Presets (Eastern Time):</div>
+          <div class="flex flex-wrap gap-2">
+            <%= link_to "Business Hours (9am-5pm)", admin_raffle_stats_path(start_date: Date.current, end_date: Date.current, start_time: "09:00", end_time: "17:00"), 
+                        class: "bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm hover:bg-blue-200" %>
+            <%= link_to "Morning (6am-12pm)", admin_raffle_stats_path(start_date: Date.current, end_date: Date.current, start_time: "06:00", end_time: "12:00"), 
+                        class: "bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm hover:bg-green-200" %>
+            <%= link_to "Afternoon (12pm-6pm)", admin_raffle_stats_path(start_date: Date.current, end_date: Date.current, start_time: "12:00", end_time: "18:00"), 
+                        class: "bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm hover:bg-yellow-200" %>
+            <%= link_to "Evening (6pm-11pm)", admin_raffle_stats_path(start_date: Date.current, end_date: Date.current, start_time: "18:00", end_time: "23:00"), 
+                        class: "bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm hover:bg-purple-200" %>
+          </div>
+        </div>
+      <% end %>
+      
+      <% if @start_date || @end_date || @start_time || @end_time %>
+        <div class="mt-3 text-sm text-gray-600">
+          <strong>Filtered:</strong>
+          <% if @start_date && @end_date %>
+            <%= @start_date.strftime("%B %d, %Y") %><%= " at #{@start_time}" if @start_time %> to <%= @end_date.strftime("%B %d, %Y") %><%= " at #{@end_time}" if @end_time %>
+          <% elsif @start_date %>
+            From <%= @start_date.strftime("%B %d, %Y") %><%= " at #{@start_time}" if @start_time %>
+          <% elsif @end_date %>
+            Until <%= @end_date.strftime("%B %d, %Y") %><%= " at #{@end_time}" if @end_time %>
+          <% elsif @start_time || @end_time %>
+            Time range: 
+            <%= "from #{@start_time}" if @start_time %>
+            <%= " to #{@end_time}" if @end_time %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white rounded-lg shadow-sm border p-4">
+        <div class="text-2xl font-bold text-indigo-600"><%= @raffle_data.length %></div>
+        <div class="text-sm text-gray-600">Total Participants</div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow-sm border p-4">
+        <div class="text-2xl font-bold text-green-600"><%= @raffle_data.sum { |row| row['raffle_tickets_earned'].to_i } %></div>
+        <div class="text-sm text-gray-600">Total Tickets</div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow-sm border p-4">
+        <div class="text-2xl font-bold text-blue-600"><%= @raffle_data.sum { |row| row['approved_posters_put_up'].to_i } %></div>
+        <div class="text-sm text-gray-600">Total Posters</div>
+      </div>
+      
+      <div class="bg-white rounded-lg shadow-sm border p-4">
+        <div class="text-2xl font-bold text-purple-600"><%= @raffle_data.sum { |row| row['qualified_sign_ups_referred'].to_i } %></div>
+        <div class="text-sm text-gray-600">Qualified Signups</div>
+      </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="bg-white rounded-lg shadow-sm border overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rank</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Username</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Age</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Raffle Tickets</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Posters</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Signups</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Qualified</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Link Clicks</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">QR Scans</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <% @raffle_data.each_with_index do |row, index| %>
+              <tr class="<%= 'bg-yellow-50' if index < 3 %>">
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                  <% if index == 0 %>
+                    <span class="text-yellow-600">🥇 #1</span>
+                  <% elsif index == 1 %>
+                    <span class="text-gray-500">🥈 #2</span>
+                  <% elsif index == 2 %>
+                    <span class="text-yellow-700">🥉 #3</span>
+                  <% else %>
+                    #<%= index + 1 %>
+                  <% end %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm font-medium text-gray-900"><%= row['username'] %></div>
+                  <div class="text-xs text-gray-500"><%= row['user_id'] %></div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <%= row['current_age'] %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span class="text-lg font-bold text-indigo-600"><%= row['raffle_tickets_earned'] %></span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <%= row['approved_posters_put_up'] %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <%= row['sign_ups_referred'] %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <span class="font-medium text-green-600"><%= row['qualified_sign_ups_referred'] %></span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <%= row['unique_link_clicks'] %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <%= row['unique_qr_scans'] %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      
+      <% if @raffle_data.empty? %>
+        <div class="text-center py-12">
+          <div class="text-gray-500">
+            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-4m-12 0H4m16 0a2 2 0 01-2-2m-12 0a2 2 0 012-2"></path>
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900">No results found</h3>
+            <p class="mt-1 text-sm text-gray-500">
+              <% if @start_date || @end_date %>
+                Try adjusting your date filters.
+              <% else %>
+                No users have earned raffle tickets yet.
+              <% end %>
+            </p>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <!-- Export Options -->
+    <div class="mt-6 flex justify-end">
+      <div class="bg-white rounded-lg shadow-sm border p-4">
+        <div class="text-sm text-gray-600 mb-2">Export Data:</div>
+        <div class="flex gap-2">
+          <%= link_to "CSV", admin_raffle_stats_path(format: :csv, start_date: @start_date, end_date: @end_date, start_time: @start_time, end_time: @end_time), 
+                      class: "bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700" %>
+          <%= link_to "JSON", admin_raffle_stats_path(format: :json, start_date: @start_date, end_date: @end_date, start_time: @start_time, end_time: @end_time), 
+                      class: "bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700" %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

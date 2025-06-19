@@ -38,6 +38,26 @@ class AdminController < ApplicationController
     }
   end
   
+  def raffle_stats
+    @start_date = params[:start_date].present? ? Date.parse(params[:start_date]) : nil
+    @end_date = params[:end_date].present? ? Date.parse(params[:end_date]) : nil
+    @start_time = params[:start_time].present? ? params[:start_time] : nil
+    @end_time = params[:end_time].present? ? params[:end_time] : nil
+    
+    @raffle_data = RaffleStatsService.new(@start_date, @end_date, @start_time, @end_time).generate_stats
+    
+    respond_to do |format|
+      format.html
+      format.csv do
+        csv_data = generate_csv(@raffle_data)
+        send_data csv_data, filename: "raffle_stats_#{Date.current}.csv", type: 'text/csv'
+      end
+      format.json do
+        render json: @raffle_data
+      end
+    end
+  end
+  
   def posters
     @pending_posters = Poster.pending.includes(:user).order(created_at: :asc)
     @approved_posters = Poster.approved.includes(:user).order(updated_at: :desc).limit(20)
@@ -323,9 +343,41 @@ class AdminController < ApplicationController
 
   private
 
-
-  
-
+  def generate_csv(data)
+    require 'csv'
+    
+    CSV.generate(headers: true) do |csv|
+      # Header row
+      csv << [
+        'Rank',
+        'User ID',
+        'Username', 
+        'Current Age',
+        'Raffle Tickets Earned',
+        'Approved Posters',
+        'Signups Referred',
+        'Qualified Signups',
+        'Unique Link Clicks',
+        'Unique QR Scans'
+      ]
+      
+      # Data rows
+      data.each_with_index do |row, index|
+        csv << [
+          index + 1,
+          row['user_id'],
+          row['username'],
+          row['current_age'],
+          row['raffle_tickets_earned'],
+          row['approved_posters_put_up'],
+          row['sign_ups_referred'],
+          row['qualified_sign_ups_referred'],
+          row['unique_link_clicks'],
+          row['unique_qr_scans']
+        ]
+      end
+    end
+  end
 
   def prize_params
     params.require(:prize).permit(:name, :description, :cost, :emoji, :country_restrictions, :active, :position, :image)
