@@ -396,7 +396,8 @@ CREATE TABLE public.referred_sign_ups (
     new_signup_notified_at timestamp(6) without time zone,
     qualified_signup_notified_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    tickets_issued_at timestamp without time zone
 );
 
 
@@ -1709,6 +1710,7 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250618182412'),
 ('20250616122656'),
 ('20250615185708'),
 ('20250615182536'),
