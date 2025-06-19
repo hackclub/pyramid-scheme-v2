@@ -127,6 +127,14 @@
                   } %>
             <p class="mt-2 text-sm text-gray-500">Field to display referral qualification progress (e.g., "coding_minutes", "projects_shipped")</p>
           </div>
+          
+          <div class="mt-6">
+            <%= form.label :default_qualification_text, "Default Progress Text", class: "block text-sm font-medium text-gray-700" %>
+            <%= form.text_field :default_qualification_text, 
+                  placeholder: "Working on coding for 1 hour",
+                  class: "mt-1 block w-full shadow-sm sm:text-sm border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" %>
+            <p class="mt-2 text-sm text-gray-500">Text to show when no specific progress data is available (fallback message)</p>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

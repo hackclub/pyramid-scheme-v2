@@ -68,8 +68,14 @@ class ReferredSignUp < ApplicationRecord
   
   # Get qualification progress for this campaign
   def qualification_progress
-    return nil unless campaign&.qualification_progress_field.present?
-    loops_field_value(campaign.qualification_progress_field)
+    # Try to get specific progress data from warehouse
+    if campaign&.qualification_progress_field.present?
+      progress_data = loops_field_value(campaign.qualification_progress_field)
+      return progress_data if progress_data.present?
+    end
+    
+    # Fall back to campaign's default text
+    campaign&.default_qualification_text
   end
   
   # Get redacted email for display purposes - ALWAYS use this method when showing emails in UI
