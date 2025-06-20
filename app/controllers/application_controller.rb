@@ -117,7 +117,9 @@ class ApplicationController < ActionController::Base
       '/login',
       '/logout',
       '/up',
-      '/home/visit_data'
+      '/home/visit_data',
+      '/posters',
+      '/posters/map_data'
     ]
   end
   

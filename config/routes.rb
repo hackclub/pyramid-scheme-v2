@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   resources :posters, only: [:index, :new, :create, :show] do
     collection do
       get :mine
+      get :map_data
     end
   end
   get "home/index"

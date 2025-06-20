@@ -7,9 +7,10 @@ class Poster < ApplicationRecord
   has_one_attached :image
   
   # Note: qr_id is a text field that matches visit.qr_id, not a foreign key
+  # Must match both qr_id AND referral_code since qr_id is only unique per user
   def visits
-    return Visit.none unless qr_id.present?
-    Visit.where(qr_id: qr_id)
+    return Visit.none unless qr_id.present? && user.present?
+    Visit.where(qr_id: qr_id, referral_code: user.referral_code)
   end
   
   validates :latitude, :longitude, presence: true, numericality: true

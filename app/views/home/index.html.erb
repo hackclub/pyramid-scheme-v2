@@ -361,7 +361,13 @@
 <!-- Recently Posted Posters Section -->
 <% if @recent_posters.any? %>
   <div class="mb-12">
-    <h2 class="text-3xl md:text-4xl font-bold text-center text-gray-900 mb-12">Recently Posted Posters</h2>
+    <div class="text-center mb-8">
+      <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Recently Posted Posters</h2>
+      <%= link_to posters_path, 
+            class: "inline-flex items-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors shadow-md" do %>
+        🌍 See All Posters on Map
+      <% end %>
+    </div>
     
     <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
     <% @recent_posters.each do |poster| %>

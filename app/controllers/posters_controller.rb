@@ -1,10 +1,25 @@
 class PostersController < ApplicationController
-  before_action :require_login
+  include ActionView::Helpers::DateHelper
+  include Rails.application.routes.url_helpers
+  before_action :require_login, except: [:index, :map_data]
 
   def index
-    # TODO: Decide what to show on the main posters index page
-    # For now, redirect to mine
-    redirect_to mine_posters_path
+    # Show the global posters map with recent activity
+    @recent_activity = Poster.approved
+                             .includes(:user, image_attachment: :blob)
+                             .order(created_at: :desc)
+                             .limit(5)
+    
+    # Pre-calculate stats for performance
+    @stats = {
+      total_posters: Poster.approved.count,
+      posters_today: Poster.approved.where('created_at >= ?', 1.day.ago).count,
+      scans_this_hour: Visit.where('created_at >= ?', 1.hour.ago).count,
+      posters_with_scans: Poster.approved.includes(:user).select { |p| p.visits.any? }.count,
+      countries_count: Poster.approved.select(:country).distinct.count,
+      total_scans: Poster.approved.includes(:user).sum { |p| p.visits.count }
+    }
+    @stats[:avg_scans] = (@stats[:total_scans] / [@stats[:total_posters], 1].max.to_f).round(1)
   end
 
   def mine
@@ -73,6 +88,31 @@ class PostersController < ApplicationController
 
   def show
     @poster = current_user.posters.find(params[:id])
+  end
+
+  def map_data
+    # Get approved posters with location data for the map
+    posters = Poster.approved
+                    .includes(image_attachment: :blob)
+                    .where.not(latitude: nil, longitude: nil)
+                    .order(created_at: :desc)
+                    .limit(500) # Limit to prevent performance issues
+    
+    data = posters.map do |poster|
+      {
+        id: poster.id,
+        latitude: poster.latitude,
+        longitude: poster.longitude,
+        location: poster.location_display,
+        thumbnail_url: poster.image.attached? ? rails_blob_url(poster.image_variants[:thumbnail]) : nil,
+        full_image_url: poster.image.attached? ? rails_blob_url(poster.image) : nil,
+        scan_count: poster.visits.count,
+        created_at: poster.created_at.iso8601,
+        time_ago: time_ago_in_words(poster.created_at)
+      }
+    end
+    
+    render json: data
   end
 
   private
