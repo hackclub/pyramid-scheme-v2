@@ -310,7 +310,9 @@ CREATE TABLE public.campaigns (
     referring_domain character varying,
     loops_ref_code_field character varying,
     loops_qualified_signup_field character varying,
-    sort_order integer DEFAULT 0 NOT NULL
+    sort_order integer DEFAULT 0 NOT NULL,
+    qualification_progress_field character varying,
+    default_qualification_text character varying
 );
 
 
@@ -1710,6 +1712,8 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250619220225'),
+('20250619212444'),
 ('20250618182412'),
 ('20250616122656'),
 ('20250615185708'),

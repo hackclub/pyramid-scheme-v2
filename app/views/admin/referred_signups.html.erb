@@ -93,6 +93,7 @@
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Campaign</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Referrer</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Progress</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sign-up Date</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Qualified Date</th>
                 </tr>
@@ -122,6 +123,21 @@
                         <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
                           Tracked
                         </span>
+                      <% end %>
+                    </td>
+                    <td class="px-6 py-4">
+                      <% progress_text = signup.qualification_progress %>
+                      <% if progress_text.present? %>
+                        <div class="max-w-xs">
+                          <div class="text-sm text-gray-900"><%= progress_text %></div>
+                          <% if signup.tickets_issued? %>
+                            <div class="text-xs text-green-600 mt-1">
+                              🎫 Tickets issued
+                            </div>
+                          <% end %>
+                        </div>
+                      <% else %>
+                        <span class="text-sm text-gray-400">-</span>
                       <% end %>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
