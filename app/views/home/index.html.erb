@@ -519,8 +519,9 @@
                     <div class="flex items-center space-x-3">
                       <span class="text-lg font-bold text-orange-600">#<%= index + 1 %></span>
                       <a href="https://github.com/<%= referrer[:username] %>" target="_blank" rel="noopener noreferrer" 
-                         class="font-bold text-gray-900 hover:text-orange-600 transition-colors">
-                        <%= referrer[:username] %>
+                         class="font-bold text-gray-900 hover:text-orange-600 transition-colors flex items-center space-x-1">
+                        <span><%= referrer[:username] %></span>
+                        <span class="text-xs opacity-60">↗</span>
                       </a>
                     </div>
                     <div class="text-right">
@@ -571,8 +572,9 @@
                         <%= index == 0 ? '🥇' : index == 1 ? '🥈' : index == 2 ? '🥉' : "##{index + 1}" %>
                       </span>
                       <a href="https://github.com/<%= referrer[:username] %>" target="_blank" rel="noopener noreferrer" 
-                         class="font-bold text-gray-900 hover:text-yellow-600 transition-colors">
-                        <%= referrer[:username] %>
+                         class="font-bold text-gray-900 hover:text-yellow-600 transition-colors flex items-center space-x-1">
+                        <span><%= referrer[:username] %></span>
+                        <span class="text-xs opacity-60">↗</span>
                       </a>
                     </div>
                     <div class="text-right">
