@@ -496,8 +496,8 @@
   <% end %>
 </div>
 
-<!-- Ticket Leaderboard -->
-<% if @top_referrers.any? %>
+<!-- Top Referrers Leaderboards -->
+<% if @top_referrers_today.any? || @top_referrers_all_time.any? %>
   <div class="mb-12">
     <div class="bg-white rounded-lg shadow-md p-6 border-t-4 border-yellow-500">
       <div class="flex items-center mb-6">
@@ -505,50 +505,117 @@
         <h2 class="text-3xl font-bold text-gray-900">Top Referrers</h2>
       </div>
       
-      <div class="grid md:grid-cols-2 gap-6">
-        <!-- Top 3 -->
+      <div class="grid lg:grid-cols-2 gap-8">
+        <!-- Today's Top Performers -->
         <div>
-          <h3 class="text-lg font-semibold text-gray-900 mb-4">🥇 Hall of Fame</h3>
-          <div class="space-y-3">
-            <% @top_referrers.first(3).each_with_index do |referrer, index| %>
-              <div class="flex items-center justify-between p-3 <%= index == 0 ? 'bg-yellow-50 border border-yellow-200' : index == 1 ? 'bg-gray-50 border border-gray-200' : 'bg-orange-50 border border-orange-200' %> rounded-lg">
-                <div class="flex items-center space-x-3">
-                  <span class="text-lg">
-                    <%= index == 0 ? '🥇' : index == 1 ? '🥈' : '🥉' %>
-                  </span>
-                  <span class="font-medium text-gray-900"><%= referrer[:username] %></span>
-                </div>
-                <div class="text-right">
-                  <div class="font-bold text-lg <%= index == 0 ? 'text-yellow-600' : index == 1 ? 'text-gray-600' : 'text-orange-600' %>">
-                    <%= number_with_delimiter(referrer[:tickets]) %> 🎫
+          <h3 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+            <span class="mr-2">⚡</span>Top Today
+          </h3>
+          <% if @top_referrers_today.any? %>
+            <div class="space-y-3">
+              <% @top_referrers_today.each_with_index do |referrer, index| %>
+                <div class="bg-gradient-to-r from-orange-50 to-red-50 border border-orange-200 rounded-lg p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center space-x-3">
+                      <span class="text-lg font-bold text-orange-600">#<%= index + 1 %></span>
+                      <a href="https://github.com/<%= referrer[:username] %>" target="_blank" rel="noopener noreferrer" 
+                         class="font-bold text-gray-900 hover:text-orange-600 transition-colors">
+                        <%= referrer[:username] %>
+                      </a>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-2xl font-bold text-orange-600">
+                        <%= number_with_delimiter(referrer[:tickets]) %>
+                      </div>
+                      <div class="text-xs text-orange-500">tickets today</div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-white bg-opacity-60 rounded p-2">
+                      <div class="font-bold text-gray-900"><%= referrer[:posters] %></div>
+                      <div class="text-xs text-gray-600">posters</div>
+                    </div>
+                    <div class="bg-white bg-opacity-60 rounded p-2">
+                      <div class="font-bold text-gray-900"><%= referrer[:signups] %></div>
+                      <div class="text-xs text-gray-600">signups</div>
+                    </div>
+                    <div class="bg-white bg-opacity-60 rounded p-2">
+                      <div class="font-bold text-green-600"><%= referrer[:qualified_signups] %></div>
+                      <div class="text-xs text-gray-600">qualified</div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            <% end %>
-          </div>
+              <% end %>
+            </div>
+          <% else %>
+            <div class="text-center py-6 text-gray-500">
+              <div class="text-3xl mb-2">🌱</div>
+              <p>No activity today yet!</p>
+              <p class="text-sm">Be the first to earn tickets today</p>
+            </div>
+          <% end %>
         </div>
         
-        <!-- Rest of top 10 -->
+        <!-- All-Time Top Performers -->
         <div>
-          <h3 class="text-lg font-semibold text-gray-900 mb-4">🎯 Top Performers</h3>
-          <div class="space-y-2">
-            <% @top_referrers.drop(3).each_with_index do |referrer, index| %>
-              <div class="flex items-center justify-between p-2 bg-blue-50 rounded-lg">
-                <div class="flex items-center space-x-3">
-                  <span class="text-sm font-medium text-blue-600">#<%= index + 4 %></span>
-                  <span class="text-gray-900"><%= referrer[:username] %></span>
+          <h3 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+            <span class="mr-2">👑</span>All-Time Leaders
+          </h3>
+          <% if @top_referrers_all_time.any? %>
+            <div class="space-y-3">
+              <% @top_referrers_all_time.each_with_index do |referrer, index| %>
+                <div class="<%= index < 3 ? 'bg-gradient-to-r from-yellow-50 to-amber-50 border border-yellow-200' : 'bg-gray-50 border border-gray-200' %> rounded-lg p-4">
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center space-x-3">
+                      <span class="text-lg">
+                        <%= index == 0 ? '🥇' : index == 1 ? '🥈' : index == 2 ? '🥉' : "##{index + 1}" %>
+                      </span>
+                      <a href="https://github.com/<%= referrer[:username] %>" target="_blank" rel="noopener noreferrer" 
+                         class="font-bold text-gray-900 hover:text-yellow-600 transition-colors">
+                        <%= referrer[:username] %>
+                      </a>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-xl font-bold <%= index < 3 ? 'text-yellow-600' : 'text-gray-600' %>">
+                        <%= number_with_delimiter(referrer[:tickets]) %>
+                      </div>
+                      <div class="text-xs text-gray-500">total tickets</div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-white bg-opacity-60 rounded p-2">
+                      <div class="font-bold text-gray-900"><%= referrer[:posters] %></div>
+                      <div class="text-xs text-gray-600">posters</div>
+                    </div>
+                    <div class="bg-white bg-opacity-60 rounded p-2">
+                      <div class="font-bold text-gray-900"><%= referrer[:signups] %></div>
+                      <div class="text-xs text-gray-600">signups</div>
+                    </div>
+                    <div class="bg-white bg-opacity-60 rounded p-2">
+                      <div class="font-bold text-green-600"><%= referrer[:qualified_signups] %></div>
+                      <div class="text-xs text-gray-600">qualified</div>
+                    </div>
+                  </div>
                 </div>
-                <span class="font-medium text-blue-600"><%= number_with_delimiter(referrer[:tickets]) %> 🎫</span>
-              </div>
-            <% end %>
-          </div>
+              <% end %>
+            </div>
+          <% else %>
+            <div class="text-center py-6 text-gray-500">
+              <div class="text-3xl mb-2">🚀</div>
+              <p>No referrers yet!</p>
+              <p class="text-sm">Be the first to start referring</p>
+            </div>
+          <% end %>
         </div>
       </div>
       
-      <div class="mt-6 text-center">
-        <div class="bg-blue-50 rounded-lg p-3 inline-block">
-          <p class="text-blue-700 text-sm font-medium">
-            🔥 Think you can make the leaderboard? Start referring friends!
+      <div class="mt-8 text-center">
+        <div class="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4 inline-block">
+          <p class="text-blue-700 text-sm font-medium mb-1">
+            🔥 Ready to compete? Share your referral links and put up posters!
+          </p>
+          <p class="text-blue-600 text-xs">
+            Earn 3 tickets per qualified signup • 1 ticket per approved poster
           </p>
         </div>
       </div>

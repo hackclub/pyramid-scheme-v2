@@ -43,15 +43,13 @@ class HomeController < ApplicationController
       "#{request.base_url}/campaign/YOUR-CODE"
     end
     
-    # Top referrers leaderboard (cached for performance)
-    @top_referrers = Rails.cache.fetch("top_referrers_leaderboard", expires_in: 15.minutes) do
-      User.joins(:ticket_transactions)
-          .where(ticket_transactions: { status: 'approved' })
-          .group('users.id')
-          .select('users.username, SUM(ticket_transactions.amount) as total_tickets')
-          .order('total_tickets DESC')
-          .limit(10)
-          .map { |user| { username: user.username.first(3) + '***', tickets: user.total_tickets } }
+    # Top referrers leaderboards (cached for performance)
+    @top_referrers_today = Rails.cache.fetch("top_referrers_today_leaderboard", expires_in: 5.minutes) do
+      get_leaderboard_data(1.day.ago..Time.current, 5)
+    end
+    
+    @top_referrers_all_time = Rails.cache.fetch("top_referrers_all_time_leaderboard", expires_in: 15.minutes) do
+      get_leaderboard_data(nil, 10)
     end
   end
   
@@ -73,5 +71,44 @@ class HomeController < ApplicationController
     end
     
     render json: data
+  end
+  
+  private
+  
+  def get_leaderboard_data(date_range, limit)
+    # Get users with ticket transactions in the specified date range
+    base_query = User.joins(:ticket_transactions)
+                     .where(ticket_transactions: { status: 'approved' })
+    
+    # Apply date filter if specified
+    if date_range
+      base_query = base_query.where(ticket_transactions: { created_at: date_range })
+    end
+    
+    # Get users with their ticket totals
+    users_with_tickets = base_query.group('users.id')
+                                  .select('users.id, users.username, SUM(ticket_transactions.amount) as total_tickets')
+                                  .order('total_tickets DESC')
+                                  .limit(limit)
+    
+    # For each user, get additional metrics
+    users_with_tickets.map do |user|
+      user_record = User.find(user.id)
+      
+      # Get poster count (approved posters)
+      poster_count = user_record.posters.approved.count
+      
+      # Get referral counts
+      total_signups = user_record.referred_sign_ups.count
+      qualified_signups = user_record.referred_sign_ups.with_qualified_signups.count
+      
+      {
+        username: user.username,
+        tickets: user.total_tickets.to_i,
+        posters: poster_count,
+        signups: total_signups,
+        qualified_signups: qualified_signups
+      }
+    end
   end
 end
