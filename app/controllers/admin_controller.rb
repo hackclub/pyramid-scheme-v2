@@ -235,6 +235,43 @@ class AdminController < ApplicationController
     end
   end
   
+  def approve_user_poster
+    @user = User.find(params[:user_id])
+    @poster = @user.posters.find(params[:id])
+    
+    unless @poster.pending?
+      redirect_to admin_user_posters_path(@user), alert: "Poster is not pending review"
+      return
+    end
+    
+    @poster.approve!
+    
+    # Award tickets for approved poster
+    TicketTransaction.create!(
+      user: @poster.user,
+      campaign: @poster.campaign,
+      amount: 1,
+      description: "Poster approved: #{@poster.id}",
+      transaction_type: 'poster',
+      status: 'approved'
+    )
+    
+    redirect_to admin_user_posters_path(@user), notice: "Poster approved successfully!"
+  end
+  
+  def reject_user_poster
+    @user = User.find(params[:user_id])
+    @poster = @user.posters.find(params[:id])
+    
+    unless @poster.pending?
+      redirect_to admin_user_posters_path(@user), alert: "Poster is not pending review"
+      return
+    end
+    
+    @poster.reject!
+    redirect_to admin_user_posters_path(@user), notice: "Poster rejected successfully!"
+  end
+  
   def suggest_emoji
     name = params[:name]
     image_file = params[:image]

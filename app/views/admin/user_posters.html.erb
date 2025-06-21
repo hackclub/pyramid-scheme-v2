@@ -124,6 +124,26 @@
               </span>
             <% end %>
             
+            <!-- Admin Actions for Pending Posters -->
+            <% if poster.status == 'pending' %>
+              <div class="flex items-center space-x-2">
+                <%= button_to admin_approve_user_poster_path(@user.id, poster.id), 
+                    method: :patch, 
+                    class: "inline-flex items-center px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors",
+                    title: "Approve this poster",
+                    data: { confirm: "Approve this poster? This will award 1 ticket to the user." } do %>
+                  ✅ Approve
+                <% end %>
+                <%= button_to admin_reject_user_poster_path(@user.id, poster.id), 
+                    method: :patch, 
+                    class: "inline-flex items-center px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg transition-colors",
+                    title: "Reject this poster",
+                    data: { confirm: "Reject this poster?" } do %>
+                  ❌ Reject
+                <% end %>
+              </div>
+            <% end %>
+            
             <!-- Date -->
             <span class="text-sm text-gray-600">
               <%= poster.created_at.strftime("%b %d, %Y at %I:%M %p") %>

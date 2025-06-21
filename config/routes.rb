@@ -36,6 +36,8 @@ Rails.application.routes.draw do
   get '/admin/test', to: 'admin#test', as: :admin_test
   get '/admin/posters', to: 'admin#posters', as: :admin_posters
   get '/admin/users/:user_id/posters', to: 'admin#user_posters', as: :admin_user_posters
+  patch '/admin/users/:user_id/posters/:id/approve', to: 'admin#approve_user_poster', as: :admin_approve_user_poster
+  patch '/admin/users/:user_id/posters/:id/reject', to: 'admin#reject_user_poster', as: :admin_reject_user_poster
   patch '/admin/posters/:id/approve', to: 'admin#approve_poster', as: :admin_approve_poster
   patch '/admin/posters/:id/reject', to: 'admin#reject_poster', as: :admin_reject_poster
   get '/admin/tickets', to: 'admin#tickets', as: :admin_tickets
