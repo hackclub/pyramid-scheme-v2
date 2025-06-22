@@ -137,6 +137,11 @@
                         title: "View all posters by @#{poster.user.username}" do %>
                       📊 All Posters
                     <% end %>
+                    <%= link_to "mailto:#{poster.user.email}?subject=Feedback%20on%20your%20poster%20submission&body=Hi%20#{poster.user.username},%0A%0AI%20wanted%20to%20reach%20out%20regarding%20your%20recent%20poster%20submission.%0A%0A", 
+                        class: "inline-flex items-center px-2 py-1 bg-green-100 hover:bg-green-200 text-green-700 text-xs font-medium rounded transition-colors",
+                        title: "Send email feedback to @#{poster.user.username}" do %>
+                      📧 Email
+                    <% end %>
                   </div>
                   <p class="text-sm text-gray-600"><%= time_ago_in_words(poster.created_at) %> ago</p>
                   <p class="text-sm text-gray-500">📍 <%= poster.location_display %></p>

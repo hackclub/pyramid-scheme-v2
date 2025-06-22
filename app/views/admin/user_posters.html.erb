@@ -13,11 +13,22 @@
 
 <%= render 'navbar' %>
 
-<!-- Back Button -->
-<div class="mb-6">
-  <%= link_to admin_posters_path, class: "inline-flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-medium rounded-lg transition-colors" do %>
-    ← Back to Poster Review
-  <% end %>
+<!-- Back Button and User Actions -->
+<div class="mb-6 flex items-center justify-between">
+  <div>
+    <%= link_to admin_posters_path, class: "inline-flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-medium rounded-lg transition-colors" do %>
+      ← Back to Poster Review
+    <% end %>
+  </div>
+  
+  <!-- Email User Button -->
+  <div>
+    <%= link_to "mailto:#{@user.email}?subject=Feedback%20on%20your%20poster%20submissions&body=Hi%20#{@user.username},%0A%0AI%20wanted%20to%20reach%20out%20regarding%20your%20recent%20poster%20submissions.%0A%0A", 
+        class: "inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors",
+        title: "Send email feedback to #{@user.username}" do %>
+      📧 Email @<%= @user.username %>
+    <% end %>
+  </div>
 </div>
 
 <!-- Enhanced User Summary with Key Insights -->
