@@ -208,29 +208,85 @@ class AdminController < ApplicationController
   def user_posters
     @user = User.find(params[:user_id])
     @user_posters = @user.posters
-                         .includes(:campaign, :user)
-                         .order(created_at: :desc)
+                         .includes(:campaign, :user, image_attachment: :blob)
+                         .order(
+                           Arel.sql("CASE WHEN status = 'pending' THEN 0 ELSE 1 END"),
+                           created_at: :desc
+                         )
     
-    # Calculate scan counts and countries for each poster with validation
+    # Pre-load all visit data for user's posters to avoid N+1 queries
+    poster_qr_ids = @user_posters.pluck(:qr_id)
+    visits_by_qr_id = Visit.where(qr_id: poster_qr_ids)
+                          .group(:qr_id)
+                          .group(:country_name)
+                          .where.not(country_name: [nil, ''])
+                          .count
+    
+    visit_counts_by_qr_id = Visit.where(qr_id: poster_qr_ids)
+                                .group(:qr_id)
+                                .count
+    
+    # Calculate nearby posters for each user poster (optimized to reduce N+1)
+    nearby_posters_cache = {}
+    
+    @user_posters.each do |poster|
+      if poster.latitude && poster.longitude
+        # For now, do individual queries but log to see if data is being found
+        nearby_poster_data = Poster.joins(:user)
+                                   .joins("LEFT JOIN visits ON visits.qr_id = posters.qr_id")
+                                   .where.not(id: poster.id)
+                                   .where.not(latitude: nil, longitude: nil)
+                                   .where(
+                                     "ST_DWithin(location, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?)",
+                                     poster.longitude, poster.latitude, 80467 # 50 miles in meters
+                                   )
+                                   .group('posters.id, users.id')
+                                   .select('posters.*, users.username, COUNT(visits.id) as visit_count')
+                                   .limit(50)
+        
+        nearby_posters_list = nearby_poster_data.map do |nearby_poster|
+          {
+            id: nearby_poster.id,
+            latitude: nearby_poster.latitude,
+            longitude: nearby_poster.longitude,
+            location: nearby_poster.location_display,
+            username: nearby_poster.username,
+            scan_count: nearby_poster.visit_count.to_i,
+            created_at: nearby_poster.created_at,
+            status: nearby_poster.status
+          }
+        end
+        
+        nearby_posters_cache[poster.id] = nearby_posters_list
+        Rails.logger.info "Poster #{poster.qr_id}: Found #{nearby_posters_list.length} nearby posters: #{nearby_posters_list.map{|p| p[:id]}.join(', ')}" if Rails.env.development?
+      else
+        nearby_posters_cache[poster.id] = []
+      end
+    end
+    
+    # Calculate scan counts, countries, and nearby posters for each poster
     @poster_data = @user_posters.map do |poster|
-      # Ensure we're counting visits that exactly match the poster's QR ID
-      scans = Visit.where(qr_id: poster.qr_id)
+      # Get scan count from pre-loaded data
+      scan_count = visit_counts_by_qr_id[poster.qr_id] || 0
       
-      # Get unique countries, filtering out nil/empty values
-      countries = scans.where.not(country_name: [nil, ''])
-                      .distinct
-                      .pluck(:country_name)
-                      .compact
-                      .uniq
+      # Get unique countries from pre-loaded data
+      countries = visits_by_qr_id.keys
+                                .select { |qr_id, country| qr_id == poster.qr_id }
+                                .map { |qr_id, country| country }
+                                .compact
+                                .uniq
       
       # Validate data consistency
-      scan_count = scans.count
       Rails.logger.info "Poster #{poster.qr_id}: #{scan_count} scans, #{countries.length} countries: #{countries.join(', ')}" if Rails.env.development?
+      
+      # Get nearby posters from cache
+      nearby_posters = nearby_posters_cache[poster.id] || []
       
       {
         poster: poster,
         unique_scans: scan_count,
-        countries: countries.sort
+        countries: countries.sort,
+        nearby_posters: nearby_posters
       }
     end
   end
@@ -293,7 +349,9 @@ class AdminController < ApplicationController
     Rails.logger.error "Emoji suggestion error: #{e.message}"
     render json: { error: "Unable to suggest emoji at this time" }, status: 500
   end
-  
+
+
+
   private
   
   def calculate_conversion_rate
@@ -419,4 +477,6 @@ class AdminController < ApplicationController
   def prize_params
     params.require(:prize).permit(:name, :description, :cost, :emoji, :country_restrictions, :active, :position, :image)
   end
+
+
 end

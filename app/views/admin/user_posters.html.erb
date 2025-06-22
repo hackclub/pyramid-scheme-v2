@@ -98,7 +98,7 @@
 <!-- Timeline: Most Recent First -->
 <div class="mb-4">
   <h2 class="text-xl font-semibold text-gray-900">📋 Submission Timeline</h2>
-  <p class="text-gray-600">Most recent submissions first • Click maps to see scan locations</p>
+  <p class="text-gray-600">Most recent submissions first • Maps show nearby posters with colored markers by status</p>
 </div>
 
 <div class="space-y-8">
@@ -108,7 +108,7 @@
     <% countries = data[:countries] %>
     
     <!-- Enhanced Poster Card -->
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200 hover:shadow-xl transition-shadow">
+    <div id="poster-row-<%= poster.id %>" class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200 hover:shadow-xl transition-shadow">
       
       <!-- Header with Key Info -->
       <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
@@ -228,17 +228,28 @@
             <div class="mb-4">
               <h4 class="font-medium text-gray-900 mb-2">🗺️ Location Map</h4>
               <div class="h-48 rounded-lg overflow-hidden border border-gray-200"
-                   data-controller="map"
-                   data-map-center-lat-value="<%= poster.latitude %>"
-                   data-map-center-lng-value="<%= poster.longitude %>"
-                   data-map-zoom-value="15">
+                   data-controller="admin-poster-map"
+                   data-admin-poster-map-center-lat-value="<%= poster.latitude %>"
+                   data-admin-poster-map-center-lng-value="<%= poster.longitude %>"
+                   data-admin-poster-map-zoom-value="15"
+                   data-admin-poster-map-poster-id-value="<%= poster.id %>"
+                   data-admin-poster-map-nearby-posters-value="<%= data[:nearby_posters].to_json %>"
+                   data-admin-poster-map-target-poster-value="<%= {
+                     id: poster.id,
+                     username: poster.user.username,
+                     location: poster.location_display,
+                     scan_count: data[:unique_scans],
+                     created_at: poster.created_at,
+                     status: poster.status
+                   }.to_json %>">
               </div>
-            </div>
-          <% else %>
-            <div class="h-48 bg-gray-100 rounded-lg flex items-center justify-center border border-gray-200">
-              <span class="text-gray-400">📍 No location data available</span>
-            </div>
-          <% end %>
+
+             </div>
+           <% else %>
+             <div class="h-48 bg-gray-100 rounded-lg flex items-center justify-center border border-gray-200">
+               <span class="text-gray-400">📍 No location data available</span>
+             </div>
+           <% end %>
         </div>
         
         <!-- Scan Performance Column -->

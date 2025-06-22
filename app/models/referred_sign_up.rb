@@ -9,9 +9,9 @@ class ReferredSignUp < ApplicationRecord
   # IMPORTANT: Never display the raw email in UI. Always use email_for_display instead!
   
   # Scopes for different states
-  scope :with_new_signups, -> { where.not(signup_detected_at: nil) }
+  scope :with_new_signups, -> { where.not(signup_detected_at: nil).where(qualified_detected_at: nil) }
   scope :with_qualified_signups, -> { where.not(qualified_detected_at: nil) }
-  scope :unnotified_new_signups, -> { where(new_signup_notified_at: nil).where.not(signup_detected_at: nil) }
+  scope :unnotified_new_signups, -> { where(new_signup_notified_at: nil).where.not(signup_detected_at: nil).where(qualified_detected_at: nil) }
   scope :unnotified_qualified_signups, -> { where(qualified_signup_notified_at: nil).where.not(qualified_detected_at: nil) }
   
   # Check if this is a new signup (has signup_detected_at but no qualification yet)
