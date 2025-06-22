@@ -69,7 +69,7 @@ class RaffleStatsService
               referral_code,
               COUNT(DISTINCT ip_address) as count
           FROM visits
-          WHERE source = 'qr'
+          WHERE source = 'qr_code'
           #{date_filter_clause('created_at')}
           GROUP BY referral_code
       ) qr_scans ON u.referral_code = qr_scans.referral_code
