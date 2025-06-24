@@ -817,7 +817,8 @@ CREATE TABLE public.users (
     birthday date,
     referral_code character varying NOT NULL,
     admin boolean DEFAULT false NOT NULL,
-    last_generated_qr_id character varying
+    last_generated_qr_id character varying,
+    poster_tutorial_completed boolean DEFAULT false NOT NULL
 );
 
 
@@ -1712,6 +1713,7 @@ ALTER TABLE ONLY public.posters
 SET search_path TO "$user", public, topology;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20250623181058'),
 ('20250619220225'),
 ('20250619212444'),
 ('20250618182412'),
