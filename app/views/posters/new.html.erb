@@ -1,5 +1,6 @@
 <div class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 py-8 px-4"
-     data-controller="poster-form">
+     data-controller="poster-form poster-tutorial"
+     data-tutorial-completed="<%= current_user.poster_tutorial_completed? %>">
 
   <!-- Header -->
   <div class="max-w-md mx-auto text-center mb-8">
@@ -111,4 +112,7 @@
       <p class="text-gray-700" data-poster-form-target="loadingText">Processing...</p>
     </div>
   </div>
+  
+  <!-- Poster Tutorial Modal -->
+  <%= render 'shared/poster_tutorial' %>
 </div>

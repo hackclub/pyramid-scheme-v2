@@ -1,0 +1,236 @@
+<!-- Poster Tutorial Modal -->
+<div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden"
+     data-poster-tutorial-target="modal">
+  <div class="bg-white rounded-lg max-w-md mx-4 w-full max-h-[90vh] overflow-y-auto">
+    
+    <!-- Tutorial Steps -->
+    <div data-poster-tutorial-target="step" class="p-6">
+      <div class="text-center">
+        <div class="text-6xl mb-4">📱</div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-4">Your Mission</h2>
+        <div class="space-y-3 text-left">
+          <p class="text-gray-700">📱 Earn tickets → Win tech prizes!</p>
+          <p class="text-gray-700">Each approved poster = 1 ticket</p>
+          <p class="text-gray-700">Get your poster photos approved by following these rules</p>
+        </div>
+        <div class="mt-4 text-sm text-gray-500">Progress: 1/4</div>
+      </div>
+    </div>
+
+    <div data-poster-tutorial-target="step" class="p-6 hidden">
+      <div class="text-center">
+        <div class="text-6xl mb-4">📍</div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-4">Right Places for Posters</h2>
+        <div class="space-y-3 text-left">
+          <p class="text-gray-700">✅ Put posters where they belong:</p>
+          <ul class="ml-4 space-y-2 text-gray-600">
+            <li>• Community bulletin boards</li>
+            <li>• Café notice boards</li>
+            <li>• School bulletin areas</li>
+            <li>• Bus stop community boards</li>
+          </ul>
+        </div>
+        <div class="mt-4 text-sm text-gray-500">Progress: 2/4</div>
+      </div>
+    </div>
+
+    <div data-poster-tutorial-target="step" class="p-6 hidden">
+      <div class="text-center">
+        <div class="text-6xl mb-4">❌</div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-4">What Gets Rejected</h2>
+        <div class="space-y-3 text-left">
+          <p class="text-gray-700">❌ These locations will be rejected:</p>
+          <ul class="ml-4 space-y-2 text-gray-600">
+            <li>• Outdoor telephone poles</li>
+            <li>• Random walls/buildings</li>
+            <li>• Private property without permission</li>
+            <li>• Anywhere posters don't belong</li>
+          </ul>
+        </div>
+        <div class="mt-4 text-sm text-gray-500">Progress: 3/4</div>
+      </div>
+    </div>
+
+    <div data-poster-tutorial-target="step" class="p-6 hidden">
+      <div class="text-center">
+        <div class="text-6xl mb-4">⏱️</div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-4">Take Photos Immediately</h2>
+        <div class="space-y-3 text-left">
+          <p class="text-gray-700">📱 Important timing rule:</p>
+          <ul class="ml-4 space-y-2 text-gray-600">
+            <li>• Take photos with your phone when you post</li>
+            <li>• Upload immediately. Uploads are queued and will happen when you get signal</li>
+            <li>• Don't batch upload photos later</li>
+            <li>• Don't upload from your computer</li>
+          </ul>
+        </div>
+        <div class="mt-4 text-sm text-gray-500">Progress: 4/5</div>
+      </div>
+    </div>
+
+    <div data-poster-tutorial-target="step" class="p-6 hidden">
+      <div class="text-center">
+        <div class="text-6xl mb-4">📸</div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-4">Final Tips</h2>
+        <div class="space-y-3 text-left">
+          <p class="text-gray-700">📸 Plus make sure to:</p>
+          <ul class="ml-4 space-y-2 text-gray-600">
+            <li>• Properly tape/pin poster down</li>
+            <li>• QR code clearly visible</li>
+            <li>• Good lighting, close enough to read</li>
+          </ul>
+          <p class="text-green-600 font-semibold mt-4">Ready? Let's start earning tickets!</p>
+        </div>
+        <div class="mt-4 text-sm text-gray-500">Progress: 5/5</div>
+      </div>
+    </div>
+
+    <!-- Quiz Section -->
+    <div data-poster-tutorial-target="quiz" class="p-6 hidden">
+      
+      <!-- Quiz Question 1 -->
+      <div data-poster-tutorial-target="quizQuestion" class="text-center">
+        <div class="text-4xl mb-4">🤔</div>
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Quiz Question 1</h2>
+        
+        <!-- Bad example image -->
+        <div class="rounded-lg mb-4">
+          <img src="https://hc-cdn.hel1.your-objectstorage.com/s/v3/a460088c1e8dadf81ea48e14fefed31040be00f4_image__5__large.jpeg" 
+               alt="Example poster on telephone pole" 
+               class="w-full max-h-80 object-contain rounded-lg border bg-gray-50">
+        </div>
+        
+        <p class="text-gray-700 mb-6">Will this poster get approved?</p>
+        
+        <div class="space-y-3">
+          <button class="w-full bg-green-100 hover:bg-green-200 text-green-800 py-3 px-4 rounded-lg font-semibold"
+                  data-action="click->poster-tutorial#answerQuiz"
+                  data-answer="true"
+                  data-question="0">
+            ✅ Yes
+          </button>
+          <button class="w-full bg-red-100 hover:bg-red-200 text-red-800 py-3 px-4 rounded-lg font-semibold"
+                  data-action="click->poster-tutorial#answerQuiz"
+                  data-answer="false"
+                  data-question="0">
+            ❌ No
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Question 2 -->
+      <div data-poster-tutorial-target="quizQuestion" class="text-center hidden">
+        <div class="text-4xl mb-4">🤔</div>
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Quiz Question 2</h2>
+        
+        <!-- Good example image -->
+        <div class="rounded-lg mb-4">
+          <img src="https://hc-cdn.hel1.your-objectstorage.com/s/v3/dd519513f57527607a9fc45206faee752bbc8038_image__4__large.jpeg" 
+               alt="Example poster on bulletin board" 
+               class="w-full max-h-80 object-contain rounded-lg border bg-gray-50">
+        </div>
+        
+        <p class="text-gray-700 mb-6">Will this poster get approved?</p>
+        
+        <div class="space-y-3">
+          <button class="w-full bg-green-100 hover:bg-green-200 text-green-800 py-3 px-4 rounded-lg font-semibold"
+                  data-action="click->poster-tutorial#answerQuiz"
+                  data-answer="true"
+                  data-question="1">
+            ✅ Yes
+          </button>
+          <button class="w-full bg-red-100 hover:bg-red-200 text-red-800 py-3 px-4 rounded-lg font-semibold"
+                  data-action="click->poster-tutorial#answerQuiz"
+                  data-answer="false"
+                  data-question="1">
+            ❌ No
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Question 3 -->
+      <div data-poster-tutorial-target="quizQuestion" class="text-center hidden">
+        <div class="text-4xl mb-4">🤔</div>
+        <h2 class="text-xl font-bold text-gray-900 mb-4">Quiz Question 3</h2>
+        
+        <div class="bg-blue-50 rounded-lg p-6 mb-4">
+          <p class="text-gray-700 text-sm">
+            "I posted 15 posters around school this morning. Tonight when I get home, I'll upload all the photos from my camera roll."
+          </p>
+        </div>
+        
+        <p class="text-gray-700 mb-6">Is this the right approach?</p>
+        
+        <div class="space-y-3">
+          <button class="w-full bg-green-100 hover:bg-green-200 text-green-800 py-3 px-4 rounded-lg font-semibold"
+                  data-action="click->poster-tutorial#answerQuiz"
+                  data-answer="true"
+                  data-question="2">
+            ✅ Yes
+          </button>
+          <button class="w-full bg-red-100 hover:bg-red-200 text-red-800 py-3 px-4 rounded-lg font-semibold"
+                  data-action="click->poster-tutorial#answerQuiz"
+                  data-answer="false"
+                  data-question="2">
+            ❌ No
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Results -->
+      <div data-poster-tutorial-target="quizResult" class="text-center hidden">
+        <div class="text-6xl mb-4">🎉</div>
+        <h2 class="text-xl font-bold text-green-600 mb-2">Perfect!</h2>
+        <p class="text-gray-700 mb-4">You scored <span data-poster-tutorial-target="quizScore">3/3</span></p>
+        <p class="text-gray-600 mb-6">You're ready to upload posters and start earning tickets!</p>
+        <button class="w-full bg-green-600 hover:bg-green-700 text-white py-3 px-4 rounded-lg font-semibold"
+                data-action="click->poster-tutorial#close">
+          Start Uploading!
+        </button>
+      </div>
+
+      <div data-poster-tutorial-target="quizResult" class="text-center hidden">
+        <div class="text-6xl mb-4">👍</div>
+        <h2 class="text-xl font-bold text-yellow-600 mb-2">Good Job!</h2>
+        <p class="text-gray-700 mb-4">You scored <span data-poster-tutorial-target="quizScore"></span></p>
+        <p class="text-gray-600 mb-6">Review the tutorial and try again to make sure you understand the rules.</p>
+        <div class="space-y-3">
+          <button class="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-3 px-4 rounded-lg font-semibold"
+                  data-action="click->poster-tutorial#retryQuiz">
+            Try Quiz Again
+          </button>
+          <button class="w-full bg-gray-300 hover:bg-gray-400 text-gray-700 py-3 px-4 rounded-lg font-semibold"
+                  data-action="click->poster-tutorial#close">
+            Start Uploading Anyway
+          </button>
+        </div>
+      </div>
+
+      <div data-poster-tutorial-target="quizResult" class="text-center hidden">
+        <div class="text-6xl mb-4">📚</div>
+        <h2 class="text-xl font-bold text-red-600 mb-2">Please Review</h2>
+        <p class="text-gray-700 mb-4">You scored <span data-poster-tutorial-target="quizScore"></span></p>
+        <p class="text-gray-600 mb-6">Please review the location and timing rules to avoid having your posters rejected.</p>
+        <button class="w-full bg-red-600 hover:bg-red-700 text-white py-3 px-4 rounded-lg font-semibold"
+                data-action="click->poster-tutorial#retryQuiz">
+          Review and Try Again
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Buttons -->
+    <div class="flex justify-between p-6 bg-gray-50 rounded-b-lg">
+      <button data-poster-tutorial-target="prevButton" 
+              class="px-4 py-2 text-gray-600 hover:text-gray-800 hidden"
+              data-action="click->poster-tutorial#prev">
+        ← Previous
+      </button>
+      <div class="flex-1"></div>
+      <button data-poster-tutorial-target="nextButton" 
+              class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold"
+              data-action="click->poster-tutorial#next">
+        Next
+      </button>
+    </div>
+  </div>
+</div>

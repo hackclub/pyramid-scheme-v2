@@ -9,6 +9,9 @@ Rails.application.routes.draw do
       get :map_data
     end
   end
+  
+  # Poster tutorial routes
+  post '/poster_tutorial/complete', to: 'poster_tutorial#complete'
   get "home/index"
   get "home/visit_data", to: "home#visit_data"
   
