@@ -1,5 +1,5 @@
 class LoopsAudience < WarehouseRecord
-  self.table_name = "loops.audience"
+  self.table_name = "base_loops.audience"
   
   # Class method to get available column names for admin dropdowns
   def self.available_field_names
@@ -8,7 +8,7 @@ class LoopsAudience < WarehouseRecord
     begin
       establish_warehouse_connection
       # Use raw SQL to get column names since ActiveRecord may not properly handle schema-qualified tables
-      result = connection.execute("SELECT column_name FROM information_schema.columns WHERE table_schema = 'loops' AND table_name = 'audience' ORDER BY ordinal_position")
+      result = connection.execute("SELECT column_name FROM information_schema.columns WHERE table_schema = 'base_loops' AND table_name = 'audience' ORDER BY ordinal_position")
       result.map { |row| row['column_name'] }
     rescue => e
       Rails.logger.error "Failed to fetch LoopsAudience column names: #{e.message}"

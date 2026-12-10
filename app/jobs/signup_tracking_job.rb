@@ -25,7 +25,7 @@ class SignupTrackingJob < ApplicationJob
     return unless ENV["WAREHOUSE_DB_URL"].present?
     
     begin
-      # Query the loops.audience table for records with ref codes matching users
+      # Query the base_loops.audience table for records with ref codes matching users
       ref_code_field = campaign.loops_ref_code_field
       qualified_field = campaign.loops_qualified_signup_field
       

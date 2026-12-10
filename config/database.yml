@@ -94,7 +94,7 @@ development:
     password: password
     <% end %>
     database_tasks: false
-    schema_search_path: loops,public
+    schema_search_path: base_loops,public
 
 test:
   <<: *default
@@ -156,5 +156,5 @@ production:
     password: <%= ENV["WAREHOUSE_DATABASE_PASSWORD"] %>
     <% end %>
     database_tasks: false
-    schema_search_path: loops,public
+    schema_search_path: base_loops,public
 
